@@ -1721,26 +1721,7 @@ function zrmFromCursor(A,B,c){const P=localProj(A),b=P.to(B),q=P.to(c),L=Math.hy
   return {side:crs>=0?1:-1,h:Math.max(2,Math.min(80,Math.round(Math.abs(crs)/1.5)))};}
 function zrmFix(s){if(s.fa&&s.side&&s.h)return;const c=s.coords;s.fa=[c[0],c[1]];const P=localProj(c[0]),b=P.to(c[1]),q=P.to(c[2]),L=Math.hypot(b[0],b[1])||1,crs=(b[0]*q[1]-b[1]*q[0])/L;
   s.side=crs>=0?1:-1;s.h=Math.max(2,Math.round(Math.abs(crs)/1.5));}
-function zrmApply(s){zrmFix(s);const g=zrmGeom(s.fa[0],s.fa[1],s.side,s.h);
-  if(!s.corner){s.coords=g;delete s.fb;return;}
-  // edificio en esquina (POE patrimonial, anexo 1): la zona cubre también la fachada contigua y el cruce, con 45° hacia afuera
-  const fb=zrmCornerFace(s);s.fb=fb;const E=fb[0],O=s.fa[2-s.corner];
-  const P=localProj(E),f=P.to(fb[1]),o=P.to(O),L=Math.hypot(f[0],f[1])||1,n2=[-f[1]/L,f[0]/L],side2=(n2[0]*o[0]+n2[1]*o[1])>0?-1:1;
-  const g2=zrmGeom(E,fb[1],side2,s.h);
-  const Q=localProj(s.fa[0]),pts=[...g,...g2].map(Q.to);
-  s.coords=convexHull(pts).map(Q.from);}
-function convexHull(pts){const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
-  const lo=[],up=[];for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
-  for(const q of p.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
-  return lo.slice(0,-1).concat(up.slice(0,-1));}
-/* fachada contigua en la esquina: el borde de la estructura que llega a ese extremo; si no hay, una perpendicular hacia el interior del mismo largo */
-function zrmCornerFace(s){const E=s.fa[s.corner-1],O=s.fa[2-s.corner];
-  let best=null,bd=6;
-  for(const st of state.shapes)if(st.kind==='estructura'&&st.coords&&st.coords.length>=3){const c=st.coords;
-    c.forEach((q,i)=>{const d=distM(q,E);if(d<bd){const a=c[(i-1+c.length)%c.length],b=c[(i+1)%c.length];const nb=distM(a,O)>distM(b,O)?a:b;bd=d;best=[q,nb];}});}
-  if(best)return best;
-  const A=s.fa[0],P=localProj(A),b=P.to(s.fa[1]),L=Math.hypot(b[0],b[1])||1,u=[b[0]/L,b[1]/L],n=[-u[1]*s.side,u[0]*s.side],e=P.to(E);
-  return [E,P.from([e[0]-n[0]*L,e[1]-n[1]*L])];}
+function zrmApply(s){zrmFix(s);s.coords=zrmGeom(s.fa[0],s.fa[1],s.side,s.h);}
 let zrmLast=null;
 function zrmHint(){const n=zrmPts.length;
   if(n===0)return '<b>ZRM:</b> clic en un <b>extremo de la fachada</b> con riesgo de colapso';
@@ -1774,7 +1755,7 @@ const ZI={
   'poly:zesp':'<svg viewBox="0 0 32 32"><path d="M5 7l20-2 3 18-21 4z" fill="#ffd60a" fill-opacity=".4" stroke="#1d6fe0" stroke-width="2.4" stroke-dasharray="4 2.4" stroke-linejoin="round"/><text x="16" y="20" text-anchor="middle" font-family="Arial" font-weight="900" font-size="9" fill="#111">ZTP</text></svg>',
   'zrm':'<svg viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="9" fill="#dee2e6" stroke="#111" stroke-width="1.8"/><path d="M9 12h14l7 15H2z" fill="#ff2a2a" fill-opacity=".3" stroke="#e00000" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round"/><text x="16" y="23.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="8" fill="#e00000">ZRM</text></svg>'};
 RADIAL.zonas={btn:'#btnZonas',icons:null,items:null};
-const ZN=[['poly:estructura','Estructura','Estructura / manzana afectada (E)'],['poly:fuego','Área fuego','Área con fuego, achurada (F)'],['poly:zesp','Especial','Zona especial: nombre, color y descripción a elección (ZTP, ZAP u otra)'],['poly:zhumo','Humo','Zona de humo: área cubierta por el humo, con flecha de su dirección'],['zrm','ZRM','ZRM: zona de resguardo de material mayor. Riesgo de colapso: nadie en la proyección de escombros (R)'],['poly:colapso','Colapso','Zona de colapso / peligro (C)'],['line:muro','Muro riesgo','Muro con riesgo de colapso: dibújalo sobre el muro (M)']];
+const ZN=[['poly:estructura','Estructura','Estructura / manzana afectada (E)'],['poly:fuego','Área fuego','Área con fuego, achurada (F)'],['poly:zhumo','Humo','Zona de humo: área cubierta por el humo, con flecha de su dirección'],['zrm','ZRM','ZRM: zona de resguardo de material mayor. Riesgo de colapso: nadie en la proyección de escombros (R)'],['poly:colapso','Colapso','Zona de colapso / peligro (C)'],['line:muro','Muro riesgo','Muro con riesgo de colapso: dibújalo sobre el muro (M)'],['poly:zesp','Especial','Zona especial: nombre, color y descripción a elección (ZTP, ZAP u otra)']];
 RADIAL.zonas.icons=ZI;RADIAL.zonas.items=ZN;
 /* Equipos (escala Estructura): agua, RIT, ventiladores, escalas, búsqueda y rescate, remoción */
 const EQ_SVG={
@@ -2475,8 +2456,6 @@ function renderPanel(){
     if(FLOOR_SHAPES.has(s.kind))h+=floorField(s);
     if(s.kind==='zrm'){zrmFix(s);h+=`<label class="l">Altura de la fachada</label><div class="cnt"><button data-act="zrmh" data-v="-1">−</button><b>${s.h} m</b><button data-act="zrmh" data-v="1">+</button></div>
       <div class="meta">Zona de resguardo: <b>${fmtM(s.h*1.5)} m</b> hacia afuera (1,5 × altura) y 45° hacia los costados. El material mayor y sus estabilizadores quedan fuera de la ZRM (ODD 093/2021, POE PMMA).</div>
-      <label class="l">Edificio en esquina</label>${segBtns('zrmcorner',[['0','No'],['1','Esquina en un extremo'],['2','En el otro extremo']],String(s.corner||0))}
-      ${s.corner?'<div class="meta">La zona se extiende por la fachada contigua y cubre el cruce (POE patrimonial, anexo 1). Si la estructura está dibujada, usa su borde; si no, una fachada perpendicular del mismo largo.</div>':''}
       <div class="acts" style="margin-top:6px"><button data-act="zrmside">Cambiar de lado</button></div>`;}
     if(s.kind==='estructura')h+=`<div style="display:flex;gap:22px;flex-wrap:wrap"><div><label class="l">Pisos</label><div class="cnt"><button data-act="pisos" data-v="-1">−</button><b>${s.pisos||1}</b><button data-act="pisos" data-v="1">+</button></div></div><div><label class="l">Subterráneos</label><div class="cnt"><button data-act="subt" data-v="-1">−</button><b>${s.subt||0}</b><button data-act="subt" data-v="1">+</button></div></div></div>`;
     if(s.kind==='estructura'&&s.coords.length>=3)h+=`<div class="acts" style="margin-top:8px"><button data-act="earth" data-v="A" title="Abre Google Earth en 3D mirando la fachada del lado A${s.azA!=null?'':' (sin frente elegido: mirando al norte)'}">Ver en 3D (Google Earth)</button></div>`;
@@ -2531,7 +2510,6 @@ function onPanelClick(ev){
     case 'color':o.color=v;lastLineColor=v;commit();break;
     case 'zespn':{o.ename=v;const d=ZESP_NAMES.find(x=>x[0]===v);if(d)o.ecolor=d[1];commit();break;}
     case 'zespc':o.ecolor=v;commit();break;
-    case 'zrmcorner':zrmFix(o);o.corner=+v||0;zrmApply(o);commit();break;
     case 'zrmh':zrmFix(o);o.h=Math.max(2,Math.min(80,o.h+(+v)));zrmApply(o);commit();break;
     case 'zrmside':zrmFix(o);o.side=-o.side;zrmApply(o);commit();break;
     case 'verts':editingId=editingId===o.id?null:o.id;render();break;
