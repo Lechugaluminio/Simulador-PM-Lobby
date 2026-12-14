@@ -4173,7 +4173,7 @@ function bindUI(){
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;$('#menu').classList.remove('open');
     const k=b.dataset.menu;
     if(k==='lobby'&&window.Lobby)Lobby.open();
-    if(k==='new')newIncident();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
+    if(k==='new')newIncident();if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
     if(k==='settings')openSettings();if(k==='help')openHelp();if(k==='grifos'&&mapReady)initGrifos(true);if(k==='offline')openOffline();if(k==='localupd'){if(localInfo&&localInfo.updating)return;fetch('/local/update',{method:'POST'}).then(()=>{toast('Actualizando mapa y grifos en segundo plano. Puedes seguir trabajando.');refreshLocalInfo().then(watchLocalUpdate);}).catch(()=>toast('El programa local no responde.'));}if(k==='present')togglePresent();if(k==='street')$('#btnStreet').click();if(k==='full')$('#btnFull').click();if(k==='discard')discardFork();
     if(k==='theme'){settings.theme=settings.theme==='light'?'dark':'light';saveSettings();applySettings();}
     if(k==='sun')toggleSun();
