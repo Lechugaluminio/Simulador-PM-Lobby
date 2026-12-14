@@ -78,6 +78,11 @@ body.sb-hidden #side{display:none}
 #sideLog{display:none;flex-direction:column;flex:1;min-height:0}
 body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #sideSci{display:none;flex-direction:column;flex:1;min-height:0;overflow:auto}body.side-sci #sideCarros{display:none}body.side-sci #sideSci{display:flex}
+.vicf{margin-top:12px;border-top:2px solid var(--line);padding-top:8px}.vich{font-family:var(--fc);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em}.vich span{font-size:11px;color:var(--muted);letter-spacing:0}
+.vic2{display:flex;gap:14px;align-items:flex-end}.tdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle;border:1px solid #fff}
+.tri{display:flex;gap:6px;flex-wrap:wrap}.tri button{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:20px;padding:5px 12px;font-weight:800;cursor:pointer}
+.tri button.on{background:var(--c);color:var(--f);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--c)}
+.vict{margin-top:8px;font-size:12.5px}.vict span{color:var(--muted)}.vict button{font-size:12px;padding:2px 8px;margin-left:6px}
 .sci-f{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .sci-f h4{margin:0 0 2px;font-family:var(--fc);font-size:17px;font-weight:800}.sci-f .sci-s{font-size:13px;color:var(--muted);margin-bottom:8px}
 .sci-f ul{margin:0 0 8px;padding-left:18px;font-size:12.5px}.sci-f ul li{margin:1px 0}
@@ -2288,6 +2293,7 @@ function fitAll(){
   map.fitBounds(b,{padding:narrow?{top:70,bottom:80,left:40,right:40}:{top:80,bottom:80,left:110,right:selected?380:110},maxZoom:19.3,bearing:map.getBearing(),duration:700});
 }
 function select(sel){
+  if(!sel||!selected||sel.id!==selected.id)vicIdx=0;
   selected=sel;if(!sel||sel.type!=='shape'||sel.id!==editingId)editingId=null;
   render();
 }
@@ -2337,6 +2343,22 @@ function renderSummary(){
 function renderLegend(){}
 
 /* ---- panel de selección ---- */
+/* datos de cada víctima para el formulario SCI-207 (un marcador puede tener varias) */
+let vicIdx=0;
+const VIC_FIELDS={pvNom:'nombre',pvEdad:'edad',pvLugar:'lugar',pvPor:'por'};
+const TRIAGE=[['rojo','Rojo','#e00000','#fff'],['amarillo','Amarillo','#ffd60a','#111'],['verde','Verde','#16a34a','#fff'],['negro','Negro','#111','#fff']];
+function vicPac(m){const n=m.n||1;m.pac=m.pac||[];while(m.pac.length<n)m.pac.push({});const i=Math.min(vicIdx,n-1);return m.pac[i];}
+function vicPacHTML(m){const n=m.n||1;if(vicIdx>=n)vicIdx=0;const q=(m.pac&&m.pac[vicIdx])||{};
+  return `<div class="vicf"><div class="vich">Registro de la víctima <span>(SCI-207)</span></div>
+    ${n>1?`<div class="seg">${Array.from({length:n},(_,i)=>{const t=m.pac&&m.pac[i]&&m.pac[i].tri,c=TRIAGE.find(x=>x[0]===t);return `<button data-act="pvi" data-v="${i}" class="${i===vicIdx?'on':''}">${c?`<i class="tdot" style="background:${c[2]}"></i>`:''}${i+1}</button>`;}).join('')}</div>`:''}
+    <label class="l">Nombre</label><input id="pvNom" type="text" value="${esc(q.nombre||'')}" placeholder="Nombres y apellidos" autocomplete="off">
+    <div class="vic2"><div><label class="l">Sexo</label>${segBtns('pvsex',[['M','M'],['F','F']],q.sexo||'')}</div>
+    <div><label class="l">Edad</label><input id="pvEdad" type="text" inputmode="numeric" value="${esc(q.edad||'')}" placeholder="años" style="width:70px"></div></div>
+    <label class="l">Clasificación</label><div class="tri">${TRIAGE.map(([v,l,c,f])=>`<button data-act="pvtri" data-v="${v}" class="${q.tri===v?'on':''}" style="--c:${c};--f:${f}">${l}</button>`).join('')}</div>
+    <label class="l">Lugar de traslado o atendido en el sitio</label><input id="pvLugar" type="text" value="${esc(q.lugar||'')}" placeholder="ej: Posta Central · atendido en el sitio" autocomplete="off">
+    <label class="l">Trasladado por (o no requerido)</label><input id="pvPor" type="text" list="pvPorList" value="${esc(q.por||'')}" placeholder="ej: SAMU 104 · S-2 · no requerido" autocomplete="off">
+    <datalist id="pvPorList">${state.units.filter(u=>/^S\b|^S-/.test(u.code)).map(u=>`<option value="${esc(u.code)}">`).join('')}<option value="SAMU"><option value="No requerido"></datalist>
+    <div class="vict"><span>Fecha y hora del traslado:</span> <b id="pvT">${q.t?sciFecha(q.t)+' '+hhmm(q.t)+' (automático)':'se anota sola al indicar el traslado'}</b>${q.t?' <button data-act="pvnow" title="Cambiar a la hora actual">Ahora</button>':''}</div></div>`;}
 function segBtns(act,opts,cur){return `<div class="seg">${opts.map(([v,l])=>`<button data-act="${act}" data-v="${esc(v)}" class="${v===cur?'on':''}">${esc(l)}</button>`).join('')}</div>`;}
 function renderPanel(){
   const p=$('#panel');const o=getSel();
@@ -2386,7 +2408,8 @@ function renderPanel(){
     if(m.kind==='humo')h+=`<label class="l">Nota (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: humo negro denso · techo">`;
     if(m.kind==='victima'){h+=`<label class="l">Cantidad</label><div class="cnt"><button data-act="vn" data-v="-1">−</button><b>${m.n||1}</b><button data-act="vn" data-v="1">+</button></div>
       <label class="l">Estado</label>${segBtns('vstate',[['confirmada','Confirmada'],['rescatada','✓ Rescatada']],m.vstate||'confirmada')}
-      <label class="l">Ubicación / nota (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: piso 2 · dormitorio lado C">`;}
+      <label class="l">Ubicación / nota (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: piso 2 · dormitorio lado C">`;
+      h+=vicPacHTML(m);}
     if(FLOOR_MARKS.has(m.kind))h+=floorField(m);
     h+=`<div class="meta">Arrastra el marcador para moverlo.</div><div class="acts">${m.kind==='lado'?'<button data-act="orient">Orientar con A abajo</button>':''}<button class="danger" data-act="delete">${m.kind==='grifo'?'Desmarcar grifo':'Eliminar'}</button></div></div>`;
   }else{
@@ -2436,7 +2459,11 @@ function onPanelClick(ev){
     case 'dtype':if(v)o.dtype=v;else delete o.dtype;delete o.auto;commit();break;
     case 'ptype':o.ptype=v;lastPiton=v;commit();break;
     case 'prot':o.rot=+v;commit();break;
-    case 'vn':o.n=Math.max(1,(o.n||1)+(+v));commit();break;
+    case 'vn':o.n=Math.max(1,(o.n||1)+(+v));if(o.pac&&o.pac.length>o.n)o.pac.length=o.n;if(vicIdx>=o.n)vicIdx=o.n-1;commit();break;
+    case 'pvi':vicIdx=+v;renderPanel();break;
+    case 'pvsex':{const q=vicPac(o);q.sexo=q.sexo===v?'':v;commit();break;}
+    case 'pvtri':{const q=vicPac(o);q.tri=q.tri===v?'':v;commit();break;}
+    case 'pvnow':{const q=vicPac(o);q.t=Date.now();commit();break;}
     case 'vstate':o.vstate=v;commit();break;
     case 'earth':{const g=clusterOf(o),all=g.flatMap(x=>x.coords),c=g.length>1?(()=>{const Q=localProj(o.coords[0]);let ax=0,ay=0,aw=0;for(const x of g){const a=areaM2(x.coords)||1e-6,q=Q.to(polyCenter(x.coords));ax+=q[0]*a;ay+=q[1]*a;aw+=a;}return Q.from([ax/aw,ay/aw]);})():polyCenter(o.coords),P=localProj(c),r=Math.max(...all.map(q=>Math.hypot(...P.to(q)))),az=o.azA!=null?o.azA:180,k='ABCD'.indexOf(v);
       const hd=k>=0?(az+90*k+180)%360:0,rg=Math.max(120,r*3.2);
@@ -2469,6 +2496,7 @@ function onPanelInput(ev){
   if(id==='pnCargo')o.cargo=ev.target.value;
   if(id==='pnDot0'||id==='pnDot1'){const n=ev.target.value===''?null:Math.max(0,Math.round(+ev.target.value));const k=id==='pnDot0'?'dot0':'dot1';if(n==null)delete o[k];else o[k]=n;}
   if(id==='pnText'){o.text=ev.target.value;renderMapOnly();}
+  if(VIC_FIELDS[id]){const q=vicPac(o),k=VIC_FIELDS[id];q[k]=ev.target.value;if((k==='lugar'||k==='por')&&q[k].trim()&&!q.t){q.t=Date.now();const el=$('#pvT');if(el)el.textContent=sciFecha(q.t)+' '+hhmm(q.t)+' (automático)';}}
   if(id==='pnLabel'){o.label=ev.target.value;if(mapReady)syncLabels();}
 }
 function onPanelChange(ev){
@@ -2477,7 +2505,7 @@ function onPanelChange(ev){
     if(!c){toast('Código no válido (ej: B-21)');ev.target.value=o.code;return;}
     if(c!==o.code&&state.units.some(u=>u.code===c)){toast(c+' ya existe');ev.target.value=o.code;return;}
     o.code=c;commit();return;}
-  if(['pnNote','pnText','pnLabel','pnCargo','pnDot0','pnDot1'].includes(id))commit();
+  if(['pnNote','pnText','pnLabel','pnCargo','pnDot0','pnDot1'].includes(id)||VIC_FIELDS[id])commit();
 }
 
 /* =========================================================
@@ -3125,8 +3153,8 @@ const SCI_FORMS=[
    fills:['Nombre, fecha y lugar del incidente','Evaluación inicial: amenazas, áreas afectadas y aislamiento (fuego por piso, colapso, humo, ZRM, calles cortadas)','Tácticas: qué hace cada carro y en qué lado','Ubicación del PC y de la zona de espera','Imagen del croquis (mapa situacional)','Resumen de acciones desde la bitácora','Organigrama por funciones'],
    blank:'Naturaleza, objetivos, estrategias, rutas, mensaje de seguridad, canales y firma del CI'},
   {id:'207',name:'SCI-207',title:'Registro de víctimas',file:'forms/SCI-207.pdf',
-   fills:['Nombre del incidente','Un renglón por víctima marcada en el croquis, con su piso y nota','ACV marcada si está instalada'],
-   blank:'Datos del paciente, clasificación, traslado y firma'},
+   fills:['Nombre del incidente y ACV marcada si está instalada','Un renglón por víctima: nombre, sexo, edad, clasificación, traslado y hora (del panel de cada víctima)','Columna Notas: cuántas son, nota, piso, lado y si fue rescatada'],
+   blank:'Lo que no se anotó en el panel de la víctima y la firma'},
   {id:'211',name:'SCI-211',title:'Registro y control de recursos',file:'forms/SCI-211.pdf',
    fills:['Nombre del incidente y hora de preparación','Por carro: hora de despacho y de llegada, clase (B, RX, M…), matrícula y dotación inicial','Estado: disponible (con su lado), no disponible o asignado (función y lado)','Hora de retiro como desmovilización'],
    blank:'Quién lo pidió, tipo, quién autorizó la desmovilización y firma',
@@ -3204,21 +3232,41 @@ async function sci211(tpl){
 }
 /* ---- SCI-207: registro de víctimas ---- */
 async function sci207(tpl){
-  const K=await sciKit(tpl),{doc}=K;
-  const X=[42.1,88.7,126.9,173.5,226.6,276.3,333.1,382.6,427.0,510.2,566.8];
-  const Y=[283.4,330.5,366.3,400.3,430.6,465.8,493.5,522.3,550.9,579.2,615.0];
+  const K=await sciKit(tpl),{doc,H,rgb}=K;
+  // la planilla se achica un poco (90 %) para sumar a la derecha la columna NOTAS
+  const k=.9,dx=30-42.1*k,a=24,tx=x=>dx+x*k,ty=y=>a+y*k;
+  const emb=await doc.embedPage(K.src.getPage(0));
+  const X=[42.1,88.7,126.9,173.5,226.6,276.3,333.1,382.6,427.0,510.2,566.8].map(tx),XN=582;
+  const Y=[283.4,330.5,366.3,400.3,430.6,465.8,493.5,522.3,550.9,579.2,615.0].map(ty);
+  const black=rgb(0,0,0),ln=(pg,x1,y1,x2,y2)=>pg.drawLine({start:{x:x1,y:H-y1},end:{x:x2,y:H-y2},thickness:.75,color:black});
   const rows=[];
   for(const m of state.marks.filter(m=>m.kind==='victima').sort((a,b)=>(a.at||0)-(b.at||0))){const n=m.n||1;
     const lado=(()=>{const L=state.marks.filter(x=>x.kind==='lado'&&x.pos);if(!L.length||!m.pos)return '';let b=null,bd=1e9;for(const x of L){const d=distM(x.pos,m.pos);if(d<bd){bd=d;b=x;}}return bd<60?'Lado '+b.letter:'';})();
-    for(let i=0;i<n;i++)rows.push({name:[n>1?'Víctima '+(i+1)+' de '+n:'',m.text||'',[m.piso?floorTag(m.piso):'',lado].filter(Boolean).join(' · '),m.vstate==='rescatada'?'rescatada':''].filter(Boolean).join('\n')});}
+    for(let i=0;i<n;i++){const q=(m.pac&&m.pac[i])||{};
+      rows.push({q,nota:[n>1?'Víctima '+(i+1)+' de '+n:'',m.text||'',[m.piso?floorTag(m.piso):'',lado].filter(Boolean).join(' · '),m.vstate==='rescatada'?'rescatada':''].filter(Boolean).join(' · ')});}}
   const per=Y.length-1,pages=Math.max(1,Math.ceil(rows.length/per));
   const acv=state.marks.some(m=>m.kind==='acv');
   for(let pi=0;pi<pages;pi++){
-    const pg=await K.page(0);
-    K.line(pg,[state.title,state.address].filter(Boolean).join(' · '),218,127.5,340,10);
-    if(acv)K.line(pg,'X',220.5,155.5,12,12,K.FB);
-    if(pages>1)K.line(pg,'Hoja '+(pi+1)+' de '+pages,505,60,70,8,K.FB);
-    rows.slice(pi*per,(pi+1)*per).forEach((r,ri)=>K.box(pg,r.name,X[0],X[1],Y[ri],Y[ri+1],6.5));
+    const pg=doc.addPage([612,792]);
+    pg.drawPage(emb,{x:dx,y:H-a-H*k,xScale:k,yScale:k});
+    // columna NOTAS: encabezado y renglones a la altura de la tabla
+    const hy0=ty(196.5),hy1=ty(283.4),ty1=ty(646.3);
+    ln(pg,X[10],hy0,XN,hy0);ln(pg,XN,hy0,XN,ty1);ln(pg,X[10],ty1,XN,ty1);ln(pg,X[10],hy0,X[10],Y[per]);
+    pg.drawLine({start:{x:X[10],y:H-Y[per]-1},end:{x:X[10],y:H-ty1+2.5},thickness:2,color:rgb(1,1,1)});   // la fila de la firma ocupa todo el ancho
+    for(const y of Y)ln(pg,X[10],y,XN,y);
+    K.box(pg,'Notas:',X[10],XN,hy0,hy1,8,{font:K.FB,color:black,min:6});
+    K.line(pg,[state.title,state.address].filter(Boolean).join(' · '),tx(218),ty(127.5),XN-tx(218),10);
+    if(acv)K.line(pg,'X',tx(220.5),ty(155.5),12,11,K.FB);
+    if(pages>1)K.line(pg,'Hoja '+(pi+1)+' de '+pages,505,40,70,8,K.FB);
+    rows.slice(pi*per,(pi+1)*per).forEach((r,ri)=>{const q=r.q,y0=Y[ri],y1=Y[ri+1],ti=TRIAGE.findIndex(x=>x[0]===q.tri);
+      K.box(pg,q.nombre||'',X[0],X[1],y0,y1,6.8);
+      K.box(pg,q.sexo||'',X[1],X[2],y0,y1,8);
+      K.box(pg,q.edad?String(q.edad):'',X[2],X[3],y0,y1,8);
+      if(ti>=0){const cx=(X[3+ti]+X[4+ti])/2;K.line(pg,'X',cx-3.5,(y0+y1)/2+4,12,11,K.FB);}
+      K.box(pg,q.lugar||'',X[7],X[8],y0,y1,6.5);
+      K.box(pg,q.por||'',X[8],X[9],y0,y1,6.8);
+      K.box(pg,q.t?sciFecha(q.t)+'\n'+hhmm(q.t):'',X[9],X[10],y0,y1,7);
+      K.box(pg,r.nota,X[10],XN,y0,y1,6.3,{min:4.6});});
     sciFooter(K,pg);
   }
   doc.setTitle('SCI-207 Registro de víctimas'+(state.title?' · '+state.title:''));doc.setCreator('Croquis PM');

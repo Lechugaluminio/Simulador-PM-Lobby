@@ -249,7 +249,7 @@ La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Co
 
 En blanco: naturaleza del incidente, objetivos, estrategias, rutas, mensaje de seguridad, canales, organigrama (aún no está normado) y nombre y firma del CI. La dirección del PC y de la zona de espera se busca en OpenStreetMap (Nominatim) solo con la ubicación del ícono; sin conexión quedan las coordenadas.
 
-**SCI-207 · Registro de víctimas.** Nombre del incidente, la casilla **ACV** marcada si está instalada, y un renglón por víctima marcada en el croquis (si un marcador tiene 3 víctimas, son 3 renglones) con su piso, lado y nota. Los datos del paciente, la clasificación, el traslado y la firma quedan en blanco.
+**SCI-207 · Registro de víctimas.** El panel de cada víctima tiene una sección *Registro de la víctima (SCI-207)*: nombre, sexo, edad, clasificación con pastillas de color (rojo, amarillo, verde, negro), lugar de traslado o atendido en el sitio y quién la trasladó. La fecha y hora del traslado se anotan solas al indicar el traslado (con un botón *Ahora* para corregirla). Si un marcador tiene varias víctimas, se elige cuál con los botones 1, 2, 3… El formulario lleva un renglón por víctima con esos datos, la casilla **ACV** marcada si está instalada y una columna extra **Notas** a la derecha (cuántas eran en ese marcador, la nota, el piso, el lado y si fue rescatada); para que quepa, la planilla se imprime al 90 %.
 
 **SCI-211 · Registro y control de recursos.** Un carro por renglón, en el orden en que se despacharon (15 por hoja):
 
