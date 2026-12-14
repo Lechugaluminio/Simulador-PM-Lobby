@@ -26,6 +26,7 @@ App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
 - **Sin conexión.** Si un aparato pierde la señal, sigue trabajando; sus cambios quedan "por enviar" y se mandan al volver. Si el host se reinicia, retoma el lobby y los demás se reconectan solos.
 - **Bitácora con autor.** Cada entrada de la bitácora registra quién hizo el cambio (nombre y cargo).
 - **Deshacer** se desactiva en el lobby: un cambio que ya llegó a los demás no se deshace solo en un aparato.
+- **Rastro de cambios (30 s).** Cuando otra persona mueve o borra un carro, una instalación o una zona, el lugar anterior queda **transparente**, con el nombre de quién lo cambió, y unido por una **línea punteada** a la nueva posición. Dura 30 segundos y se desvanece al final. Si el cambio no tiene sentido, basta con arrastrar la pieza de vuelta (o volver a dibujarla): el rastro desaparece solo cuando vuelve a su lugar. Los cambios propios no dejan rastro en la propia pantalla.
 - **Diagnóstico.** En el panel del lobby: demora de ida y vuelta al host, demora con que llegan los cambios ajenos, mensajes y datos enviados/recibidos, reconexiones y si el croquis coincide con el del host.
 
 ## Seguridad

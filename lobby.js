@@ -149,6 +149,26 @@ function flush(){
   ui();}
 function push(e){S.hist.push(e);if(S.hist.length>HIST_MAX)S.hist.splice(0,S.hist.length-HIST_MAX);}
 
+/* ---------- rastro de cambios de otros: la posición anterior queda transparente 30 s ---------- */
+const GH_T={units:'unit',marks:'mark',shapes:'shape'};
+function whoName(cid){if(!S||!cid)return '';const r=S.roster&&S.roster.get(cid);if(r)return r.name||'';
+  const x=(S.rosterList||[]).find(y=>y.cid===cid);if(x)return x.name||'';return S.hostInfo&&S.hostInfo.name||'';}
+function ghostPre(entries){   // entries: [{op,by}] de otros; guarda cómo estaban antes
+  const st=C().state,pre=[];
+  for(const {op,by} of entries)for(const c in GH_T){
+    const ids=[...((op.u&&op.u[c])||[]).map(x=>String(x.id)),...((op.d&&op.d[c])||[]).map(String)];
+    for(const id of ids){const old=(st[c]||[]).find(x=>x&&String(x.id)===id);if(old)pre.push({c,id,old:JSON.parse(JSON.stringify(old)),by});}}
+  return pre;}
+function ghostPost(pre){
+  if(!pre.length||!C().liveGhosts)return;const st=C().state,J=JSON.stringify,out=[],done=new Set();
+  for(const p of pre.reverse()){const key=p.c+p.id;if(done.has(key))continue;done.add(key);
+    const cur=(st[p.c]||[]).find(x=>x&&String(x.id)===p.id),t=GH_T[p.c],by=whoName(p.by);
+    if(t==='shape'){if(!cur||J(cur.coords)!==J(p.old.coords))out.push({t,id:p.old.id,kind:p.old.kind,from:p.old.coords,gone:!cur,by});continue;}
+    if(!p.old.pos)continue;
+    if(!cur)out.push({t,id:p.old.id,from:p.old.pos,item:p.old,gone:true,by});
+    else if(cur.pos&&J(cur.pos)!==J(p.old.pos))out.push({t,id:p.old.id,from:p.old.pos,item:p.old,by});}
+  if(out.length)C().liveGhosts(out);}
+
 /* ---------- aplicar cambios remotos ---------- */
 function applyRemote(ops){   // ops: lista de op (en orden)
   const st=C().state;
@@ -177,7 +197,7 @@ function hostHandle(m){
     const last=S.lastN.get(m.cid)||0;if(m.n<=last)return;S.lastN.set(m.cid,m.n);
     flush();
     stats.opsIn++;const s=++S.seq;push({s,by:m.cid,n:m.n,op:m.op});
-    applyRemote([m.op]);
+    {const pre=ghostPre([{op:m.op,by:m.cid}]);applyRemote([m.op]);ghostPost(pre);}
     send('a',{t:'seq',s,by:m.cid,n:m.n,op:m.op,tm:Date.now()});saveSess();ui();return;}
   if(m.t==='need'){
     flush();
@@ -226,7 +246,8 @@ function applyStep(list){
     if(e.by===S.cid){S.pending=S.pending.filter(p=>p.n!==e.n);}
     else if(e.tm){const d=Date.now()-e.tm;if(d>=0&&d<60000){stats.lat.push(d);if(stats.lat.length>30)stats.lat.shift();}}}
   for(const p of S.pending)ops.push(p.op);
-  applyRemote(ops);saveSess();ui();
+  const pre=ghostPre(list.filter(e=>e.by!==S.cid).map(e=>({op:e.op,by:e.by})));
+  applyRemote(ops);ghostPost(pre);saveSess();ui();
 }
 function askNeed(from){const t=Date.now();if(S.needAt&&t-S.needAt<3000)return;S.needAt=t;send('h',{t:'need',cid:S.cid,from});}
 function flushPendingLocal(){if(synced)flush();}
