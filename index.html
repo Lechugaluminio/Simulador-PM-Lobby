@@ -786,7 +786,7 @@ const KEY_STATE='croquisPM.state.v1',KEY_SET='croquisPM.settings.v1',KEY_VIEW='c
 const LINE_COLORS=['#2f7bff','#ff2d2d','#ffd60a','#ffffff','#22c55e','#ff8c1a'];
 const STATUS_LABEL={lugar:'Sin función',trabajando:'Trabajando',nocumple:'No puede cumplir',retirandose:'Retirándose',retirado:'Retirado'};
 const XSTAT=['lugar','nocumple'];
-const WAVES=[['D','D','Despacho inicial'],['0','–','Sin alarma'],['1','1ª','1ª alarma'],['2','2ª','2ª alarma'],['3','3ª','3ª alarma'],['4','4ª','4ª alarma'],['5','5ª','5ª alarma'],['6','6ª','6ª alarma']];
+const WAVES=[['D','D','Despacho inicial (10-0)'],['0','–','Sin alarma'],['1','1ª','1ª alarma (Incendio)'],['2','2ª','2ª alarma'],['3','3ª','3ª alarma'],['4','4ª','4ª alarma'],['5','5ª','5ª alarma'],['6','6ª','6ª alarma']];
 const waveOf=w=>WAVES.find(x=>x[0]===w);
 function waveTag(u){const w=waveOf(u.wave);return `<span class="wv w-${w?w[0]:'n'}" data-wave-uid="${u.id}" title="${w?w[2]:'Sin salida asignada'} · clic para cambiar">${w?w[1]:'·'}</span>`;}
 function renderWaveSeg(){const cur=state.addWave||'D';const b=([v,t,l],lab)=>`<button data-addwave="${v}" class="${v===cur?'on':''}" title="${v==='0'?'Sin alarma: carro que sale solo al incidente, fuera de una alarma':l}">${lab||t}</button>`;
@@ -1163,7 +1163,7 @@ function parseDispatch(txt){
   addr=addr.replace(/\bINT\b\.?/gi,'INTERIOR').replace(/\bAVDA?\b\.?/gi,'AVENIDA').replace(/\bPJE\b\.?/gi,'PASAJE');
   const clave=(T.match(/\b10-\d{1,2}(?:-\d{1,2})?\b/)||[''])[0];
   const am=dispNorm(tipo).match(/(PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA|([1-6]))\s*[ªAº°]?\s+ALARMA/);
-  const wave=am?(DISP_ORD[am[1]]||am[2]):'D';
+  const wave=am?(DISP_ORD[am[1]]||am[2]):/INCENDIO/.test(dispNorm(tipo))?'1':'D';   // 10-0 → despacho inicial; INCENDIO → 1ª alarma; los que ya estaban no se repiten
   const units=[],re=/([A-ZÑ]{1,3}-\d{1,3}[A-ZÑ]{0,3})(?![A-Za-zÑñ0-9-])(?:\s([A-ZÑ]{1,3})(?=\s*(?:,|\(|$)))?\s*(?:\(([^)]*)\))?/g;let m;   // "B-1 QN" = B-1 de Quinta Normal
   while((m=re.exec(body))){const code=parseCodes(m[1]+(m[2]||''))[0];if(!code||units.some(x=>x.code===code))continue;
     const ann=(m[3]||'').trim();let fn='',note='';
