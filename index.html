@@ -3828,7 +3828,16 @@ function newIncident(){
     {label:'Exportar y empezar nuevo',fn:()=>{exportJSON();resetState();}},
     {label:'Empezar nuevo sin guardar',cls:'danger',fn:resetState}]);
 }
-function resetState(){state=newState();state.log.push({id:uid(),t:state.startedAt,t0:state.startedAt,c:'esc',x:'Inicio del incidente'});selected=null;editingId=null;pendingFront=null;setMode('select');skipLog=true;commit();undoStack=[];toast('Nuevo incidente iniciado');}
+function resetState(){state=newState();state.log.push({id:uid(),t:state.startedAt,t0:state.startedAt,c:'esc',x:'Inicio del incidente'});selected=null;editingId=null;pendingFront=null;setMode('select');skipLog=true;commit();undoStack=[];toast('Nuevo incidente iniciado');setTimeout(askDispatch,0);}
+function askDispatch(){   // al empezar: pegar la publicación de la Central (10-0) para ubicar la dirección y cargar los carros
+  openModal('Despacho',`<p style="margin-top:0">Pega la publicación de la Central (el texto o el enlace de X), por ejemplo:<br><small style="color:var(--muted)">10-0-1 ATAHUALPA / GALVARINO BX-22, QR-8 (Q-8), B-21</small></p>
+    <textarea id="mDisp" rows="4" style="width:100%;font-size:16px" placeholder="Pega aquí el despacho…"></textarea>`,[
+    {label:'Saltar'},
+    {label:'Continuar',cls:'pri',fn:()=>{const v=$('#mDisp').value.trim();if(!v)return;
+      setTimeout(async()=>{if(!(await dispatchFromInput(v)))addUnitsFromText(v);},0);}}]);
+  const ta=$('#mDisp');setTimeout(()=>ta.focus(),50);
+  ta.addEventListener('paste',()=>setTimeout(()=>{const v=ta.value.trim();if(v&&(TWEET_RE.test(v)||(parseDispatch(v)||{}).isDispatch)){closeModal();dispatchFromInput(v);}},0));
+}
 function editStart(){
   const d=new Date(state.startedAt);
   openModal('Inicio del incidente',`<p>El contador “Tiempo” corre desde esta hora.</p><div class="row2"><input id="mStart" type="time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"><button id="mNow">Ahora</button></div>`,[

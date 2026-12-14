@@ -45,7 +45,7 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
    *Pisos*: en el panel de la estructura se indican pisos y subterráneos; aparece la columna de pisos junto al edificio (ver 3.4).
 4. **Cargar el despacho.** Elegir la salida (despacho inicial, 1ª a 6ª alarma, o *Sin alarma* para carros que salen solos al incidente), pegar los códigos (`B-21 BX-22 Q-7 RX-6…`) y pulsar *Agregar*. Quedan en **Por ubicar**.
 
-   **Publicación de la Central.** También se puede pegar la publicación de @CentralCBS tal cual, o el **enlace** a ella en X. La app propone el despacho y no agrega nada hasta confirmar:
+   **Publicación de la Central.** Al empezar un *Nuevo incidente* la app pide el despacho: se pega ahí la publicación del 10-0 y se ubica la dirección y se cargan los carros. También se puede pegar después en el cuadro de carros, tal cual o como **enlace** a la publicación en X. La app propone el despacho y no agrega nada hasta confirmar:
 
    | Lo que trae la publicación | Lo que hace la app |
    |---|---|
