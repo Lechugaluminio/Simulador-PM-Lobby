@@ -56,6 +56,8 @@ VENDOR = {
                       'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js'],
     'jsQR.js': ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
                 'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],
+    'pdf-lib.min.js': ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+                       'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'],
 }
 GLYPH_FONT = 'Open Sans Semibold'
 GLYPH_RANGES = ['0-255', '256-511', '8192-8447']
@@ -748,6 +750,12 @@ class H(BaseHTTPRequestHandler):
             if rel == 'fonts.css' and not os.path.isfile(full):
                 return self.send(200, '/* tipografías aún no descargadas */', 'text/css; charset=utf-8')
             return self.file(full)
+        if p.startswith('/forms/'):   # planillas de los formularios SCI
+            name = os.path.basename(p)
+            for d in (os.path.join(DATA, 'app', 'forms'), os.path.join(BUNDLE, 'forms'), os.path.join(BASE, 'forms')):
+                if os.path.isfile(os.path.join(d, name)):
+                    return self.file(os.path.join(d, name))
+            return self.send(404, 'no encontrado', 'text/plain')
         if p.startswith('/docs/'):
             return self.file(os.path.join(BUNDLE, 'docs', os.path.basename(p)))
         self.send(404, 'no encontrado', 'text/plain')

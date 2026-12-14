@@ -77,6 +77,12 @@ body.sb-hidden #side{display:none}
 #sideCarros{display:flex;flex-direction:column;flex:1;min-height:0}
 #sideLog{display:none;flex-direction:column;flex:1;min-height:0}
 body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
+#sideSci{display:none;flex-direction:column;flex:1;min-height:0;overflow:auto}body.side-sci #sideCarros{display:none}body.side-sci #sideSci{display:flex}
+.sci-f{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.sci-f h4{margin:0 0 2px;font-family:var(--fc);font-size:17px;font-weight:800}.sci-f .sci-s{font-size:13px;color:var(--muted);margin-bottom:8px}
+.sci-f ul{margin:0 0 8px;padding-left:18px;font-size:12.5px}.sci-f ul li{margin:1px 0}
+.sci-f label{display:block;font-size:12px;font-weight:700;margin:6px 0 2px}.sci-f input{width:100%;box-sizing:border-box}
+.sci-f .pri{margin-top:10px;width:100%}
 .lgq{margin-top:8px}.lgq button{font-size:13px;padding:5px 8px}
 .lgsec{flex:1;display:flex;flex-direction:column;min-height:0}
 .lgf{margin-left:auto;display:flex;gap:3px;text-transform:none;letter-spacing:0}
@@ -613,7 +619,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
 
 <div id="main">
   <aside id="side">
-    <div id="sideTabs"><button data-st="carros" class="on">Carros</button><button data-st="log">Bitácora <span class="n" id="nLog">0</span></button></div>
+    <div id="sideTabs"><button data-st="carros" class="on">Carros</button><button data-st="log">Bitácora <span class="n" id="nLog">0</span></button><button data-st="sci" title="Formularios del Sistema de Comando de Incidentes (SCI)">SCI</button></div>
     <div id="sideCarros">
     <div class="sec">
       <h3>Carros despachados</h3>
@@ -646,6 +652,13 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
         <div id="logList"></div>
         <div class="lgx"><button data-lx="txt">Exportar .txt</button><button data-lx="csv">Exportar planilla .csv</button></div>
       </div>
+    </div>
+    <div id="sideSci">
+      <div class="sec">
+        <h3>Formularios SCI</h3>
+        <p class="help">Sistema de Comando de Incidentes. Se descargan en PDF con lo que ya tiene el croquis; lo que la app no sabe queda en blanco para llenarlo a mano.</p>
+      </div>
+      <div class="sec" id="sciList"></div>
     </div>
   </aside>
 
@@ -862,7 +875,7 @@ const ACC_TIP='#22c55e';     // punta verde de la escala de acceso
 const ACC_T={mano:'Escala de mano',telesc:'Escala telescópica',brazo:'Brazo + ascensor'};
 const ABAST_COLOR='#0a3a8c';   // azul oscuro: se distingue del azul de las líneas de ataque
 const DEFAULT_SETTINGS={
-  theme:'light',base:'sat',view:'terr',labels:true,grifos:true,dim:0,tok:1.15,hideRetired:true,legend:true,typesV:6,
+  theme:'light',base:'sat',sciLugar:'Puesto de Comando',sciInst:'CBS',view:'terr',labels:true,grifos:true,dim:0,tok:1.15,hideRetired:true,legend:true,typesV:6,
   types:[
     {prefix:'B',name:'Bomba',color:'#d62828'},
     {prefix:'BX',name:'Bomba 4x4',color:'#f15b2a'},
@@ -946,6 +959,7 @@ function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
     if(!o){added.push(u);continue;}
     if(!o.pos&&u.pos)addLog({c:'carro',k:'ua:'+u.id,x:u.code+(o.arrivedAt?' ubicado de nuevo en el mapa':' llegó a escena'),p:u.pos,t:u.arrivedAt&&!o.arrivedAt?u.arrivedAt:undefined});
     else if(o.pos&&!u.pos)addLog({c:'carro',x:u.code+' quitado del mapa'});
+    if(o.status!==u.status){if(u.status==='retirado')u.retAt=Date.now();else if(o.status==='retirado')delete u.retAt;}   // hora de desmovilización (SCI-211)
     if(o.status!==u.status||(o.fn||'')!==(u.fn||''))addLog({c:'carro',k:'us:'+u.id,x:unitLog(u),p:u.pos||undefined});
     if(o.code!==u.code)addLog({c:'carro',k:'uc:'+u.id,x:o.code+' corregido a '+u.code});}
   if(added.length){const byW={};for(const u of added)(byW[u.wave||'D']=byW[u.wave||'D']||[]).push(u.code);
@@ -3076,6 +3090,95 @@ async function shareFromViewer(){
   }catch(e){toast('No se pudo generar la imagen: '+e.message);}
   finally{btn.disabled=false;}
 }
+/* =========================================================
+   Formularios SCI (Sistema de Comando de Incidentes): se llenan con lo que sabe el croquis
+   ========================================================= */
+function loadPdfLib(){
+  if(window.PDFLib)return Promise.resolve();
+  const urls=[...(LOCAL?['/vendor/pdf-lib.min.js']:[]),'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js','https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
+  return new Promise((res,rej)=>{let i=0;const next=()=>{if(i>=urls.length)return rej(new Error('no se pudo cargar el generador de PDF'));
+    const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.PDFLib?res():next();s.onerror=()=>{s.remove();next();};document.head.appendChild(s);};next();});
+}
+const sciFecha=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2);};
+const sciClase=u=>(String(u.code||'').toUpperCase().match(/^[A-Z]+/)||[''])[0];
+function sciRows211(){
+  // un recurso por renglón, en el orden en que se pidieron
+  return state.units.slice().sort((a,b)=>(a.addedAt||0)-(b.addedAt||0)).map(u=>{
+    const L=u.side?'Lado '+u.side:'',fns=fnList(u);
+    const r={quien:'',sol:u.addedAt,clase:sciClase(u),tipo:'',arr:u.arrivedAt||null,inst:settings.sciInst||'',mat:u.code||'',pers:u.dot0!=null&&u.dot0!==''?String(u.dot0):'',disp:'',nodisp:'',asig:'',dquien:'',desm:null};
+    if(u.status==='retirado')r.desm=u.retAt||null;
+    else if(!u.pos){}                                            // en camino: aún sin estado
+    else if(u.status==='trabajando')r.asig=[fns.join(', '),L].filter(Boolean).join(' · ')||'Sí';
+    else if(u.status==='nocumple')r.nodisp='X';
+    else if(u.status==='retirandose')r.nodisp='X · retirándose';
+    else r.disp=['X',L||'en escena'].join(' · ');
+    return r;});
+}
+const SCI_FORMS=[
+  {id:'211',name:'SCI-211',title:'Registro y control de recursos',file:'forms/SCI-211.pdf',
+   fills:['Nombre del incidente y hora de preparación','Por carro: hora de despacho y de llegada, clase (B, RX, M…), matrícula y dotación inicial','Estado: disponible (con su lado), no disponible o asignado (función y lado)','Hora de retiro como desmovilización'],
+   blank:'Quién lo pidió, tipo, quién autorizó la desmovilización y firma'}];
+function renderSci(){const el=$('#sciList');if(!el)return;const n=state.units.length;
+  el.innerHTML=SCI_FORMS.map(f=>`<div class="sci-f"><h4>${f.name}</h4><div class="sci-s">${esc(f.title)} · ${n} carro${n===1?'':'s'}</div>
+    <div style="font-size:12px;font-weight:800">Se llena con:</div><ul>${f.fills.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <div style="font-size:12px"><b>En blanco:</b> ${esc(f.blank)}</div>
+    <label for="sciLugar">Lugar de registro</label><input id="sciLugar" value="${esc(settings.sciLugar||'')}" placeholder="ej: Puesto de Comando">
+    <label for="sciInst">Institución de los carros</label><input id="sciInst" value="${esc(settings.sciInst||'')}" placeholder="ej: CBS">
+    <button class="pri" data-sci="${f.id}">Descargar PDF</button></div>`).join('');
+  el.querySelectorAll('input').forEach(i=>i.onchange=()=>{settings[i.id]=i.value.trim();saveSettings();});
+  el.querySelectorAll('[data-sci]').forEach(b=>b.onclick=()=>sciDownload(b.dataset.sci,b));
+}
+async function sciDownload(id,btn){
+  const f=SCI_FORMS.find(x=>x.id===id);if(!f)return;const old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Generando…';}
+  try{
+    await loadPdfLib();
+    const tpl=await fetch(f.file).then(r=>{if(!r.ok)throw new Error('no se encontró la planilla');return r.arrayBuffer();});
+    const bytes=await sci211(tpl);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const d=new Date(),nm=(state.title||'incidente').replace(/[^\wáéíóúñÁÉÍÓÚÑ -]+/g,'').trim().replace(/\s+/g,'_').slice(0,40)||'incidente';
+    a.download=`${f.name}_${nm}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.pdf`;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
+    toast(f.name+' descargado');
+  }catch(e){console.warn(e);toast('No se pudo generar el formulario: '+(e.message||e));}
+  finally{if(btn){btn.disabled=false;btn.textContent=old;}}
+}
+async function sci211(tpl){
+  const {PDFDocument,StandardFonts,rgb}=PDFLib;
+  const src=await PDFDocument.load(tpl),doc=await PDFDocument.create();
+  const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
+  const H=792,ink=rgb(0,0,.55);   // tinta azul: se distingue lo que puso la app de lo impreso
+  // columnas y renglones medidos sobre la planilla original (puntos, desde arriba)
+  const X=[28.1,60.2,97.8,134.7,166.5,202.4,257.7,308.6,351.8,407.4,455.4,507.0,545.7,588.1];
+  const Y=[218.9,248.7,278.4,308.2,338.0,367.7,397.5,427.3,457.0,486.8,516.5,537.8,558.7,583.6,610.3,640.1];
+  const KEYS=['quien','sol','clase','tipo','arr','inst','mat','pers','disp','nodisp','asig','dquien','desm'];
+  const safe=t=>String(t==null?'':t).replace(/[^\n\x20-\x7E -ÿ·–—’“”•…]/g,'');
+  const wrap=(t,w,sz,font)=>{const out=[];for(const para of safe(t).split('\n')){let line='';for(const wd of para.split(/\s+/)){const tt=line?line+' '+wd:wd;
+      if(font.widthOfTextAtSize(tt,sz)<=w)line=tt;else{if(line)out.push(line);let x=wd;while(font.widthOfTextAtSize(x,sz)>w&&x.length>1){let k=x.length-1;while(k>1&&font.widthOfTextAtSize(x.slice(0,k),sz)>w)k--;out.push(x.slice(0,k));x=x.slice(k);}line=x;}}
+    out.push(line);}return out.filter((l,i,a)=>l||a.length===1);};
+  const cell=(pg,t,x0,x1,y0,y1,base)=>{if(t==null||t==='')return;const w=x1-x0-4,h=y1-y0-3;let sz=base,L,fit=false;
+    const words=safe(t).split(/\s+/).filter(Boolean);
+    for(;sz>=4.6;sz-=.4){if(words.some(x=>F.widthOfTextAtSize(x,sz)>w))continue;L=wrap(t,w,sz,F);if(L.length*sz*1.12<=h){fit=true;break;}}   // antes de cortar una palabra, se achica la letra
+    if(!fit){sz=4.6;L=wrap(t,w,sz,F);L=L.slice(0,Math.max(1,Math.floor(h/(sz*1.12))));}
+    const tot=L.length*sz*1.12;let y=y0+(y1-y0-tot)/2+sz*.92;
+    for(const l of L){pg.drawText(l,{x:x0+2,y:H-y,size:sz,font:F,color:ink});y+=sz*1.12;}};
+  const fmt=t=>t?sciFecha(t)+'\n'+hhmm(t):'';
+  const rows=sciRows211(),per=Y.length-1,pages=Math.max(1,Math.ceil(rows.length/per)),now=Date.now();
+  const titulo=[state.title,state.address].filter(Boolean).join(' · ');
+  for(let pi=0;pi<pages;pi++){
+    const [pg]=await doc.copyPages(src,[0]);doc.addPage(pg);
+    const txt=(t,x,y,sz,font)=>{if(t)pg.drawText(safe(t),{x,y:H-y,size:sz,font:font||F,color:ink});};
+    const fitTxt=(t,x,y,max,sz)=>{t=safe(t);if(!t)return;while(sz>5&&F.widthOfTextAtSize(t,sz)>max)sz-=.25;txt(t,x,y,sz);};
+    fitTxt(titulo,145,105.6,440,10);
+    fitTxt(sciFecha(now).replace(/\/(\d\d)$/,'/20$1')+'  '+hhmm(now),176,129.8,250,10);
+    fitTxt(settings.sciLugar||'',522,129.8,63,9);
+    if(pages>1)txt('Hoja '+(pi+1)+' de '+pages,520,60,8,FB);
+    rows.slice(pi*per,(pi+1)*per).forEach((r,ri)=>{KEYS.forEach((k,ci)=>{let v=r[k];if(k==='sol'||k==='arr'||k==='desm')v=fmt(v);
+      cell(pg,v,X[ci],X[ci+1],Y[ri],Y[ri+1],k==='mat'||k==='clase'?8.5:6.8);});});
+    txt('Generado con Croquis PM · '+sciFecha(now)+' '+hhmm(now),28.5,700,6.5);
+  }
+  doc.setTitle('SCI-211 Registro y control de recursos'+(state.title?' · '+state.title:''));doc.setCreator('Croquis PM');
+  return doc.save();
+}
 function loadQRLib(){
   if(window.qrcode)return Promise.resolve();
   const urls=[...(LOCAL?['/vendor/qrcode.min.js']:[]),'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js','https://unpkg.com/qrcode-generator@1.4.4/qrcode.js'];
@@ -3410,7 +3513,7 @@ function bindUI(){
     const a=b.dataset.act;if(!map&&a!=='undo')return;
     if(a==='orient')orientA();if(a==='rotl')map.easeTo({bearing:map.getBearing()-15});if(a==='rotr')map.easeTo({bearing:map.getBearing()+15});
     if(a==='north')map.easeTo({bearing:0});if(a==='fit')fitAll();if(a==='undo')undo();if(a==='trenes')toggleTrenes();};
-  $('#sideTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const lg=b.dataset.st==='log';document.body.classList.toggle('side-log',lg);
+  $('#sideTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const lg=b.dataset.st==='log',sc=b.dataset.st==='sci';document.body.classList.toggle('side-log',lg);document.body.classList.toggle('side-sci',sc);if(sc)renderSci();
     $$('#sideTabs [data-st]').forEach(x=>x.classList.toggle('on',x===b));if(lg)renderLog();});
   $('#btnLog').addEventListener('click',()=>{logManual($('#logInput').value);$('#logInput').value='';});
   $('#logInput').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){logManual(e.target.value);e.target.value='';}});

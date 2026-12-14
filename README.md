@@ -230,7 +230,31 @@ La pestaña **Bitácora** (junto a *Carros*, arriba de la columna izquierda) es 
 - **Exportar:** `.txt` para el parte o informe, o planilla `.csv`. La bitácora también va dentro del respaldo `.json`.
 - **Recordatorio de PAR** (opcional, en *Ajustes*): cada 10, 15, 20 o 30 min aparece un aviso; *PAR realizado* lo anota y reinicia el plazo.
 
-### 3.7 Compartir y respaldar
+### 3.7 Formularios SCI
+
+La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Comando de Incidentes**, el estándar internacional de gestión de emergencias. Cada formulario se descarga en **PDF sobre la planilla oficial**, con lo que el croquis ya sabe escrito en azul; lo que la app no sabe queda en blanco para llenarlo a mano.
+
+**SCI-211 · Registro y control de recursos.** Un carro por renglón, en el orden en que se despacharon (15 por hoja; si hay más, se agregan hojas):
+
+| Columna | Se llena con |
+|---|---|
+| Nombre del incidente | Título y dirección del incidente |
+| Fecha y hora de preparación | El momento de la descarga |
+| Lugar de registro | *Puesto de Comando* (editable en la pestaña) |
+| 2. Solicitud, fecha y hora | Hora en que el carro se agregó al despacho |
+| 3. Clase | Tipo de carro según su sigla: B, BX, RX, M, Q, Z… |
+| 5. Arribo, fecha y hora | Hora en que el carro se ubicó en el mapa |
+| 6. Institución | *CBS* (editable en la pestaña) |
+| 7. Matrícula | Código del carro (B-3, RX-6…) |
+| 8. Número de personas | Dotación de inicio del panel del carro |
+| 9. Disponible | Carro en escena *Sin función*, con su lado si lo tiene |
+| 10. No disponible | *No puede cumplir* o *Retirándose* |
+| 11. Asignado a | Sus funciones y su lado (ej: *Ataque · Lado A*) |
+| 13. Desmovilizado, fecha y hora | Hora en que el carro pasó a *Retirado* |
+
+Quedan en blanco: quién pidió el recurso (1), el **tipo** (4, aún no normado), quién autorizó la desmovilización (12) y la firma. La planilla está en `forms/`; el PDF se arma en el navegador con [pdf-lib](https://pdf-lib.js.org/), sin enviar datos a ningún servidor.
+
+### 3.8 Compartir y respaldar
 
 | Función | Qué hace |
 |---|---|
@@ -311,6 +335,7 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 ```
 index.html   ← la aplicación completa (lo que publica GitHub Pages)
 local/       ← versión sin conexión para Windows (servidor local, mapa y buscador)
+forms/       ← planillas de los formularios SCI (SCI-211)
 docs/        ← capturas y video de este README
 .nojekyll    ← GitHub Pages sirve los archivos tal cual
 ```
