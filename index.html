@@ -489,7 +489,7 @@ body.fork #top{border-bottom-color:#7c3aed}
 body.fork #shareWrap,body.fork #search,body.fork .master-only{display:none!important}
 body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .fork-only{display:inline-flex!important}
 #btnChanges b{background:#7c3aed;color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
-.tw.ruta{opacity:.62;cursor:pointer}.tw.ruta .tok{outline:2px dashed #111;outline-offset:2px}
+.tw.ruta{cursor:pointer}.tw.ruta>.tok{opacity:.6;outline:2.5px dashed #111!important;outline-offset:3px}
 .tw.ruta .rc{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font:700 11px/1.2 var(--fc);background:#fff;color:#111;border-radius:4px;padding:1px 5px;white-space:nowrap}
 .icl{display:flex;flex-direction:column;gap:6px}.icl button{text-align:left;padding:8px 10px;font-size:14px}.icl button b{font-family:var(--fc);margin-right:4px}.icl button small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
 .meta.icm{color:#1d4ed8}
@@ -3918,7 +3918,7 @@ ch=true;}
     if(c.lat!=null&&c.lon!=null){const g=[+c.lon,+c.lat];if(!u.gps||u.gps[0]!==g[0]||u.gps[1]!==g[1]){u.gps=g;ch=true;}u.gpsAt=c.actualizado||null;}
     const e=c.estado||'';
     if(e!==u.est){u.est=e;ch=true;
-      const desde=Date.parse(c.desde),t=desde&&L.desp&&desde>=L.desp-60000&&desde<=now+60000?desde:now;
+      const ok=x=>x&&(!L.desp||x>=L.desp-60000)&&x<=now+60000,desde=Date.parse(c.desde),act=Date.parse(c.actualizado),t=ok(desde)?desde:ok(act)?act:now;   // 'desde' a veces viene antiguo: se usa la última actualización
       if(e==='6-3'&&!u.t63){u.t63=t;if(!u.arrivedAt)u.arrivedAt=t;
         if(!u.pos&&u.gps)u.pos=u.gps.slice();else addLog({c:'carro',t,x:code+': 6-3 en el lugar',p:u.pos||undefined});}
       else if(e==='6-9'&&(u.t63||u.pos)&&u.status!=='retirado')u.status='retirandose';
@@ -3951,7 +3951,7 @@ function renderEnRuta(){
 function linkLlamado(L,carros){
   const s0=state.startedAt,n0=state.units.length;
   state.icbs={id:L.id,clave:L.clave,desc:L.desc,dir:L.dir,comuna:L.comuna,lat:L.lat,lon:L.lon,desp:L.desp};
-  if(L.desp&&Date.now()-L.desp<24*3600e3&&L.desp<state.startedAt)state.startedAt=L.desp;
+  if(L.desp&&Date.now()-L.desp<24*3600e3&&(L.desp<state.startedAt||state.startedAt<L.desp-12*3600e3))state.startedAt=L.desp;   // el reloj parte con el despacho
   state.title=[L.clave,claveDesc(L.clave)||L.desc,L.dir].filter(Boolean).join(' · ');$('#title').value=state.title;
   state.addWave='D';
   icbsSync(carros);
