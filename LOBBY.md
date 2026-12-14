@@ -8,7 +8,7 @@ App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
 
 ## Cómo se usa
 
-1. En el computador del puesto de mando: menú ⋯ → **Lobby en vivo (prueba)…**, o clic en la píldora **Práctica** de la barra superior.
+1. En el computador del puesto de mando: clic en la píldora gris **Práctica** de la barra superior.
 2. Escribe tu nombre y cargo y aprieta **Crear lobby con este croquis**. El croquis que tienes abierto pasa a ser el del incidente.
 3. Comparte el **link** o muestra el **QR**. Quien lo abra escribe su nombre y cargo y queda conectado.
 4. La píldora de la barra superior muestra siempre el estado:
@@ -16,7 +16,8 @@ App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
    - **En vivo** (verde, con borde verde bajo la barra): los cambios llegan a todos.
    - **Reconectando / Sin conexión** (naranjo): los cambios quedan guardados y se envían al volver.
    - **Sin señal del host** (rojo): el host no responde hace más de 15 s.
-5. El host cierra el lobby con **Cerrar lobby para todos**. Cada uno conserva una copia del croquis en su aparato.
+5. En esta versión el croquis se comparte en vivo, así que el menú **Compartir** ya no trae la *Copia para celular* ni el paso por QR entre teléfono y computador (siguen en Croquis PM).
+6. El host cierra el lobby con **Cerrar lobby para todos**. Cada uno conserva una copia del croquis en su aparato.
 
 ## Cómo funciona
 

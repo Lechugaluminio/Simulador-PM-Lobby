@@ -241,6 +241,8 @@ function css(){if($('#lobbyCss'))return;const s=document.createElement('style');
 #lobbyPill small{font-weight:600;text-transform:none;letter-spacing:0;opacity:.9}
 @keyframes lbPulse{50%{opacity:.35}}
 body.lobby-live #top{box-shadow:inset 0 -3px 0 #16a34a}
+/* en esta versión el croquis se comparte en vivo: no se usan la copia para celular ni el paso por QR */
+#shareMenu [data-share=phone],#shareMenu [data-share=qrrecv],#shareMenu [data-share=qrsend]{display:none!important}
 .lb-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}.lb-grid b{font-weight:700}
 .lb-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .lb-link{display:flex;gap:6px;margin:6px 0}.lb-link input{flex:1;min-width:0;font:12px ui-monospace,monospace}
