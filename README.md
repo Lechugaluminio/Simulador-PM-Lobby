@@ -232,9 +232,27 @@ La pestaña **Bitácora** (junto a *Carros*, arriba de la columna izquierda) es 
 
 ### 3.7 Formularios SCI
 
-La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Comando de Incidentes**, el estándar internacional de gestión de emergencias. Cada formulario se descarga en **PDF sobre la planilla oficial**, con lo que el croquis ya sabe escrito en azul; lo que la app no sabe queda en blanco para llenarlo a mano.
+La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Comando de Incidentes**, el estándar internacional de gestión de emergencias. Cada formulario se descarga en **PDF sobre la planilla oficial**, con lo que el croquis ya sabe escrito en azul; lo que la app no sabe queda en blanco para llenarlo a mano. El PDF se arma en el navegador con [pdf-lib](https://pdf-lib.js.org/), sin enviar datos a ningún servidor. Las planillas están en `forms/`.
 
-**SCI-211 · Registro y control de recursos.** Un carro por renglón, en el orden en que se despacharon (15 por hoja; si hay más, se agregan hojas):
+**SCI-201 · Resumen del incidente** (4 páginas)
+
+| Bloque | Se llena con |
+|---|---|
+| 1–3. Nombre, fecha y lugar | Título, momento de la descarga, dirección y coordenadas |
+| 4. Amenazas | Fuego activo por piso, riesgo de colapso, muro en riesgo, dirección del humo, materiales peligrosos, víctimas confirmadas, MAYDAY activo |
+| 4. Áreas afectadas | Cada estructura con sus pisos, superficie y pisos con fuego |
+| 4. Aislamiento | ZRM, calles cortadas y zonas de colapso |
+| 7. Tácticas | Qué hace cada carro y en qué lado, agrupado por función |
+| 8–9. PC y área de espera | Detalle y coordenadas del PC y de la zona de espera |
+| 15. Mapa situacional | La imagen del croquis |
+| 16–17. Resumen de acciones | La bitácora en orden (20 por hoja; si hay más, se agregan hojas) |
+| 18. Organigrama | Comandante del Incidente y un grupo por función con sus carros (y quién está a cargo de cada uno), más disponibles y no disponibles |
+
+En blanco: naturaleza del incidente, objetivos, estrategias, rutas, mensaje de seguridad, canales y nombre y firma del CI.
+
+**SCI-207 · Registro de víctimas.** Nombre del incidente, la casilla **ACV** marcada si está instalada, y un renglón por víctima marcada en el croquis (si un marcador tiene 3 víctimas, son 3 renglones) con su piso, lado y nota. Los datos del paciente, la clasificación, el traslado y la firma quedan en blanco.
+
+**SCI-211 · Registro y control de recursos.** Un carro por renglón, en el orden en que se despacharon (15 por hoja):
 
 | Columna | Se llena con |
 |---|---|
@@ -252,7 +270,7 @@ La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Co
 | 11. Asignado a | Sus funciones y su lado (ej: *Ataque · Lado A*) |
 | 13. Desmovilizado, fecha y hora | Hora en que el carro pasó a *Retirado* |
 
-Quedan en blanco: quién pidió el recurso (1), el **tipo** (4, aún no normado), quién autorizó la desmovilización (12) y la firma. La planilla está en `forms/`; el PDF se arma en el navegador con [pdf-lib](https://pdf-lib.js.org/), sin enviar datos a ningún servidor.
+Quedan en blanco: quién pidió el recurso (1), el **tipo** (4, aún no normado), quién autorizó la desmovilización (12) y la firma.
 
 ### 3.8 Compartir y respaldar
 
@@ -335,7 +353,7 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 ```
 index.html   ← la aplicación completa (lo que publica GitHub Pages)
 local/       ← versión sin conexión para Windows (servidor local, mapa y buscador)
-forms/       ← planillas de los formularios SCI (SCI-211)
+forms/       ← planillas de los formularios SCI (201, 207, 211)
 docs/        ← capturas y video de este README
 .nojekyll    ← GitHub Pages sirve los archivos tal cual
 ```
