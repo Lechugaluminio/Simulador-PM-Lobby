@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Croquis PM · Puesto de Mando</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#c62828">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
@@ -487,6 +491,15 @@ body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .for
 .lgh>.lgc{opacity:.9;filter:none}
 .lgh.fade>*{opacity:.12}.lgh.fade>.lgc{opacity:.3}
 .lgh .lgc{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;font:700 11px/1.2 var(--fc);color:#111;background:#fff;border:1.5px dashed #111;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.dsp label{display:block;font-weight:700;margin:0 0 8px}.dsp label input[type=text]{display:block;width:100%;margin-top:4px;font-size:16px}
+.dsp .dsp-ck{display:flex;gap:8px;align-items:baseline;font-weight:600}.dsp .dsp-ck small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.dsp-t{font:800 18px/1.2 var(--fc);margin-bottom:10px}
+.dsp-w{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;margin:6px 0 10px}
+.dsp-h{font-weight:600;margin:4px 0 6px;color:var(--muted)}.dsp-h b{color:var(--ink)}
+.dsp-u{display:flex;flex-wrap:wrap;gap:6px}
+.dsp-c{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:2px 6px 2px 2px;font-size:13px}
+.dsp-c b{font-family:var(--fc);border-radius:4px;padding:1px 6px;font-size:15px}.dsp-c i{font-style:normal;font-weight:700;color:#1d4ed8}.dsp-c em{font-style:normal;color:#7a4b00}
+.dsp-c.old{opacity:.45}
 .ghost-lbl{font-family:var(--fc);font-weight:700;font-size:calc(13px * var(--tok));color:#111;background:rgba(255,255,255,.8);border:1.5px dashed #111;border-radius:4px;padding:1px 5px;pointer-events:none;white-space:nowrap}
 .chg{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 4px;font-weight:500;background:transparent}
 .chg b{font-family:var(--fc);font-size:17px;margin-right:4px}
@@ -653,7 +666,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
       <h3>Carros despachados</h3>
       <div class="wvrow"><span class="wvl">Salida:</span><div class="seg" id="waveSeg" title="Salida a la que pertenecen los carros que vas a agregar"></div></div>
       <div class="addrow"><input id="unitInput" type="text" placeholder="B-21 BX-22 Q-7 RX-6…" autocomplete="off"><button id="btnAdd" class="pri">Agregar</button></div>
-      <p class="help">Separa con espacios o comas. También puedes pegar el texto del despacho y se detectan los códigos.</p>
+      <p class="help">Separa con espacios o comas. También puedes pegar la publicación de la Central (texto o enlace de X): se proponen los carros, sus funciones y la dirección.</p>
     </div>
     <div class="sec">
       <h3>Por ubicar <span class="n" id="nTray">0</span></h3>
@@ -1130,9 +1143,82 @@ function addUnitsFromText(txt){
   if(added.length)commit();
   toast((added.length?'Agregados: '+added.join(', '):'')+(dup.length?(added.length?' · ':'')+'Ya estaban: '+dup.join(', '):''));
 }
+/* ---------- Despacho de la Central (texto o enlace de la publicación en X) ----------
+   "TERCERA ALARMA DE INCENDIO CLAUDIO GAY / ABATE MOLINA BR-17 (B-17), BX-11, B-9 (Alimenta Mecánica), BT-18 (Como PAS)…" */
+const DISP_ORD={PRIMERA:'1',SEGUNDA:'2',TERCERA:'3',CUARTA:'4',QUINTA:'5',SEXTA:'6'};
+const DISP_TYPE=/^\s*((?:10-\d{1,2}(?:-\d{1,2})?\s*[:\-–]?\s*)?(?:(?:PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA|[1-6]\s*[ªA°º]?)\s+ALARMA\s+(?:DE\s+)?)?(?:INCENDIO|RESCATE|LLAMADO|EMANACI[OÓ]N|MATERIALES|HAZMAT|MATPEL|APOYO|ALARMA|ACCIDENTE|EMERGENCIA|SERVICIO|DERRAME|FUGA|EXPLOSI[OÓ]N|DERRUMBE|COLAPSO)(?:\s+(?:VEHICULAR|ESTRUCTURAL|FORESTAL|PELIGROSOS|DE\s+(?:GAS|PASTIZALES?|BASURA|VEH[IÍ]CULOS?|MATERIALES\s+PELIGROSOS|PERSONAS?|ALTURA|ESTRUCTURA)))*)(?:\s*[:\-–]\s*|\s+)/i;
+const DISP_FN={CASCADA:'Puesto de aire',AIRE:'Puesto de aire','PUESTO DE AIRE':'Puesto de aire',AGUA:'Abastecimiento',ABASTECIMIENTO:'Abastecimiento',ESCALA:'Escalas / altura',ALTURA:'Escalas / altura',RESCATE:'ByR',COMANDO:'Comunicaciones'};
+const dispNorm=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const titleCase=t=>String(t).toLowerCase().replace(/(^|[\s\/(\-.])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Del|Y) /g,m=>m.toLowerCase());
+function parseDispatch(txt){
+  const T=String(txt||'').replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim();if(!T)return null;
+  {const sm=/^SALEN?\s+(.+?)\s+(?:A|AL|HACIA)\s+(?:(?:EL|LA)\s+)?(10-\d{1,2}(?:-\d{1,2})?\b\s*[:\-–]?\s*)?(.+)$/i.exec(T);   // "SALE Q-15 A 10-0-2 AVENIDA EL TRANQUE / …"
+    if(sm){const cs=parseCodes(sm[1]);if(cs.length){const d=parseDispatch(sm[2]?sm[2]+' '+sm[3]+' '+cs.join(', '):sm[3]+' '+cs.join(', '));if(d){d.isDispatch=true;d.sale=true;d.wave='0';return d;}}}}
+  const reC=/(^|[^A-Za-zÑñ0-9])([A-ZÑ]{1,3}-\d{1,3}[A-ZÑ]{0,3})(?![A-Za-zÑñ0-9-])/;const m0=reC.exec(T);if(!m0)return null;
+  const head=T.slice(0,m0.index+m0[1].length).trim(),body=T.slice(m0.index+m0[1].length);
+  const tm=DISP_TYPE.exec(head+' ');let tipo='',addr=head;
+  if(tm){tipo=tm[1].trim().replace(/[\s:\-–]+$/,'');addr=head.slice(tm[0].length);}
+  else{const cm=/^\s*10-\d{1,2}(?:-\d{1,2})?\s*[:\-–]?\s*/.exec(head);if(cm)addr=head.slice(cm[0].length);}
+  addr=addr.replace(/^[\s:,\-–]+|[\s:,.\-–]+$/g,'');
+  addr=addr.replace(/\bINT\b\.?/gi,'INTERIOR').replace(/\bAVDA?\b\.?/gi,'AVENIDA').replace(/\bPJE\b\.?/gi,'PASAJE');
+  const clave=(T.match(/\b10-\d{1,2}(?:-\d{1,2})?\b/)||[''])[0];
+  const am=dispNorm(tipo).match(/(PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA|([1-6]))\s*[ªAº°]?\s+ALARMA/);
+  const wave=am?(DISP_ORD[am[1]]||am[2]):'D';
+  const units=[],re=/([A-ZÑ]{1,3}-\d{1,3}[A-ZÑ]{0,3})(?![A-Za-zÑñ0-9-])(?:\s([A-ZÑ]{1,3})(?=\s*(?:,|\(|$)))?\s*(?:\(([^)]*)\))?/g;let m;   // "B-1 QN" = B-1 de Quinta Normal
+  while((m=re.exec(body))){const code=parseCodes(m[1]+(m[2]||''))[0];if(!code||units.some(x=>x.code===code))continue;
+    const ann=(m[3]||'').trim();let fn='',note='';
+    if(ann){const sub=parseCodes(ann);const cm=ann.match(/^como\s+(.+)$/i);
+      if(cm){const want=dispNorm(cm[1]);const k=settings.functions.find(f=>dispNorm(f)===want)||DISP_FN[want]||settings.functions.find(f=>dispNorm(f).startsWith(want));
+        if(k)fn=k;else note='Como '+cm[1];}
+      else if(sub.length&&/^[\s,A-Z0-9Ñ-]+$/i.test(ann)&&sub[0]!==code)note='Como '+sub.join(', ');
+      else note=ann.charAt(0).toUpperCase()+ann.slice(1).toLowerCase();}
+    units.push({code,fn,note});}
+  if(!units.length)return null;
+  return {tipo:titleCase(tipo),clave,addr:titleCase(addr),wave,units,isDispatch:!!(tm||clave||(addr&&units.length>=2))};
+}
+async function tweetText(url){   // texto de una publicación de X a partir de su enlace (oEmbed público, sin cuenta)
+  const r=await fetch('https://publish.twitter.com/oembed?omit_script=1&dnt=true&url='+encodeURIComponent(url));if(!r.ok)throw new Error('X '+r.status);
+  const j=await r.json();const d=new DOMParser().parseFromString(j.html||'','text/html');const p=d.querySelector('p');
+  if(p)p.querySelectorAll('br').forEach(b=>b.replaceWith(' '));return p?p.textContent:'';
+}
+const TWEET_RE=/https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status(?:es)?\/\d+/i;
+async function dispatchFromInput(txt){
+  const u=String(txt||'').match(TWEET_RE);
+  if(u&&!parseDispatch(txt)){toast('Leyendo la publicación…');
+    try{const t=await tweetText(u[0]);const d=parseDispatch(t);if(d){openDispatch(d,t);return true;}toast('La publicación no trae carros despachados');}
+    catch(e){toast('No se pudo leer la publicación ('+e.message+'). Copia el texto y pégalo aquí.');}return true;}
+  const d=parseDispatch(txt);if(d&&d.isDispatch){openDispatch(d,txt);return true;}
+  return false;
+}
+function openDispatch(d,raw){
+  const have=new Set(state.units.map(u=>u.code));const nNew=d.units.filter(u=>!have.has(u.code)).length;
+  const wl=w=>(waveOf(w)||['','',w])[2];
+  const title=[d.clave,d.tipo,d.addr].filter(Boolean).join(' · ');
+  openModal('Despacho de la Central',`
+    <div class="dsp">
+      ${d.tipo||d.clave?`<div class="dsp-t">${esc([d.clave,d.tipo].filter(Boolean).join(' · '))}</div>`:''}
+      <label>Dirección<input id="dspAddr" type="text" value="${esc(d.addr)}" autocomplete="off"></label>
+      <label class="dsp-ck"><input type="checkbox" id="dspGo" ${d.addr?'checked':''}> Buscar la dirección en el mapa</label>
+      <label class="dsp-ck"><input type="checkbox" id="dspTitle" ${!state.title||(d.addr&&dispNorm(state.title).includes(dispNorm(d.addr)))?'checked':''}> <span>Usar como nombre del incidente<small>${esc(title)}</small></span></label>
+      <div class="dsp-w">Salida: <div class="seg" id="dspWave">${WAVES.map(([v,t,l])=>`<button data-dw="${v}" class="${v===d.wave?'on':''}" title="${esc(l)}">${t}</button>`).join('')}</div></div>
+      <div class="dsp-h">${d.units.length} carros · <b>${nNew} nuevos</b>${nNew<d.units.length?` · ${d.units.length-nNew} ya estaban`:''}</div>
+      <div class="dsp-u">${d.units.map(u=>{const t=typeOf(u.code);return `<span class="dsp-c${have.has(u.code)?' old':''}"><b style="background:${t.color};color:${fg(t.color)}">${esc(u.code)}</b>${u.fn?`<i>${esc(u.fn)}</i>`:''}${u.note?`<em>${esc(u.note)}</em>`:''}</span>`;}).join('')}</div>
+    </div>`,
+    [{label:'Cancelar'},{label:nNew?`Agregar ${nNew} carro${nNew>1?'s':''}`:'Aplicar',cls:'pri',fn:()=>{
+      const wave=($('#dspWave .on')||{}).dataset?.dw||d.wave,addr=$('#dspAddr').value.trim(),now=Date.now(),added=[];
+      d.units.forEach((x,i)=>{if(state.units.some(u=>u.code===x.code))return;
+        state.units.push({id:uid(),code:x.code,status:'lugar',fn:x.fn||'',side:'',note:x.note||'',pos:null,arrivedAt:null,addedAt:now+i,wave});added.push(x.code);});
+      if(added.length)addLog({c:'esc',x:'Despacho'+(d.tipo?' ('+d.tipo+')':'')+': '+added.join(', ')});
+      if($('#dspTitle').checked){state.title=[d.clave,d.tipo,addr].filter(Boolean).join(' · ');$('#title').value=state.title;}
+      if(wave!==state.addWave)state.addWave=wave;
+      commit();toast(added.length?'Agregados: '+added.join(', '):'Todos los carros ya estaban');
+      if(addr&&$('#dspGo').checked){$('#addr').value=addr;doSearch();}}}]);
+  $('#dspWave').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#dspWave').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
+}
 function placeUnit(id,pos){
   const u=getUnit(id);if(!u)return;
-  u.pos=pos;if(!u.arrivedAt)u.arrivedAt=Date.now();if(u.status==='retirado'){u.status='lugar';u.fn='';}
+  const had=!!u.pos;u.pos=pos;if(!u.arrivedAt)u.arrivedAt=Date.now();if(u.status==='retirado'){u.status='lugar';u.fn='';}
+  if(!had&&u.fn){if(u.status==='lugar')u.status='trabajando';try{syncFnMarks(u,[]);}catch(e){}}
   selected={type:'unit',id};commit();
 }
 
@@ -3898,8 +3984,13 @@ function bindUI(){
   bi.addEventListener('mouseenter',e=>{if(busyDrag(e))return;openFly();});
   bi.addEventListener('click',e=>{e.stopPropagation();if(fly.classList.contains('open')&&Date.now()-flyAt>450)fly.classList.remove('open');else openFly();});
   fly.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;fly.classList.remove('open');select(null);setMode(b.dataset.mode===mode?'select':b.dataset.mode);});
-  $('#btnAdd').onclick=()=>{addUnitsFromText($('#unitInput').value);$('#unitInput').value='';};
-  $('#unitInput').addEventListener('keydown',e=>{if(e.key==='Enter'){addUnitsFromText(e.target.value);e.target.value='';}});
+  const addFromBox=async()=>{const v=$('#unitInput').value;$('#unitInput').value='';if(!(await dispatchFromInput(v)))addUnitsFromText(v);};
+  $('#btnAdd').onclick=addFromBox;
+  $('#unitInput').addEventListener('keydown',e=>{if(e.key==='Enter')addFromBox();});
+  $('#unitInput').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&(TWEET_RE.test(t)||(parseDispatch(t)||{}).isDispatch)){e.preventDefault();$('#unitInput').value='';dispatchFromInput(t);}});
+  // compartido desde otra app (Android: Compartir → Croquis PM)
+  {const q=new URLSearchParams(location.search),sh=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ');
+    if(sh){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>dispatchFromInput(sh).then(ok=>{if(!ok)addUnitsFromText(sh);}),900);}}
   $('#side').addEventListener('pointerdown',onSidePointerDown);
   window.addEventListener('pointermove',onPointerMove);
   window.addEventListener('pointerup',onPointerUp);
@@ -4023,7 +4114,7 @@ window.__croquis={
   replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
     lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
   toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),
-  commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
+  parseDispatch:t=>parseDispatch(t),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
 })();
 </script>
 <script src="lobby.js"></script>
