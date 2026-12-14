@@ -1,5 +1,7 @@
 # Croquis PM · tablero del puesto de mando
 
+> **Versión de prueba: Lobby en vivo.** Esta copia agrega edición en vivo entre varios aparatos (host + invitados por link o QR), cifrada de extremo a extremo sobre EMQX. Ver **[LOBBY.md](LOBBY.md)**. App: https://lechugaluminio.github.io/simulador-pm-lobby/
+
 **La pizarra queda libre para lo que solo cabe en la pizarra.** Croquis PM reemplaza el croquis dibujado a mano en el puesto de mando de bomberos por un mapa satelital. Los carros despachados se mueven como piezas de un juego de mesa, con su estado, función y lado. La pantalla grande del PM muestra la escena completa, y la pizarra física queda para el PAR y los detalles de un mayday.
 
 - **Aplicación publicada:** https://lechugaluminio.github.io/Simulador-PM/

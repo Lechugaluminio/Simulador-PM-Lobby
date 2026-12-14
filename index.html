@@ -591,6 +591,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
         <label title="Oscurecer el mapa para que las piezas resalten">Atenuar <input type="range" id="rngDim" min="0" max="0.7" step="0.05"></label>
       </div>
     <hr>
+    <button data-menu="lobby" class="master-only">Lobby en vivo (prueba)…</button>
     <button data-menu="new" class="master-only">Nuevo incidente…</button>
     <button data-menu="export" class="master-only">Exportar croquis (.json)</button>
     <button data-menu="import" class="master-only">Importar croquis…</button>
@@ -1034,8 +1035,10 @@ function commit(opts){
   if(s!==lastSaved){if(!sk)try{logDiff(JSON.parse(lastSaved),state);s=JSON.stringify(state);}catch(e){console.warn('bitácora',e);}
     undoStack.push(lastSaved);if(undoStack.length>100)undoStack.shift();lastSaved=s;if(fork)saveFork();else if(!LS.set(KEY_STATE,s))console.warn('No se pudo guardar en este navegador');}
   render(opts);
+  if(window.Lobby)try{Lobby.onCommit();}catch(e){console.warn('lobby',e);}
 }
 function undo(){
+  if(window.Lobby&&Lobby.active){toast('Deshacer no está disponible en el lobby en vivo (los cambios ya llegaron a los demás)');return;}
   if(!undoStack.length){toast('Nada que deshacer');return;}
   const prev=undoStack.pop();const cur=state.log||[];state=JSON.parse(prev);const old=new Map((state.log||[]).map(e=>[e.id,e]));
   state.log=cur.map(e=>old.get(e.id)||Object.assign({},e,{u:1}));const sv=JSON.stringify(state);lastSaved=sv;if(fork)saveFork();else LS.set(KEY_STATE,sv);
@@ -3452,6 +3455,7 @@ function bindUI(){
   $('#btnMenu').onclick=()=>$('#menu').classList.toggle('open');
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;$('#menu').classList.remove('open');
     const k=b.dataset.menu;
+    if(k==='lobby'&&window.Lobby)Lobby.open();
     if(k==='new')newIncident();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
     if(k==='settings')openSettings();if(k==='help')openHelp();if(k==='grifos'&&mapReady)initGrifos(true);if(k==='offline')openOffline();if(k==='localupd'){if(localInfo&&localInfo.updating)return;fetch('/local/update',{method:'POST'}).then(()=>{toast('Actualizando mapa y grifos en segundo plano. Puedes seguir trabajando.');refreshLocalInfo().then(watchLocalUpdate);}).catch(()=>toast('El programa local no responde.'));}if(k==='present')togglePresent();if(k==='street')$('#btnStreet').click();if(k==='full')$('#btnFull').click();if(k==='discard')discardFork();
     if(k==='theme'){settings.theme=settings.theme==='light'?'dark':'light';saveSettings();applySettings();}
@@ -3539,8 +3543,16 @@ function tick(){checkPAR();$('#clock').textContent=new Date().toLocaleTimeString
       applySettings();}
     return loadMapLib();}).then(initMap).catch(err=>showMapError('No se pudo cargar el mapa: '+err.message+'. Revisa la conexión a internet y recarga la página.'));
 })();
-window.__croquis={commit:()=>commit(),changes:()=>computeChanges(),get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
+window.__croquis={
+  /* enganches para el lobby en vivo (lobby.js) */
+  applyExternal(){try{syncAtt();}catch(e){}try{refreshSides();}catch(e){}lastSaved=JSON.stringify(state);if(fork)saveFork();else LS.set(KEY_STATE,lastSaved);
+    if(selected&&!getSel())selected=null;if(editingId&&!getShape(editingId))editingId=null;undoStack=[];render();},
+  replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
+    lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
+  toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),
+  commit:()=>commit(),changes:()=>computeChanges(),get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
 })();
 </script>
+<script src="lobby.js"></script>
 </body>
 </html>

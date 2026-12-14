@@ -1,0 +1,68 @@
+# Croquis PM · Lobby en vivo (prueba de concepto)
+
+Versión de prueba de [Croquis PM](https://github.com/Lechugaluminio/Simulador-PM) en la que **varios aparatos trabajan sobre el mismo croquis en vivo**: un computador del puesto de mando es el *host* y unas 5 personas más se unen desde celulares o computadores con un link o un QR.
+
+Esta prueba corre sobre un servidor de mensajes público (EMQX). Está pensada para **aproximar la futura versión institucional**, que usaría el ecosistema Microsoft 365 del Cuerpo (cuentas institucionales y SharePoint), y para probar todo antes de presentarla.
+
+App: https://lechugaluminio.github.io/simulador-pm-lobby/
+
+## Cómo se usa
+
+1. En el computador del puesto de mando: menú ⋯ → **Lobby en vivo (prueba)…**, o clic en la píldora **Práctica** de la barra superior.
+2. Escribe tu nombre y cargo y aprieta **Crear lobby con este croquis**. El croquis que tienes abierto pasa a ser el del incidente.
+3. Comparte el **link** o muestra el **QR**. Quien lo abra escribe su nombre y cargo y queda conectado.
+4. La píldora de la barra superior muestra siempre el estado:
+   - **Práctica · sin conexión** (gris): el croquis es solo de este aparato.
+   - **En vivo** (verde, con borde verde bajo la barra): los cambios llegan a todos.
+   - **Reconectando / Sin conexión** (naranjo): los cambios quedan guardados y se envían al volver.
+   - **Sin señal del host** (rojo): el host no responde hace más de 15 s.
+5. El host cierra el lobby con **Cerrar lobby para todos**. Cada uno conserva una copia del croquis en su aparato.
+
+## Cómo funciona
+
+- **El host manda.** Cada cambio (mover un carro, marcar un grifo, una nota) viaja al host, el host lo **numera** y lo reenvía a todos, y todos lo aplican en ese mismo orden. Así nunca hay dos versiones distintas del croquis. Si dos personas cambian lo mismo a la vez, gana el que llegó último al host, y todos ven el mismo resultado.
+- **Verificación.** Cada 4 s el host envía una huella del croquis; si un aparato no coincide, pide el croquis completo y se corrige solo.
+- **Sin conexión.** Si un aparato pierde la señal, sigue trabajando; sus cambios quedan "por enviar" y se mandan al volver. Si el host se reinicia, retoma el lobby y los demás se reconectan solos.
+- **Bitácora con autor.** Cada entrada de la bitácora registra quién hizo el cambio (nombre y cargo).
+- **Deshacer** se desactiva en el lobby: un cambio que ya llegó a los demás no se deshace solo en un aparato.
+- **Diagnóstico.** En el panel del lobby: demora de ida y vuelta al host, demora con que llegan los cambios ajenos, mensajes y datos enviados/recibidos, reconexiones y si el croquis coincide con el del host.
+
+## Seguridad
+
+- **Cifrado de extremo a extremo** (AES-GCM de 256 bits). La clave se crea en el computador del host y va en el link después del `#`, una parte que el navegador nunca envía a ningún servidor. El servidor de mensajes solo ve datos ilegibles y no puede inyectar cambios: lo que no viene cifrado con la clave de la sala se descarta.
+- **Nada queda guardado en el servidor** (sin mensajes retenidos). El croquis vive en los aparatos.
+- **El link es la llave.** Quien lo tenga puede entrar: compártelo solo con tu equipo. (La aprobación de cada persona por el host y los roles vienen en la etapa 2.)
+- Lo que el servidor sí puede ver: que hay tráfico, cuánto y desde qué direcciones IP.
+
+## De esta prueba a la versión institucional
+
+Todo lo que habla con el servidor está en un solo archivo, [`lobby.js`](lobby.js). La app no sabe si del otro lado hay EMQX o SharePoint.
+
+| Lo que la app necesita | En esta prueba (EMQX) | Versión institucional (Microsoft 365) |
+|---|---|---|
+| Identidad | Nombre y cargo escritos al entrar | Cuenta institucional (y cuenta de cargo) |
+| Cambios en orden | El host numera cada cambio | SharePoint numera cada fila de la lista *Cambios* |
+| Acceso | Link con clave | Grupos de SharePoint |
+| Datos guardados | En los aparatos | Sitio de SharePoint del Cuerpo |
+
+## Etapas
+
+1. **Lobby y sincronización** ✔ — crear/unirse con link o QR, en vivo, estado visible, reconexión, diagnóstico.
+2. Roles y sala de espera — PM, editor, colaborador, observador; el host aprueba a quien entra y puede echar a alguien.
+3. Chat ligado al mapa — mensajes con ubicación o sobre un elemento, mensajes rápidos.
+4. Archivo — cerrar incidente, repetición con barra de tiempo, exportar, usar como práctica.
+5. Protección de versión — una versión nueva no se activa durante un incidente en curso.
+
+## Mantener al día con Croquis PM
+
+Este repositorio es una copia de [Simulador-PM](https://github.com/Lechugaluminio/Simulador-PM) con historial. Para traer las mejoras de la app:
+
+```
+git remote add upstream https://github.com/Lechugaluminio/Simulador-PM
+git fetch upstream && git merge upstream/main
+```
+
+Los cambios de esta versión están casi todos en `lobby.js`, más unas pocas líneas en `index.html`, para que traer mejoras no genere conflictos.
+
+---
+Hecho por [Lechugaluminio](https://github.com/Lechugaluminio).
