@@ -83,6 +83,8 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 .tri{display:flex;gap:6px;flex-wrap:wrap}.tri button{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:20px;padding:5px 12px;font-weight:800;cursor:pointer}
 .tri button.on{background:var(--c);color:var(--f);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--c)}
 .vict{margin-top:8px;font-size:12.5px}.vict span{color:var(--muted)}.vict button{font-size:12px;padding:2px 8px;margin-left:6px}
+#panel .zsw{display:flex;flex-direction:row;gap:7px;flex-wrap:wrap}#panel .zsw button{flex:0 0 26px;width:26px!important;min-width:0;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0;margin:0;display:inline-block}#panel .zsw button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+#pnDesc{width:100%;box-sizing:border-box;font:inherit;resize:vertical}
 .sci-f{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .sci-f h4{margin:0 0 2px;font-family:var(--fc);font-size:17px;font-weight:800}.sci-f .sci-s{font-size:13px;color:var(--muted);margin-bottom:8px}
 .sci-f ul{margin:0 0 8px;padding-left:18px;font-size:12.5px}.sci-f ul li{margin:1px 0}
@@ -756,15 +758,19 @@ function waveTag(u){const w=waveOf(u.wave);return `<span class="wv w-${w?w[0]:'n
 function renderWaveSeg(){const cur=state.addWave||'D';const b=([v,t,l],lab)=>`<button data-addwave="${v}" class="${v===cur?'on':''}" title="${v==='0'?'Sin alarma: carro que sale solo al incidente, fuera de una alarma':l}">${lab||t}</button>`;
   $('#waveSeg').innerHTML=`<div class="wvg">${b(WAVES[0],'Despacho')}${b(WAVES[1],'Sin alarma')}</div><div class="wvg"><span class="wvl2">Alarma</span>${WAVES.slice(2).map(w=>b(w)).join('')}</div>`;}
 const XSVG='<svg class="xx" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M3 3L97 97M97 3L3 97" stroke="#000" stroke-opacity=".8" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="M3 3L97 97M97 3L3 97" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
-const MARK_LABEL={vent:'Ventilación',humo:'Humo',piton:'Pitón',victima:'Víctima',fuego:'Foco de fuego',pm:'Puesto de Comando (PC)',espera:'Zona de espera',acv:'Área de concentración de víctimas',pap:'Puesto de abastecimiento primario (PAP)',pas:'Puesto de abastecimiento secundario (PAS)',grifo:'Grifo',piscina:'Piscina (estanque)',mayday:'MAYDAY',rit:'RIT (Rapid Intervention Team)',escala:'Escala',byr:'Búsqueda y rescate (ByR)',evac:'Evacuación',div:'Conexión',remocion:'Remoción',poi:'Punto de interés',usar:'USAR (búsqueda y rescate urbano)',hazmat:'HazMat (materiales peligrosos)',grimp:'GRIMP',texto:'Texto',lado:'Lado'};
-const SHAPE_LABEL={estructura:'Estructura',fuego:'Área con fuego',colapso:'Zona de colapso',ataque:'Línea',trazo:'Trazo',humo:'Zona con humo',zhumo:'Zona de humo',abast:'Línea de abastecimiento',acceso:'Acceso',corte:'Calle cortada',muro:'Muro con riesgo de colapso',zrm:'ZRM · Zona de resguardo de material mayor'};
-const POLY_KINDS=['estructura','fuego','colapso','humo','zrm','zhumo'];
+const MARK_LABEL={vent:'Ventilación',humo:'Humo',piton:'Pitón',victima:'Víctima',fuego:'Foco de fuego',pm:'Puesto de Comando (PC)',espera:'Zona de espera',acv:'Área de concentración de víctimas',pap:'Puesto de abastecimiento primario (PAP)',pas:'Puesto de abastecimiento secundario (PAS)',grifo:'Grifo',piscina:'Piscina (estanque)',mayday:'MAYDAY',rit:'RIT (Rapid Intervention Team)',escala:'Escala',byr:'Búsqueda y rescate (ByR)',evac:'Evacuación',div:'Conexión',remocion:'Remoción',poi:'Punto de interés',usar:'USAR (búsqueda y rescate urbano)',hazmat:'HazMat (materiales peligrosos)',grimp:'GRIMP',patrim:'Salvamento patrimonial',texto:'Texto',lado:'Lado'};
+const SHAPE_LABEL={estructura:'Estructura',fuego:'Área con fuego',colapso:'Zona de colapso',ataque:'Línea',trazo:'Trazo',humo:'Zona con humo',zhumo:'Zona de humo',zesp:'Zona especial',abast:'Línea de abastecimiento',acceso:'Acceso',corte:'Calle cortada',muro:'Muro con riesgo de colapso',zrm:'ZRM · Zona de resguardo de material mayor'};
+const POLY_KINDS=['estructura','fuego','colapso','humo','zrm','zhumo','zesp'];
+/* zona Especial: nombre, color y descripción a elección (ZTP y ZAP del POE patrimonial: banderola amarilla y azul) */
+const ZESP_NAMES=[['ZTP','#ffd60a','Zona de Triage Patrimonial'],['ZAP','#1d6fe0','Zona de Acopio de bienes Patrimoniales']];
+const ZESP_COLORS=['#ffd60a','#1d6fe0','#16a34a','#8e44ad','#f08c00','#e00000','#6c757d','#111111'];
+const zespColor=x=>x.ecolor||'#8e44ad',zespName=x=>(x.ename||'').trim()||'Especial';
 const HOSE=new Set(['abast','ataque']);            // líneas de agua (se pueden conectar)
 const isHose=s=>!!s&&HOSE.has(s.kind);
 const CONN_MARKS=new Set(['grifo','pap','pas','piscina','div']);   // marcas a las que se conecta una manguera
 /* escala de cada elemento: 'terr' (urbana), 'estr' (edificio) o ambas */
 const SC_TERR=new Set(['pm','espera','acv','pap','pas','piscina','grifo','abast','corte']);
-const SC_ESTR=new Set(['piton','humo','muro','vent','escala','byr','evac','remocion','usar','hazmat','grimp']);
+const SC_ESTR=new Set(['piton','humo','muro','vent','escala','byr','evac','remocion','usar','hazmat','grimp','patrim']);
 const scaleOf=k=>SC_TERR.has(k)?'terr':SC_ESTR.has(k)?'estr':'both';
 const PITON_TYPES=['38 mm','45 mm','52 mm','70 mm','Monitor','Espuma'];
 const ATAQUE_MM=['38 mm','45 mm','52 mm','70 mm'],ABAST_MM=['75 mm','110 mm'];
@@ -798,7 +804,7 @@ function normState(st){if(!st)return st;
 function distPolyM(p,cs){const P=localProj(p);let best=Infinity;for(let i=0;i<cs.length-1;i++){const a=P.to(cs[i]),b=P.to(cs[i+1]);const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
   let u=L?-(a[0]*dx+a[1]*dy)/L:0;u=Math.max(0,Math.min(1,u));best=Math.min(best,Math.hypot(a[0]+u*dx,a[1]+u*dy));}return best;}
 /* ---- pisos: cada elemento de la vista Estructura puede llevar su piso ('1','2'…, 'S1'… subterráneos, 'T' techo) ---- */
-const FLOOR_MARKS=new Set(['victima','fuego','humo','vent','mayday','rit','texto','escala','byr','evac','remocion','usar','hazmat','grimp','poi']),FLOOR_SHAPES=new Set(['fuego','humo','colapso','muro','ataque','acceso']);
+const FLOOR_MARKS=new Set(['victima','fuego','humo','vent','mayday','rit','texto','escala','byr','evac','remocion','usar','hazmat','grimp','patrim','poi']),FLOOR_SHAPES=new Set(['fuego','humo','colapso','muro','ataque','acceso']);
 const floorTag=f=>!f?'':f==='T'?'Techo':/^S/.test(f)?f:'P'+f;
 let floorSel=null;   // {sid, f}: piso elegido en la columna de pisos
 function inRing(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c;}return c;}
@@ -812,7 +818,7 @@ function posOf(o){if(o.pos)return o.pos;const c=o.coords;return o.kind==='ataque
 const canFloor=o=>(o.pos?FLOOR_MARKS:FLOOR_SHAPES).has(o.kind);
 /* Con un piso elegido en la vista Estructura, todo lo que está dentro del perímetro de esa estructura y no es de ese piso
    queda transparente, también lo que no tiene piso (pitones, mangueras, accesos). Lo de afuera y la vista Territorio no cambian. */
-const NODIM=new Set(['estructura','lado','zrm','corte','colapso','muro','zhumo']);
+const NODIM=new Set(['estructura','lado','zrm','corte','colapso','muro','zhumo','zesp']);
 function isDim(o){if(!floorSel||settings.view!=='estr'||!o||NODIM.has(o.kind))return false;
   if(o.kind==='mayday'&&!o.piso&&o.mstate!=='resuelto')return false;   // un MAYDAY activo sin piso nunca se atenúa
   const sid=floorSel.sid;
@@ -828,7 +834,7 @@ function floorCols(){const out=[];
     const els=floorEls(st.id);if(!((+st.pisos||0)>=2||(+st.subt||0)>0||els.length))continue;
     const rows=floorsOf(st,els).map(f=>{const e=els.filter(o=>o.piso===f);
       const r={f,name:floorTag(f),fire:e.some(o=>o.kind==='fuego'&&o.fstate!=='extinto'),smoke:e.some(o=>o.kind==='humo'&&o.hstate!=='ventilado'),ext:e.some(o=>o.kind==='fuego'&&o.fstate==='extinto'),vtd:e.some(o=>o.kind==='humo'&&o.hstate==='ventilado'),may:e.some(o=>o.kind==='mayday'&&o.mstate!=='resuelto'),mayok:e.some(o=>o.kind==='mayday'&&o.mstate==='resuelto'),risk:e.some(o=>o.kind==='colapso'||o.kind==='muro'),
-        v:e.filter(o=>o.kind==='victima'&&o.vstate!=='rescatada').reduce((a,o)=>a+(o.n||1),0),ln:e.filter(o=>o.kind==='ataque').length,acc:e.filter(o=>o.kind==='acceso').length,poi:e.filter(o=>o.kind==='poi').length,eq:Object.fromEntries(['escala','byr','evac','remocion','usar','hazmat','grimp'].map(k=>[k,e.filter(o=>o.kind===k).length])),
+        v:e.filter(o=>o.kind==='victima'&&o.vstate!=='rescatada').reduce((a,o)=>a+(o.n||1),0),ln:e.filter(o=>o.kind==='ataque').length,acc:e.filter(o=>o.kind==='acceso').length,poi:e.filter(o=>o.kind==='poi').length,eq:Object.fromEntries(['escala','byr','evac','remocion','usar','hazmat','grimp','patrim'].map(k=>[k,e.filter(o=>o.kind===k).length])),
         ok:e.filter(o=>o.kind==='victima'&&o.vstate==='rescatada').reduce((a,o)=>a+(o.n||1),0),rit:e.some(o=>o.kind==='rit'),
         viny:e.filter(o=>o.kind==='vent'&&(o.vt||'iny')==='iny').length,vext:e.filter(o=>o.kind==='vent'&&o.vt==='ext').length,exu:e.some(o=>o.kind==='vent'&&o.vt==='exu'),
         notes:e.filter(o=>o.kind==='texto'&&o.text).map(o=>o.text),nota:e.some(o=>o.kind==='texto')};
@@ -856,8 +862,8 @@ const ficSVG=k=>typeof EQ_SVG!=='undefined'&&EQ_SVG[k]&&!FIC[k]?`<svg viewBox="0
 function ficDraw(g,k,x,y,sz){if(!FIC[k]&&EQ_SVG[k]){const im=eqImg(k);if(im.complete&&im.naturalWidth)g.drawImage(im,x,y,sz,sz);return;}g.save();g.translate(x,y);g.scale(sz/24,sz/24);g.lineCap='round';g.lineJoin='round';
   for(const q of FIC[k]){g.save();if(q.r){g.translate(12,12);g.rotate(q.r*Math.PI/180);g.translate(-12,-12);}const pth=q.c?(()=>{const P=new Path2D();P.arc(q.c[0],q.c[1],q.c[2],0,Math.PI*2);return P;})():new Path2D(q.d);if(q.f){g.fillStyle=q.f;g.fill(pth);}if(q.s){g.strokeStyle=q.s;g.lineWidth=q.w;g.stroke(pth);}g.restore();}g.restore();}
 /* íconos de una fila: [tipo, cantidad] en orden fijo */
-const rowIcons=r=>[r.may&&['mayday'],r.fire&&['fuego'],r.smoke&&['humo'],r.v&&['victima',r.v],r.ln&&['pitonl',r.ln],r.acc&&['acceso',r.acc],r.poi&&['poi',r.poi],...['escala','byr','evac','remocion','usar','hazmat','grimp'].map(k=>r.eq&&r.eq[k]&&[k,r.eq[k]]),r.viny&&['vent_iny',r.viny],r.vext&&['vent_ext',r.vext],r.exu&&['exu'],r.risk&&['riesgo'],r.ext&&['extinto'],r.vtd&&['ventilado'],r.rit&&['rit'],r.ok&&['victimaok',r.ok],r.mayok&&['mayok'],r.nota&&!(r.notes&&r.notes.length)&&['nota']].filter(Boolean);
-const rowTitle=r=>r.name+': '+([r.fire?'fuego':'',r.smoke?'humo':'',r.v?r.v+(r.v>1?' víctimas':' víctima'):'',r.ln?r.ln+(r.ln>1?' pitones':' pitón'):'',r.acc?r.acc+(r.acc>1?' accesos':' acceso'):'',r.poi?r.poi+(r.poi>1?' puntos de interés':' punto de interés'):'',...Object.entries(r.eq||{}).filter(([k,n])=>n).map(([k,n])=>({escala:'escala',byr:'ByR',evac:'evacuación',remocion:'remoción',usar:'USAR',hazmat:'HazMat',grimp:'GRIMP'}[k])+(n>1?' ×'+n:'')),r.viny?'ventilador inyectando aire':'',r.vext?'ventilador extrayendo humo':'',r.exu?'exutorio abierto':'',r.risk?'riesgo de colapso':'',r.ext?'fuego extinto':'',r.vtd?'humo ventilado':'',r.rit?'RIT':'',r.ok?r.ok+(r.ok>1?' rescatadas':' rescatada'):'',r.mayok?'MAYDAY resuelto':'',...(r.notes||[]),r.may?'MAYDAY':''].filter(Boolean).join(', ')+(r.base?' · piso fuego −2: conexión de la línea de ataque y RIT':'')||'sin novedad');
+const rowIcons=r=>[r.may&&['mayday'],r.fire&&['fuego'],r.smoke&&['humo'],r.v&&['victima',r.v],r.ln&&['pitonl',r.ln],r.acc&&['acceso',r.acc],r.poi&&['poi',r.poi],...['escala','byr','evac','remocion','usar','hazmat','grimp','patrim'].map(k=>r.eq&&r.eq[k]&&[k,r.eq[k]]),r.viny&&['vent_iny',r.viny],r.vext&&['vent_ext',r.vext],r.exu&&['exu'],r.risk&&['riesgo'],r.ext&&['extinto'],r.vtd&&['ventilado'],r.rit&&['rit'],r.ok&&['victimaok',r.ok],r.mayok&&['mayok'],r.nota&&!(r.notes&&r.notes.length)&&['nota']].filter(Boolean);
+const rowTitle=r=>r.name+': '+([r.fire?'fuego':'',r.smoke?'humo':'',r.v?r.v+(r.v>1?' víctimas':' víctima'):'',r.ln?r.ln+(r.ln>1?' pitones':' pitón'):'',r.acc?r.acc+(r.acc>1?' accesos':' acceso'):'',r.poi?r.poi+(r.poi>1?' puntos de interés':' punto de interés'):'',...Object.entries(r.eq||{}).filter(([k,n])=>n).map(([k,n])=>({escala:'escala',byr:'ByR',evac:'evacuación',remocion:'remoción',usar:'USAR',hazmat:'HazMat',grimp:'GRIMP',patrim:'Salvamento patrimonial'}[k])+(n>1?' ×'+n:'')),r.viny?'ventilador inyectando aire':'',r.vext?'ventilador extrayendo humo':'',r.exu?'exutorio abierto':'',r.risk?'riesgo de colapso':'',r.ext?'fuego extinto':'',r.vtd?'humo ventilado':'',r.rit?'RIT':'',r.ok?r.ok+(r.ok>1?' rescatadas':' rescatada'):'',r.mayok?'MAYDAY resuelto':'',...(r.notes||[]),r.may?'MAYDAY':''].filter(Boolean).join(', ')+(r.base?' · piso fuego −2: conexión de la línea de ataque y RIT':'')||'sin novedad');
 /* filas visibles: todas, o solo los pisos con algo (con separadores ⋮ n) */
 function colRows(rows,collapsed,sel){if(!collapsed)return rows;const out=[];let n=0;for(const r of rows){if(!r.empty||r.base||sel===r.f){if(n&&out.length)out.push({gap:n});n=0;out.push(r);}else n++;}return out;}
 /* Posición de la columna respecto del edificio (no del mapa): a la derecha/izquierda/arriba/abajo a tantos px, o dentro en proporción.
@@ -872,7 +878,7 @@ function autoFloor(o){if(!floorSel||settings.view!=='estr'||!canFloor(o))return;
 function floorField(o){const sid=sidAt(posOf(o)),st=sid&&getShape(sid);const fl=(st?floorsOf(st):['T','3','2','1']).slice().reverse();
   if(fl.length<=9)return `<label class="l">Piso</label>${segBtns('piso',[['','Sin piso'],...fl.map(f=>[f,floorTag(f)])],o.piso||'')}`;
   return `<label class="l">Piso</label><div class="cnt"><button data-act="pisoStep" data-v="-1">−</button><b style="min-width:70px">${o.piso?floorTag(o.piso):'Sin piso'}</b><button data-act="pisoStep" data-v="1">+</button><button data-act="piso" data-v="" style="width:auto;font-size:14px;padding:6px 10px">Sin piso</button></div>`;}
-const shapeText=(x,vw)=>x.kind==='zrm'?['ZRM',x.label||''].filter(Boolean).join(' · '):[(vw||settings.view)==='estr'&&FLOOR_SHAPES.has(x.kind)&&x.piso?floorTag(x.piso):'',x.label||''].filter(Boolean).join(' · ');
+const shapeText=(x,vw)=>x.kind==='zrm'?['ZRM',x.label||''].filter(Boolean).join(' · '):x.kind==='zesp'?zespName(x):[(vw||settings.view)==='estr'&&FLOOR_SHAPES.has(x.kind)&&x.piso?floorTag(x.piso):'',x.label||''].filter(Boolean).join(' · ');
 function withMM(label,v){label=(label||'').trim();const re=/\b\d{2,3}\s?mm\b/;if(re.test(label))return label.replace(re,v);return label?v+' · '+label:v;}
 const DIRS=[['0','↑'],['45','↗'],['90','→'],['135','↘'],['180','↓'],['225','↙'],['270','←'],['315','↖']];
 const ACC_COLOR='#111111';   // accesos: flecha cuyo cuerpo es una escala
@@ -923,7 +929,7 @@ function markLog(m){const t=m.text?' · '+m.text:'';
     case 'victima':return [((m.n||1)>1?m.n+' víctimas confirmadas':'Víctima confirmada')+fT(m)+t,'crit'];
     case 'mayday':return ['MAYDAY'+fT(m)+t,'crit'];case 'rit':return ['RIT'+(m.text?' '+m.text:'')+fT(m),'esc'];
     case 'vent':return [({iny:'Ventilador inyectando aire',ext:'Ventilador extrayendo humo',exu:'Exutorio abierto'}[m.vt||'iny'])+fT(m)+t,'esc'];
-    case 'escala':case 'byr':case 'evac':case 'remocion':case 'usar':case 'hazmat':case 'grimp':return [{escala:'Escala',byr:'Búsqueda y rescate',evac:'Evacuación',remocion:'Remoción',usar:'USAR',hazmat:'HazMat',grimp:'GRIMP'}[m.kind]+(m.text?' '+m.text:'')+fT(m),'esc'];
+    case 'escala':case 'byr':case 'evac':case 'remocion':case 'usar':case 'hazmat':case 'grimp':case 'patrim':return [{escala:'Escala',byr:'Búsqueda y rescate',evac:'Evacuación',remocion:'Remoción',usar:'USAR',hazmat:'HazMat',grimp:'GRIMP',patrim:'Salvamento patrimonial'}[m.kind]+(m.text?' '+m.text:'')+fT(m),'esc'];
     case 'div':return ['Conexión'+(divT(m)?': '+DIV_T[divT(m)]:''),'esc'];
     case 'poi':return ['Punto de interés'+(m.text?': '+m.text:'')+fT(m),'man'];
     case 'texto':return m.text?['Nota: '+m.text+fT(m),'man']:null;case 'grifo':return [m.seco?'Grifo sin agua':'Grifo en uso','esc'];
@@ -934,6 +940,7 @@ function shapeLog(x){const l=x.label?' · '+x.label:'';
     case 'acceso':{const u=x.att&&x.att[0]&&refObj(x.att[0]);return ['Acceso'+(u&&u.code?' desde '+u.code:'')+l+fT(x),'esc'];}
     case 'ataque':{const rt=routeOf(x);return ['Línea de ataque'+l+fT(x)+(x.pt?' · pitón '+x.pt:'')+(rt?' · desde '+rt:''),'esc'];}case 'abast':{const rt=routeOf(x);return ['Línea de abastecimiento'+l+(rt?' · '+rt:''),'esc'];}
     case 'zrm':return ['ZRM (resguardo de material mayor)'+(x.h?' · fachada '+x.h+' m, zona '+fmtM(x.h*1.5)+' m':'')+l,'crit'];
+    case 'zesp':return [zespName(x)+(x.desc?' · '+x.desc:''),'esc'];
     case 'zhumo':return ['Zona de humo'+l+' · hacia el '+dirName(zhDir(x)),'esc'];case 'corte':return ['Calle cortada'+l,'esc'];case 'humo':return ['Humo'+fT(x)+l,'esc'];default:return null;}}
 /* funciones que solo se ofrecen a ciertos tipos de carro (las demás, a todos) */
 const FN_ONLY={'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J'],'Transporte':['K','J'],'Logística':['K','J']};
@@ -1319,7 +1326,7 @@ function addImages(){
     map.addImage(id,g.getImageData(0,0,64,64),{pixelRatio:2});}
 }
 const EMPTY={type:'FeatureCollection',features:[]};
-const PICK_LAYERS=['zrm-line','zrm-fill','acceso-casing','arrows','ataque-line','trazo-line','abast-line','corte-line','muro-line','fuego-line','colapso-line','humo-line','zhumo-line','estructura-line','fuego-tint','humo-fill','zhumo-fill','estructura-fill','colapso-fill'];
+const PICK_LAYERS=['zrm-line','zrm-fill','acceso-casing','arrows','ataque-line','trazo-line','abast-line','corte-line','muro-line','fuego-line','colapso-line','humo-line','zhumo-line','zesp-line','estructura-line','fuego-tint','humo-fill','zhumo-fill','zesp-fill','estructura-fill','colapso-fill'];
 const dimP=v=>['case',['==',['get','dim'],1],+(v*.15).toFixed(3),v];
 function addShapeLayers(){
   map.addSource('shapes',{type:'geojson',data:EMPTY});
@@ -1333,6 +1340,7 @@ function addShapeLayers(){
   L({id:'zrm-fill',type:'fill',source:'shapes',filter:K('zrm'),paint:{'fill-color':'#ff2a2a','fill-opacity':0.26}});
   L({id:'estructura-fill',type:'fill',source:'shapes',filter:K('estructura'),paint:{'fill-color':['coalesce',['get','ec'],'#ffb703'],'fill-opacity':0.2}});
   L({id:'humo-fill',type:'fill',source:'shapes',filter:K('humo'),paint:{'fill-color':'#3f4652','fill-opacity':D(0.42)}});
+  L({id:'zesp-fill',type:'fill',source:'shapes',filter:K('zesp'),paint:{'fill-color':['coalesce',['get','ecolor'],'#8e44ad'],'fill-opacity':0.3}});
   L({id:'zhumo-fill',type:'fill',source:'shapes',filter:K('zhumo'),paint:{'fill-color':'#7d8590','fill-opacity':0.34}});
   L({id:'zhumo-arrow',type:'line',source:'zharrow',paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],15,3,19,7],'line-opacity':0.5},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'fuego-tint',type:'fill',source:'shapes',filter:K('fuego'),paint:{'fill-color':'#ff1e1e','fill-opacity':D(0.22)}});
@@ -1341,6 +1349,7 @@ function addShapeLayers(){
   L({id:'zrm-line',type:'line',source:'shapes',filter:K('zrm'),paint:{'line-color':'#ff1f1f','line-width':3.5,'line-dasharray':[2.2,1.6]},layout:{'line-join':'round'}});
   L({id:'humo-line',type:'line',source:'shapes',filter:K('humo'),paint:{'line-color':'#c9ced6','line-width':3,'line-dasharray':[1,1.2],'line-opacity':D(1)}});
   L({id:'colapso-line',type:'line',source:'shapes',filter:K('colapso'),paint:{'line-color':'#ffd60a','line-width':3.5,'line-dasharray':[2,1.5],'line-opacity':D(1)}});
+  L({id:'zesp-line',type:'line',source:'shapes',filter:K('zesp'),paint:{'line-color':['coalesce',['get','ecolor'],'#8e44ad'],'line-width':3.5,'line-dasharray':[2.6,1.4]},layout:{'line-join':'round'}});
   L({id:'zhumo-line',type:'line',source:'shapes',filter:K('zhumo'),paint:{'line-color':'#ced4da','line-width':3.5},layout:{'line-join':'round'}});
   L({id:'estructura-line',type:'line',source:'shapes',filter:K('estructura'),paint:{'line-color':'#ffffff','line-width':3.5},layout:{'line-join':'round'}});
   L({id:'fuego-line',type:'line',source:'shapes',filter:K('fuego'),paint:{'line-color':'#ff2020','line-width':3.5,'line-opacity':D(1)},layout:{'line-join':'round'}});
@@ -1389,7 +1398,7 @@ const EST_TONES=['#ffb703','#ffc53d','#f5a300','#ffcf5c','#ffad14','#ffbd2e','#f
 function estTones(st){const m=new Map();for(const g of structClusters(st))g.forEach((s,i)=>m.set(s.id,EST_TONES[i%EST_TONES.length]));return m;}
 function shapesGeo(){const fs=[];const ET=estTones();
   for(const s of state.shapes){if(!s.coords||s.coords.length<2)continue;
-    const props=Object.assign({id:s.id,kind:s.kind,color:s.color||LINE_COLORS[0],dim:isDim(s)?1:0},s.kind==='estructura'&&ET.has(s.id)?{ec:ET.get(s.id)}:{},trenOn()&&TR&&TR.byShape.get(s.id)?{tc:trenColor(TR.byShape.get(s.id))}:{});
+    const props=Object.assign({id:s.id,kind:s.kind,color:s.color||LINE_COLORS[0],dim:isDim(s)?1:0},s.kind==='estructura'&&ET.has(s.id)?{ec:ET.get(s.id)}:{},s.kind==='zesp'?{ecolor:zespColor(s)}:{},trenOn()&&TR&&TR.byShape.get(s.id)?{tc:trenColor(TR.byShape.get(s.id))}:{});
     if(POLY_KINDS.includes(s.kind)&&s.coords.length>=3){fs.push({type:'Feature',properties:props,geometry:{type:'Polygon',coordinates:[[...s.coords,s.coords[0]]]}});continue;}
     // con un piso elegido, de una línea que no es de ese piso solo se atenúa el tramo dentro del edificio
     const st=props.dim&&LINE_SPLIT.has(s.kind)&&floorSel&&getShape(floorSel.sid);
@@ -1712,7 +1721,26 @@ function zrmFromCursor(A,B,c){const P=localProj(A),b=P.to(B),q=P.to(c),L=Math.hy
   return {side:crs>=0?1:-1,h:Math.max(2,Math.min(80,Math.round(Math.abs(crs)/1.5)))};}
 function zrmFix(s){if(s.fa&&s.side&&s.h)return;const c=s.coords;s.fa=[c[0],c[1]];const P=localProj(c[0]),b=P.to(c[1]),q=P.to(c[2]),L=Math.hypot(b[0],b[1])||1,crs=(b[0]*q[1]-b[1]*q[0])/L;
   s.side=crs>=0?1:-1;s.h=Math.max(2,Math.round(Math.abs(crs)/1.5));}
-function zrmApply(s){zrmFix(s);s.coords=zrmGeom(s.fa[0],s.fa[1],s.side,s.h);}
+function zrmApply(s){zrmFix(s);const g=zrmGeom(s.fa[0],s.fa[1],s.side,s.h);
+  if(!s.corner){s.coords=g;delete s.fb;return;}
+  // edificio en esquina (POE patrimonial, anexo 1): la zona cubre también la fachada contigua y el cruce, con 45° hacia afuera
+  const fb=zrmCornerFace(s);s.fb=fb;const E=fb[0],O=s.fa[2-s.corner];
+  const P=localProj(E),f=P.to(fb[1]),o=P.to(O),L=Math.hypot(f[0],f[1])||1,n2=[-f[1]/L,f[0]/L],side2=(n2[0]*o[0]+n2[1]*o[1])>0?-1:1;
+  const g2=zrmGeom(E,fb[1],side2,s.h);
+  const Q=localProj(s.fa[0]),pts=[...g,...g2].map(Q.to);
+  s.coords=convexHull(pts).map(Q.from);}
+function convexHull(pts){const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+  for(const q of p.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+  return lo.slice(0,-1).concat(up.slice(0,-1));}
+/* fachada contigua en la esquina: el borde de la estructura que llega a ese extremo; si no hay, una perpendicular hacia el interior del mismo largo */
+function zrmCornerFace(s){const E=s.fa[s.corner-1],O=s.fa[2-s.corner];
+  let best=null,bd=6;
+  for(const st of state.shapes)if(st.kind==='estructura'&&st.coords&&st.coords.length>=3){const c=st.coords;
+    c.forEach((q,i)=>{const d=distM(q,E);if(d<bd){const a=c[(i-1+c.length)%c.length],b=c[(i+1)%c.length];const nb=distM(a,O)>distM(b,O)?a:b;bd=d;best=[q,nb];}});}
+  if(best)return best;
+  const A=s.fa[0],P=localProj(A),b=P.to(s.fa[1]),L=Math.hypot(b[0],b[1])||1,u=[b[0]/L,b[1]/L],n=[-u[1]*s.side,u[0]*s.side],e=P.to(E);
+  return [E,P.from([e[0]-n[0]*L,e[1]-n[1]*L])];}
 let zrmLast=null;
 function zrmHint(){const n=zrmPts.length;
   if(n===0)return '<b>ZRM:</b> clic en un <b>extremo de la fachada</b> con riesgo de colapso';
@@ -1736,16 +1764,17 @@ function zrmClick(ll){
 
 /* ---- menú "Zonas": nodos que salen del botón de la barra lateral ---- */
 const RADIAL={};
-const ZONE_MODES=['poly:estructura','poly:fuego','poly:zhumo','zrm','poly:colapso','line:muro'];
+const ZONE_MODES=['poly:estructura','poly:fuego','poly:zhumo','zrm','poly:colapso','line:muro','poly:zesp'];
 const ZI={
   'poly:estructura':'<svg viewBox="0 0 32 32"><path d="M5 11l10-6 12 5-2.5 14L7 26z" fill="#ffd166" fill-opacity=".55" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/></svg>',
   'poly:fuego':'<svg viewBox="0 0 32 32"><defs><clipPath id="zic"><rect x="5" y="5" width="22" height="22" rx="1.5"/></clipPath></defs><rect x="5" y="5" width="22" height="22" rx="1.5" fill="#ff3b30" fill-opacity=".28"/><g clip-path="url(#zic)" stroke="#e00000" stroke-width="2.2"><path d="M-2 16L16-2M-2 26L26-2M4 32L32 4M14 32L32 14M24 32L32 24"/></g><rect x="5" y="5" width="22" height="22" rx="1.5" fill="none" stroke="#e00000" stroke-width="2.6"/></svg>',
   'poly:colapso':'<svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="2" fill="#ffd60a" fill-opacity=".35" stroke="#111" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M16 10v8" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="22.5" r="1.8" fill="#111"/></svg>',
   'line:muro':'<svg viewBox="0 0 32 32"><path d="M3 24h26" stroke="#111" stroke-width="8" stroke-linecap="round"/><path d="M3 24h26" stroke="#ffd60a" stroke-width="5" stroke-linecap="butt"/><path d="M6 24h3M13 24h3M20 24h3" stroke="#111" stroke-width="5"/><path d="M8 20V9l5-3 5 3v11M18 20v-7l5-3 5 3v7" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg>',
   'poly:zhumo':'<svg viewBox="0 0 32 32"><path d="M4 10l11-6 13 6-3 15-17 3z" fill="#7d8590" fill-opacity=".45" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 20l11-8M16 11.5l5 .5-1.5 4.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>',
+  'poly:zesp':'<svg viewBox="0 0 32 32"><path d="M5 7l20-2 3 18-21 4z" fill="#ffd60a" fill-opacity=".4" stroke="#1d6fe0" stroke-width="2.4" stroke-dasharray="4 2.4" stroke-linejoin="round"/><text x="16" y="20" text-anchor="middle" font-family="Arial" font-weight="900" font-size="9" fill="#111">ZTP</text></svg>',
   'zrm':'<svg viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="9" fill="#dee2e6" stroke="#111" stroke-width="1.8"/><path d="M9 12h14l7 15H2z" fill="#ff2a2a" fill-opacity=".3" stroke="#e00000" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round"/><text x="16" y="23.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="8" fill="#e00000">ZRM</text></svg>'};
 RADIAL.zonas={btn:'#btnZonas',icons:null,items:null};
-const ZN=[['poly:estructura','Estructura','Estructura / manzana afectada (E)'],['poly:fuego','Área fuego','Área con fuego, achurada (F)'],['poly:zhumo','Humo','Zona de humo: área cubierta por el humo, con flecha de su dirección'],['zrm','ZRM','ZRM: zona de resguardo de material mayor. Riesgo de colapso: nadie en la proyección de escombros (R)'],['poly:colapso','Colapso','Zona de colapso / peligro (C)'],['line:muro','Muro riesgo','Muro con riesgo de colapso: dibújalo sobre el muro (M)']];
+const ZN=[['poly:estructura','Estructura','Estructura / manzana afectada (E)'],['poly:fuego','Área fuego','Área con fuego, achurada (F)'],['poly:zesp','Especial','Zona especial: nombre, color y descripción a elección (ZTP, ZAP u otra)'],['poly:zhumo','Humo','Zona de humo: área cubierta por el humo, con flecha de su dirección'],['zrm','ZRM','ZRM: zona de resguardo de material mayor. Riesgo de colapso: nadie en la proyección de escombros (R)'],['poly:colapso','Colapso','Zona de colapso / peligro (C)'],['line:muro','Muro riesgo','Muro con riesgo de colapso: dibújalo sobre el muro (M)']];
 RADIAL.zonas.icons=ZI;RADIAL.zonas.items=ZN;
 /* Equipos (escala Estructura): agua, RIT, ventiladores, escalas, búsqueda y rescate, remoción */
 const EQ_SVG={
@@ -1759,7 +1788,8 @@ EQ_SVG.usar='<path d="M4 21.5h24v3H4z" fill="#ffd60a" stroke="#111" stroke-width
 EQ_SVG.hazmat='<path d="M16 2.5l13.5 13.5L16 29.5 2.5 16z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 3.8l5.9 5.9L16 15.6l-5.9-5.9z" fill="#e03131"/><path d="M3.8 16l5.9-5.9 5.9 5.9-5.9 5.9z" fill="#1c7ed6"/><path d="M28.2 16l-5.9-5.9-5.9 5.9 5.9 5.9z" fill="#ffd60a"/><path d="M16 2.5l13.5 13.5L16 29.5 2.5 16z" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.7 9.7l12.6 12.6M22.3 9.7L9.7 22.3" stroke="#111" stroke-width="1.1"/>';
 EQ_SVG.grimp='<ellipse cx="9" cy="15" rx="5.2" ry="11" fill="none" stroke="#111" stroke-width="4"/><ellipse cx="9" cy="15" rx="5.2" ry="11" fill="none" stroke="#f08c00" stroke-width="2.2"/><ellipse cx="14" cy="15" rx="5.2" ry="11" fill="none" stroke="#111" stroke-width="4"/><ellipse cx="14" cy="15" rx="5.2" ry="11" fill="none" stroke="#f08c00" stroke-width="2.2"/><ellipse cx="19" cy="15" rx="5.2" ry="11" fill="none" stroke="#111" stroke-width="4"/><ellipse cx="19" cy="15" rx="5.2" ry="11" fill="none" stroke="#f08c00" stroke-width="2.2"/><path d="M24 22c3 2 4 5 3 8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M24 22c3 2 4 5 3 8" fill="none" stroke="#f08c00" stroke-width="2.2" stroke-linecap="round"/>';
 EQ_SVG.pitonl='<path d="M3 29c3-6 7-9 12-11" stroke="#111" stroke-width="6.4" stroke-linecap="round"/><path d="M3 29c3-6 7-9 12-11" stroke="#1c7ed6" stroke-width="4" stroke-linecap="round"/><g transform="rotate(-28 18 16)"><rect x="12.5" y="12.6" width="3.4" height="7.6" rx=".8" fill="#868e96" stroke="#111" stroke-width="1.3"/><rect x="15.6" y="13.4" width="8.6" height="6" rx="1" fill="#ced4da" stroke="#111" stroke-width="1.3"/><path d="M24 12.6l5.6-1.6v11l-5.6-1.6z" fill="#495057" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/><path d="M17.6 13.4l2.4-6.2 4.6 1.2" stroke="#111" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.6 13.4l2.4-6.2 4.6 1.2" stroke="#e03131" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>';   // manguera con pitón tipo Acron (menú Equipos y columna de pisos)
-const EQ_KINDS=['escala','byr','evac','remocion','usar','hazmat','grimp'];
+EQ_SVG.patrim='<rect x="7" y="5" width="18" height="23" rx="1" fill="#a0522d" stroke="#111" stroke-width="2"/><path d="M16 5v23M9 28v2.5M23 28v2.5" stroke="#111" stroke-width="2"/><circle cx="14" cy="18" r="1.2" fill="#ffd166"/><circle cx="18" cy="18" r="1.2" fill="#ffd166"/><path d="M4 3h24.5v18.5c-1.8-1.6-3.6.6-5.2-.4-1.7-1.1-2-3.6-4-5-2-1.5-3.2-4-5.6-5.3C11.2 9.6 8.6 10.6 6.6 9.6 5.4 9 4.6 8.3 4 7.5z" fill="#7c9473" stroke="#111" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 3.5l3.6 8M20.5 3.5l2 12.5M26 3.5l.6 15" fill="none" stroke="#4d6447" stroke-width="1.4" stroke-linecap="round"/>';   // armario cubierto a medias por una lona (protección de muebles)
+const EQ_KINDS=['escala','byr','evac','remocion','usar','hazmat','grimp','patrim'];
 const EQ_IMG={};function eqImg(k){if(!EQ_IMG[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64" fill="none">${EQ_SVG[k]}</svg>`);EQ_IMG[k]=im;}return EQ_IMG[k];}
 EQ_KINDS.forEach(eqImg);
 const EI={
@@ -1771,10 +1801,10 @@ const EI={
   'mk:remocion':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.remocion}</svg>`,
   'mk:evac':`<svg viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="5" fill="#fff" stroke="#2b8a3e" stroke-width="1.6"/>${EQ_SVG.evac}</svg>`,
   esp:'<svg viewBox="0 0 32 32"><path d="M16 3l3.9 8.2 8.9 1.1-6.6 6.1 1.7 8.8L16 22.8l-7.9 4.4 1.7-8.8-6.6-6.1 8.9-1.1z" fill="#ffd60a" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg>',
-  'mk:usar':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.usar}</svg>`,'mk:hazmat':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.hazmat}</svg>`,'mk:grimp':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.grimp}</svg>`};
+  'mk:usar':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.usar}</svg>`,'mk:hazmat':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.hazmat}</svg>`,'mk:grimp':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.grimp}</svg>`,'mk:patrim':`<svg viewBox="0 0 32 32" fill="none">${EQ_SVG.patrim}</svg>`};
 const EQN=[['line:ataque','Pitones','Pitones: línea del carro al pitón (L)'],['mk:rit','RIT','Equipo de intervención rápida (6)'],['mk:vent','Ventiladores','Ventilador o exutorio (W)'],
   ['mk:escala','Escalas','Escala (de mano o del material mayor) apoyada en la estructura'],['mk:byr','ByR','Búsqueda y rescate'],['mk:evac','Evacuación','Evacuación: van a un lugar ya conocido solo a ayudar a salir a las personas'],['mk:remocion','Remoción','Remoción de escombros y desarme (gancho)'],['esp','Especialidades','Especialidades: USAR, HazMat, GRIMP']];
-const ESPN=[['mk:usar','USAR','USAR: búsqueda y rescate urbano (Urban Search and Rescue)'],['mk:hazmat','HazMat','HazMat: materiales peligrosos (Hazardous Materials)'],['mk:grimp','GRIMP','GRIMP: Grupo de Reconocimiento e Intervención en Medios Peligrosos']];
+const ESPN=[['mk:usar','USAR','USAR: búsqueda y rescate urbano (Urban Search and Rescue)'],['mk:hazmat','HazMat','HazMat: materiales peligrosos (Hazardous Materials)'],['mk:grimp','GRIMP','GRIMP: Grupo de Reconocimiento e Intervención en Medios Peligrosos'],['mk:patrim','Patrimonial','Unidad de salvamento patrimonial: protege y retira bienes de valor patrimonial (POE patrimonial)']];
 const EQ_MODES=[...EQN.map(x=>x[0]),...ESPN.map(x=>x[0])];
 RADIAL.equipos={btn:'#btnEquipos',icons:EI,items:EQN};
 RADIAL.esp={btn:'#btnEquipos',icons:EI,items:ESPN,sub:true};   // se abre desde la estrella del menú Equipos
@@ -1919,7 +1949,7 @@ function markHTML(m){
     case 'piscina':return `<div class="m-pisc"><svg viewBox="0 0 24 14"><path d="M3 5c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>`+instTxt(m);
     case 'mayday':return m.mstate==='resuelto'?`<div class="m-mayday ok" title="MAYDAY resuelto">✓ MAYDAY</div>`:`<div class="m-mayday">MAYDAY${m.text?`<span class="t">${esc(m.text)}</span>`:''}</div>`;
     case 'rit':return `<div class="m-rit">RIT${m.text?`<span class="rt">${esc(m.text)}</span>`:''}</div>`;
-    case 'escala':case 'byr':case 'evac':case 'remocion':case 'usar':case 'hazmat':case 'grimp':return `<div class="m-eq k-${m.kind}" title="${MARK_LABEL[m.kind]}">${eqIcon(m.kind)}${m.text?`<span class="pt">${esc(m.text)}</span>`:''}</div>`;
+    case 'escala':case 'byr':case 'evac':case 'remocion':case 'usar':case 'hazmat':case 'grimp':case 'patrim':return `<div class="m-eq k-${m.kind}" title="${MARK_LABEL[m.kind]}">${eqIcon(m.kind)}${m.text?`<span class="pt">${esc(m.text)}</span>`:''}</div>`;
     case 'div':return `<div class="m-div" title="${esc(divLabel(m))}: clic para elegir el tipo"><span class="dn"></span><span class="dl">${esc(divLabel(m))}</span></div>`;
     case 'poi':return `<div class="m-poi" title="Punto de interés">i</div>`+(m.text?`<span class="ipt">${esc(m.text)}</span>`:'');
     case 'texto':return `<div class="m-text">${esc(m.text||'TEXTO')}</div>`;
@@ -1927,7 +1957,7 @@ function markHTML(m){
   }
   return '<div>?</div>';
 }
-const MARK_Z={poi:30,div:12,lado:3,texto:2,grifo:2,piscina:2,humo:4,fuego:5,vent:6,piton:20,victima:40,rit:30,escala:25,byr:25,evac:25,remocion:25,usar:25,hazmat:25,grimp:25,pm:50,espera:50,acv:50,pap:50,pas:50,mayday:60};
+const MARK_Z={poi:30,div:12,lado:3,texto:2,grifo:2,piscina:2,humo:4,fuego:5,vent:6,piton:20,victima:40,rit:30,escala:25,byr:25,evac:25,remocion:25,usar:25,hazmat:25,grimp:25,patrim:25,pm:50,espera:50,acv:50,pap:50,pas:50,mayday:60};
 function draftFromMarker(pos,ref){if(isDrawing()){draft.push(pos);draftAtt[draft.length-1]=isHoseMode()?ref||null:null;updateDraft();return true;}return false;}
 function makeDraggable(kind,id,el,m){
   m.on('dragstart',()=>{if(gMenu&&gMenu.markId===id)closeGrifoMenu();el.classList.add('dragging');el._drag=true;document.body.classList.add('dragging-mark');$('#flyInst').classList.remove('open');});
@@ -1986,10 +2016,11 @@ function labelSpot(s,P){
   const b=bboxScr(s.coords,P);
   if(s.kind==='estructura')return {p:[(b.x0+b.x1)/2,b.y0],a:'b'};
   if(s.kind==='zrm')return {p:P(polyCenter(s.coords)),a:'c',zrm:1};
+  if(s.kind==='zesp')return {p:P(polyCenter(s.coords)),a:'c',zrm:1,zcol:zespColor(s)};
   return {p:[b.x0,b.y0],a:'tl',z:ZONE_C[s.kind]||'#888'};
 }
 const mapP=c=>{const q=map.project(c);return [q.x,q.y];};
-function setSpot(r,spot,cls){const ll=map.unproject(spot.p);r.m.setLngLat(ll);const c=cls+' a-'+spot.a+(spot.z?' z':'')+(spot.zrm?' zrm':'');if(r.in.className!==c)r.in.className=c;if(spot.z)r.in.style.setProperty('--zc',spot.z);}
+function setSpot(r,spot,cls){const ll=map.unproject(spot.p);r.m.setLngLat(ll);const c=cls+' a-'+spot.a+(spot.z?' z':'')+(spot.zrm?' zrm':'');if(r.in.className!==c)r.in.className=c;if(spot.z)r.in.style.setProperty('--zc',spot.z);r.in.style.color=spot.zcol||'';}
 function syncLabels(){
   if(!map)return;const seen=new Set();
   for(const s of state.shapes){
@@ -2132,6 +2163,7 @@ const isDrawing=()=>mode.startsWith('poly:')||mode.startsWith('line:');
 const sideHint=()=>'Clic en el mapa para ubicar el lado <b>'+'ABCD'[sideIdx]+'</b>';
 const HINTS={
   'poly:estructura':'<b>Estructura:</b> clic en cada esquina · doble clic o clic en el primer punto para cerrar',
+  'poly:zesp':'<b>Zona especial:</b> clic en cada esquina · doble clic o clic en el primer punto para cerrar. En su panel eliges nombre (ZTP, ZAP u otro), color y descripción',
   'poly:zhumo':'<b>Zona de humo:</b> clic en cada esquina · doble clic o clic en el primer punto para cerrar. La flecha sigue al viento; cámbiala en su panel',
   'poly:fuego':'<b>Área con fuego:</b> clic en cada esquina · doble clic o clic en el primer punto para cerrar',
   'poly:colapso':'<b>Zona de colapso:</b> clic en cada esquina · doble clic o clic en el primer punto para cerrar',
@@ -2163,6 +2195,7 @@ const HINTS={
   'mk:usar':'Clic donde trabaja el equipo <b>USAR</b>',
   'mk:hazmat':'Clic donde trabaja el equipo <b>HazMat</b>',
   'mk:grimp':'Clic donde trabaja el <b>GRIMP</b>',
+  'mk:patrim':'Clic donde trabaja la <b>unidad de salvamento patrimonial</b>',
   'mk:poi':'Clic donde está el <b>punto de interés</b> (después escribe el detalle)',
   'mk:texto':'Clic en el mapa para poner un <b>texto</b>',
   'zrm':'',
@@ -2363,6 +2396,12 @@ function vicPacHTML(m){const n=m.n||1;if(vicIdx>=n)vicIdx=0;const q=(m.pac&&m.pa
     <label class="l">Trasladado por (o no requerido)</label><input id="pvPor" type="text" list="pvPorList" value="${esc(q.por||'')}" placeholder="ej: SAMU 104 · S-2 · no requerido" autocomplete="off">
     <datalist id="pvPorList">${state.units.filter(u=>/^S\b|^S-/.test(u.code)).map(u=>`<option value="${esc(u.code)}">`).join('')}<option value="SAMU"><option value="No requerido"></datalist>
     <div class="vict"><span>Fecha y hora del traslado:</span> <b id="pvT">${q.t?sciFecha(q.t)+' '+hhmm(q.t)+' (automático)':'se anota sola al indicar el traslado'}</b>${q.t?' <button data-act="pvnow" title="Cambiar a la hora actual">Ahora</button>':''}</div></div>`;}
+function zespPanel(s){const nm=(s.ename||'').trim(),col=zespColor(s);
+  return `<label class="l">Nombre</label><div class="seg">${ZESP_NAMES.map(([n,,t])=>`<button data-act="zespn" data-v="${n}" title="${esc(t)}" class="${nm===n?'on':''}">${n}</button>`).join('')}</div>
+    <input id="pnEName" type="text" value="${esc(s.ename||'')}" placeholder="Especial" style="margin-top:6px" autocomplete="off">
+    ${(ZESP_NAMES.find(x=>x[0]===nm)||[])[2]?`<div class="meta" style="margin-top:4px">${esc(ZESP_NAMES.find(x=>x[0]===nm)[2])}</div>`:''}
+    <label class="l">Color</label><div class="zsw">${ZESP_COLORS.map(c=>`<button data-act="zespc" data-v="${c}" class="${col===c?'on':''}" style="background:${c}" title="${c}"></button>`).join('')}</div>
+    <label class="l">Descripción</label><textarea id="pnDesc" rows="3" placeholder="ej: a cargo del encargado del museo · resguarda Carabineros">${esc(s.desc||'')}</textarea>`;}
 function segBtns(act,opts,cur){return `<div class="seg">${opts.map(([v,l])=>`<button data-act="${act}" data-v="${esc(v)}" class="${v===cur?'on':''}">${esc(l)}</button>`).join('')}</div>`;}
 function renderPanel(){
   const p=$('#panel');const o=getSel();
@@ -2419,7 +2458,7 @@ function renderPanel(){
   }else{
     const s=o;const poly=POLY_KINDS.includes(s.kind);
     h=`<div class="pn-h"><span class="ttl">${esc(SHAPE_LABEL[s.kind]||'Forma')}</span><button class="x" data-act="close">✕</button></div><div class="pn-b">
-      <label class="l">Rótulo</label><input id="pnLabel" type="text" value="${esc(s.label||'')}" placeholder="${({ataque:'ej: 52 mm · B-1 (carro o compañía)',abast:'ej: 75 mm · grifo → Z-3 → B-1',corte:'ej: cortada por Carabineros',muro:'ej: muro lado C · 2 pisos',humo:'ej: humo denso piso 2',zhumo:'ej: humo negro denso'})[s.kind]||'ej: Casa 2 pisos · bodega'}">`;
+      ${s.kind==='zesp'?zespPanel(s):''}<label class="l"${s.kind==='zesp'?' style="display:none"':''}>Rótulo</label><input id="pnLabel" type="text"${s.kind==='zesp'?' style="display:none"':''} value="${esc(s.label||'')}" placeholder="${({ataque:'ej: 52 mm · B-1 (carro o compañía)',abast:'ej: 75 mm · grifo → Z-3 → B-1',corte:'ej: cortada por Carabineros',muro:'ej: muro lado C · 2 pisos',humo:'ej: humo denso piso 2',zhumo:'ej: humo negro denso'})[s.kind]||'ej: Casa 2 pisos · bodega'}">`;
     if(s.kind==='ataque'||s.kind==='abast'){const cur=((s.label||'').match(/\b\d{2,3}\s?mm\b/)||[''])[0].replace(/\s?mm/,' mm');
       h+=`<label class="l">Diámetro</label><div class="seg">${(s.kind==='abast'?ABAST_MM:ATAQUE_MM).map(q=>`<button data-act="quick" data-v="${esc(q)}" class="${q===cur?'on':''}">${esc(q)}</button>`).join('')}</div>`;}
     if(s.kind==='ataque'){
@@ -2436,6 +2475,8 @@ function renderPanel(){
     if(FLOOR_SHAPES.has(s.kind))h+=floorField(s);
     if(s.kind==='zrm'){zrmFix(s);h+=`<label class="l">Altura de la fachada</label><div class="cnt"><button data-act="zrmh" data-v="-1">−</button><b>${s.h} m</b><button data-act="zrmh" data-v="1">+</button></div>
       <div class="meta">Zona de resguardo: <b>${fmtM(s.h*1.5)} m</b> hacia afuera (1,5 × altura) y 45° hacia los costados. El material mayor y sus estabilizadores quedan fuera de la ZRM (ODD 093/2021, POE PMMA).</div>
+      <label class="l">Edificio en esquina</label>${segBtns('zrmcorner',[['0','No'],['1','Esquina en un extremo'],['2','En el otro extremo']],String(s.corner||0))}
+      ${s.corner?'<div class="meta">La zona se extiende por la fachada contigua y cubre el cruce (POE patrimonial, anexo 1). Si la estructura está dibujada, usa su borde; si no, una fachada perpendicular del mismo largo.</div>':''}
       <div class="acts" style="margin-top:6px"><button data-act="zrmside">Cambiar de lado</button></div>`;}
     if(s.kind==='estructura')h+=`<div style="display:flex;gap:22px;flex-wrap:wrap"><div><label class="l">Pisos</label><div class="cnt"><button data-act="pisos" data-v="-1">−</button><b>${s.pisos||1}</b><button data-act="pisos" data-v="1">+</button></div></div><div><label class="l">Subterráneos</label><div class="cnt"><button data-act="subt" data-v="-1">−</button><b>${s.subt||0}</b><button data-act="subt" data-v="1">+</button></div></div></div>`;
     if(s.kind==='estructura'&&s.coords.length>=3)h+=`<div class="acts" style="margin-top:8px"><button data-act="earth" data-v="A" title="Abre Google Earth en 3D mirando la fachada del lado A${s.azA!=null?'':' (sin frente elegido: mirando al norte)'}">Ver en 3D (Google Earth)</button></div>`;
@@ -2488,6 +2529,9 @@ function onPanelClick(ev){
     case 'orient':orientA();break;
     case 'quick':o.label=withMM(o.label,v);commit();break;
     case 'color':o.color=v;lastLineColor=v;commit();break;
+    case 'zespn':{o.ename=v;const d=ZESP_NAMES.find(x=>x[0]===v);if(d)o.ecolor=d[1];commit();break;}
+    case 'zespc':o.ecolor=v;commit();break;
+    case 'zrmcorner':zrmFix(o);o.corner=+v||0;zrmApply(o);commit();break;
     case 'zrmh':zrmFix(o);o.h=Math.max(2,Math.min(80,o.h+(+v)));zrmApply(o);commit();break;
     case 'zrmside':zrmFix(o);o.side=-o.side;zrmApply(o);commit();break;
     case 'verts':editingId=editingId===o.id?null:o.id;render();break;
@@ -2502,6 +2546,8 @@ function onPanelInput(ev){
   if(id==='pnText'){o.text=ev.target.value;renderMapOnly();}
   if(VIC_FIELDS[id]){const q=vicPac(o),k=VIC_FIELDS[id];q[k]=ev.target.value;if((k==='lugar'||k==='por')&&q[k].trim()&&!q.t){q.t=Date.now();const el=$('#pvT');if(el)el.textContent=sciFecha(q.t)+' '+hhmm(q.t)+' (automático)';}}
   if(id==='pnLabel'){o.label=ev.target.value;if(mapReady)syncLabels();}
+  if(id==='pnEName'){o.ename=ev.target.value;if(mapReady)syncLabels();}
+  if(id==='pnDesc')o.desc=ev.target.value;
 }
 function onPanelChange(ev){
   const o=getSel();if(!o)return;const id=ev.target.id;
@@ -2509,7 +2555,7 @@ function onPanelChange(ev){
     if(!c){toast('Código no válido (ej: B-21)');ev.target.value=o.code;return;}
     if(c!==o.code&&state.units.some(u=>u.code===c)){toast(c+' ya existe');ev.target.value=o.code;return;}
     o.code=c;commit();return;}
-  if(['pnNote','pnText','pnLabel','pnCargo','pnDot0','pnDot1'].includes(id)||VIC_FIELDS[id])commit();
+  if(['pnNote','pnText','pnLabel','pnCargo','pnDot0','pnDot1','pnEName','pnDesc'].includes(id)||VIC_FIELDS[id])commit();
 }
 
 /* =========================================================
@@ -2835,7 +2881,7 @@ function drawMarkSnap(g,m,x,y){
       const bx=pillBox(g,x,y,'RIT',{fs,h:fs*1.5,padX:1.6,bg:'#66ff1a',border:'#0b0b0b',outer:'#fff',extraW:w2});
       const rx=bx.x+fs*.8;g.textAlign='left';g.textBaseline='middle';g.fillStyle='#0b0b0b';g.font=FONT(800,fs);g.fillText('RIT',rx,y+fs*.05);
       if(t2){const sx=rx+g.measureText('RIT').width+fs*.4;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(sx,y-fs*.5,2,fs);g.fillStyle='#0b0b0b';g.fillText(t2,sx+fs*.4,y+fs*.05);}break;}
-    case 'escala':case 'byr':case 'evac':case 'remocion':case 'usar':case 'hazmat':case 'grimp':{const d=38*tok;rr(g,x-d/2-2,y-d/2-2,d+4,d+4,9);g.fillStyle='#fff';g.fill();rr(g,x-d/2,y-d/2,d,d,7);g.fillStyle='#111';g.fill();
+    case 'escala':case 'byr':case 'evac':case 'remocion':case 'usar':case 'hazmat':case 'grimp':case 'patrim':{const d=38*tok;rr(g,x-d/2-2,y-d/2-2,d+4,d+4,9);g.fillStyle='#fff';g.fill();rr(g,x-d/2,y-d/2,d,d,7);g.fillStyle='#111';g.fill();
       rr(g,x-d/2+2.5,y-d/2+2.5,d-5,d-5,5);g.fillStyle=m.kind==='escala'?'#ced4da':m.kind==='evac'?'#fff':'#f1f3f5';g.fill();const im=eqImg(m.kind);if(im.complete&&im.naturalWidth)g.drawImage(im,x-d*.42,y-d*.42,d*.84,d*.84);
       if(m.text)darkLabel(g,[m.text],x,y+d/2+4,13*tok);break;}
     case 'div':{const r=8*tok;g.beginPath();g.arc(x,y,r+2,0,Math.PI*2);g.fillStyle='#000';g.fill();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(x,y,r*.45,0,Math.PI*2);g.fillStyle='#111';g.fill();
@@ -2888,7 +2934,7 @@ async function renderSnapshot(scale,opt){
   const boxAt=(sp,w,h)=>{const [x,y]=sp.p,t=settings.tok;switch(sp.a){case 'b':return [x-w/2,y-7-h];case 'tl':return [x+6,y+6];case 'l':return [x+9,y-h/2];case 'bb':return [x-w/2,y-11-21*t-h];case 't':return [x-w/2,y+12*t];default:return [x-w/2,y-h/2];}};
   for(const s of state.shapes){const lt=shapeText(s,vw);if(!lt||!s.coords||s.coords.length<2)continue;if(SNAP_PLAIN&&s.kind==='zhumo')continue;if(vw==='terr'&&(scaleOf(s.kind)==='estr'||s.kind==='ataque'))continue;const sp=labelSpot(s,P);if(!inView(sp.p))continue;
     g.save();if(vw==='estr'&&scaleOf(s.kind)==='terr')g.globalAlpha=.38;if(isDim(s))g.globalAlpha=.16;
-    if(sp.zrm){const fs=24*settings.tok;g.font=FONT(800,fs);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.22;g.strokeStyle='#fff';g.strokeText(lt,sp.p[0],sp.p[1]);g.fillStyle='#ff1f1f';g.fillText(lt,sp.p[0],sp.p[1]);g.restore();continue;}
+    if(sp.zrm){const fs=24*settings.tok;g.font=FONT(800,fs);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.22;g.strokeStyle='#fff';g.strokeText(lt,sp.p[0],sp.p[1]);g.fillStyle=sp.zcol||'#ff1f1f';g.fillText(lt,sp.p[0],sp.p[1]);g.restore();continue;}
     const fs=(sp.z?13:16)*settings.tok,fw=sp.z?600:700,bar=sp.z?4:0;g.font=FONT(fw,fs);const w=g.measureText(lt).width+fs*.9+bar,h=fs*1.3;const [bx,by]=boxAt(sp,w,h);
     rr(g,bx,by,w,h,sp.z?3:5);g.fillStyle=sp.z?'rgba(15,15,15,.74)':'rgba(15,15,15,.84)';g.fill();if(bar){g.fillStyle=sp.z;g.fillRect(bx,by,bar,h);}
     centerText(g,lt,bx+bar+(w-bar)/2,by+h/2,FONT(fw,fs),'#fff');g.restore();}
@@ -2978,7 +3024,7 @@ async function openExport(){
    parte "#" del enlace, que el navegador nunca envía al servidor.
    ========================================================= */
 const ST_KEYS=['lugar','trabajando','nocumple','retirandose','retirado'];
-const SH_KEYS=['estructura','fuego','colapso','ataque','trazo','humo','abast','corte','muro','zrm','acceso','zhumo'];
+const SH_KEYS=['estructura','fuego','colapso','ataque','trazo','humo','abast','corte','muro','zrm','acceso','zhumo','zesp'];
 const b64u={enc:u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},
   dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const b=atob(t);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}};
 async function zip(u8,mode){const cs=mode==='c'?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');const r=new Response(new Blob([u8]).stream().pipeThrough(cs));return new Uint8Array(await r.arrayBuffer());}
@@ -2990,7 +3036,7 @@ async function packState(){
   const o={v:1,t:state.title||'',a:state.address||'',s:state.startedAt,x:Date.now(),r:r0,b:map?Math.round(map.getBearing()):0,
     u:state.units.filter(u=>u.status!=='retirado').map(u=>{const a=[u.code,ST_KEYS.indexOf(u.status),u.fn||'',u.side||'',u.note||'',u.wave||''];if(u.pos)a.push(...P(u.pos));return a;}),
     m:state.marks.map(m=>{const a=[m.kind,...P(m.pos),m.kind==='lado'?m.letter:(m.text||'')];const x={};if(m.seco)x.s=1;if(m.ptype)x.t=m.ptype;if(m.rot)x.r=m.rot;if(m.n>1)x.n=m.n;if(m.vstate==='rescatada')x.v=1;if(m.piso)x.f=m.piso;if(m.vt)x.w=m.vt;if(m.mstate==='resuelto')x.q=1;if((m.kind==='fuego'&&m.fstate==='extinto')||(m.kind==='humo'&&m.hstate==='ventilado'))x.e=1;if(m.dtype)x.d=m.dtype;if(m.auto)x.a=1;if(Object.keys(x).length)a.push(x);return a;}),
-    g:state.shapes.filter(s=>s.coords&&s.coords.length>=2).map(s=>[SH_KEYS.indexOf(s.kind),s.kind==='ataque'?Math.max(0,LINE_COLORS.indexOf(s.color||LINE_COLORS[0]))+10*(s.pt==='monitor'?1:s.pt==='espuma'?2:0):s.kind==='acceso'?Math.max(0,Object.keys(ACC_T).indexOf(s.at||'mano')):(s.kind==='estructura'&&s.front!=null?s.front+1:s.kind==='zhumo'&&s.hdir!=null?Math.round(s.hdir)+1:0),s.label||'',...flat(s.coords)]),
+    g:state.shapes.filter(s=>s.coords&&s.coords.length>=2).map(s=>[SH_KEYS.indexOf(s.kind),s.kind==='ataque'?Math.max(0,LINE_COLORS.indexOf(s.color||LINE_COLORS[0]))+10*(s.pt==='monitor'?1:s.pt==='espuma'?2:0):s.kind==='acceso'?Math.max(0,Object.keys(ACC_T).indexOf(s.at||'mano')):(s.kind==='estructura'&&s.front!=null?s.front+1:s.kind==='zhumo'&&s.hdir!=null?Math.round(s.hdir)+1:s.kind==='zesp'?ZESP_COLORS.indexOf(zespColor(s))+1:0),s.kind==='zesp'?zespName(s):(s.label||''),...flat(s.coords)]),
     e:state.shapes.filter(s=>s.coords&&s.coords.length>=2).map((s,i)=>[i,s.piso||'',+s.pisos||0,+s.subt||0]).filter(a=>a[1]||a[2]||a[3]),
     y:settings.types.map(t=>[t.prefix,t.color.replace('#','')])};
   {const ui=new Map(state.units.filter(u=>u.status!=='retirado').map((u,i)=>[u.id,i])),mi=new Map(state.marks.map((m,i)=>[m.id,i]));const k=[];
@@ -3005,7 +3051,7 @@ async function unpackState(txt){
   st.marks=o.m.map((a,i)=>{const m={id:'m'+i,kind:a[0],pos:L(a[1],a[2]),text:''};if(a[0]==='lado')m.letter=a[3];else m.text=a[3];
     const x=a[4]||{};if(x.d)m.dtype=x.d;if(x.a)m.auto=true;if(x.s)m.seco=true;if(x.t)m.ptype=x.t;if(x.r)m.rot=x.r;if(x.f)m.piso=x.f;if(x.w)m.vt=x.w;if(x.q)m.mstate='resuelto';if(x.e){if(m.kind==='fuego')m.fstate='extinto';if(m.kind==='humo')m.hstate='ventilado';}if(m.kind==='victima'){m.n=x.n||1;m.vstate=x.v?'rescatada':'confirmada';}return m;});
   st.shapes=o.g.map((a,i)=>{const cs=[];let x=0,y=0;for(let k=3;k<a.length;k+=2){x+=a[k];y+=a[k+1];cs.push(L(x,y));}
-    const s={id:'s'+i,kind:SH_KEYS[a[0]]||'trazo',coords:cs,label:a[2]};if(s.kind==='acceso')s.at=Object.keys(ACC_T)[a[1]]||'mano';if(s.kind==='zhumo'&&a[1]>0)s.hdir=a[1]-1;if(s.kind==='ataque'){s.color=LINE_COLORS[a[1]%10]||LINE_COLORS[0];const q=Math.floor(a[1]/10);if(q===1)s.pt='monitor';if(q===2)s.pt='espuma';}
+    const s={id:'s'+i,kind:SH_KEYS[a[0]]||'trazo',coords:cs,label:a[2]};if(s.kind==='acceso')s.at=Object.keys(ACC_T)[a[1]]||'mano';if(s.kind==='zhumo'&&a[1]>0)s.hdir=a[1]-1;if(s.kind==='zesp'){if(a[1]>0)s.ecolor=ZESP_COLORS[a[1]-1];s.ename=s.label||'';s.label='';}if(s.kind==='ataque'){s.color=LINE_COLORS[a[1]%10]||LINE_COLORS[0];const q=Math.floor(a[1]/10);if(q===1)s.pt='monitor';if(q===2)s.pt='espuma';}
     if(s.kind==='estructura'&&a[1]>0&&a[1]-1<cs.length){s.front=a[1]-1;s.frontAt=1;}return s;});
   for(const [i,f,n,b] of o.e||[]){const x=st.shapes[i];if(!x)continue;if(f)x.piso=f;if(n)x.pisos=n;if(b)x.subt=b;}
   if(st.shapes.some(x=>x.front!=null)){st.marks=st.marks.filter(m=>m.kind!=='lado');refreshSides(st);}
