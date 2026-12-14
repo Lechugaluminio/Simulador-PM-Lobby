@@ -3412,6 +3412,7 @@ async function sciMapImage(){
       const camB=map.cameraForBounds(new maplibregl.LngLatBounds(sw,ne),{padding:30,bearing:0});map.jumpTo(Object.assign({},camB,{bearing:0,pitch:0}));}
     else map.jumpTo({bearing:0,pitch:0});
     renderMapOnly();
+    {const sg=shapesGeo();sg.features=sg.features.filter(f=>f.properties.kind!=='zhumo');map.getSource('shapes').setData(sg);}   // sin la zona de humo (se restaura al final con render)
     return await renderSnapshot(2,{form:true});
   }finally{
     SNAP_PLAIN=false;
