@@ -239,16 +239,15 @@ La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Co
 | Bloque | Se llena con |
 |---|---|
 | 1–3. Nombre, fecha y lugar | Título, momento de la descarga, dirección y coordenadas |
-| 4. Amenazas | Fuego activo por piso, riesgo de colapso, muro en riesgo, dirección del humo, materiales peligrosos, víctimas confirmadas, MAYDAY activo |
+| 4. Amenazas | Fuego activo por piso, riesgo de colapso, muro en riesgo, dirección del humo, materiales peligrosos, MAYDAY activo |
 | 4. Áreas afectadas | Cada estructura con sus pisos, superficie y pisos con fuego |
 | 4. Aislamiento | ZRM, calles cortadas y zonas de colapso |
 | 7. Tácticas | Qué hace cada carro y en qué lado, agrupado por función |
-| 8–9. PC y área de espera | Detalle y coordenadas del PC y de la zona de espera |
-| 15. Mapa situacional | La imagen del croquis |
+| 8–9. PC y área de espera | Dirección donde están los íconos del PC y de la zona de espera (ej: *Matucana 100*), más su detalle |
+| 15. Mapa situacional | Vista de calles a escala territorial, centrada en la estructura, con norte y barra de escala |
 | 16–17. Resumen de acciones | La bitácora en orden (20 por hoja; si hay más, se agregan hojas) |
-| 18. Organigrama | Comandante del Incidente y un grupo por función con sus carros (y quién está a cargo de cada uno), más disponibles y no disponibles |
 
-En blanco: naturaleza del incidente, objetivos, estrategias, rutas, mensaje de seguridad, canales y nombre y firma del CI.
+En blanco: naturaleza del incidente, objetivos, estrategias, rutas, mensaje de seguridad, canales, organigrama (aún no está normado) y nombre y firma del CI. La dirección del PC y de la zona de espera se busca en OpenStreetMap (Nominatim) solo con la ubicación del ícono; sin conexión quedan las coordenadas.
 
 **SCI-207 · Registro de víctimas.** Nombre del incidente, la casilla **ACV** marcada si está instalada, y un renglón por víctima marcada en el croquis (si un marcador tiene 3 víctimas, son 3 renglones) con su piso, lado y nota. Los datos del paciente, la clasificación, el traslado y la firma quedan en blanco.
 

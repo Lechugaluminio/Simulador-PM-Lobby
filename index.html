@@ -2811,9 +2811,9 @@ function drawMarkSnap(g,m,x,y){
     case 'texto':{const fs=20*tok;centerText(g,(m.text||'TEXTO').toUpperCase(),x,y,FONT(800,fs),'#fff',{w:4,c:'#000'});break;}
   }
 }
-async function renderSnapshot(scale){
-  if(!mapReady)throw new Error('el mapa aún no carga');
-  scale=scale||2;const cont=map.getContainer();const W=cont.clientWidth,H=cont.clientHeight,narrow=W<760,HEAD=narrow?108:70;
+async function renderSnapshot(scale,opt){
+  if(!mapReady)throw new Error('el mapa aún no carga');opt=opt||{};const FORM=!!opt.form;   // FORM: imagen para formulario (sin encabezado ni etiqueta de vista, con escala)
+  scale=scale||2;const cont=map.getContainer();const W=cont.clientWidth,H=cont.clientHeight,narrow=W<760,HEAD=FORM?0:narrow?108:70;
   try{await document.fonts.load(FONT(800,20));await document.fonts.load(FONT(700,14));}catch(e){}
   const prev=typeof map.getPixelRatio==='function'?map.getPixelRatio():window.devicePixelRatio||1;
   const canPR=typeof map.setPixelRatio==='function';
@@ -2830,7 +2830,7 @@ async function renderSnapshot(scale){
   const l1=`${pad(now.getDate())}-${pad(now.getMonth()+1)}-${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())} · T+ ${hms(now-state.startedAt)}`;
   const l2=`${scene.length} en escena · ${cnt('trabajando')} trabajando · ${scene.filter(u=>XSTAT.includes(u.status)).length} ✕ sin función · ${cnt('retirandose')} ◯ se retiran · ${tray.length} por llegar`;
   g.textBaseline='alphabetic';
-  if(narrow){
+  if(FORM){}else if(narrow){
     g.textAlign='left';g.fillStyle='#fff';g.font=FONT(800,26);g.fillText(fit(state.title||'Croquis PM',W-28),14,32);
     g.font=FONT(700,18);g.fillText(fit(l1,W-28),14,56);
     g.font=FONT(600,15);g.fillStyle='#e6e6e6';g.fillText(fit(l2,W-28),14,78);
@@ -2889,10 +2889,16 @@ async function renderSnapshot(scale){
   if(false)for(const t of structSummaries()){const sp=sumSpot(t,P);if(!inView(sp.p))continue;const txt=t.txt.replace(/<[^>]+>/g,'');const fs=15*settings.tok;
     g.font=FONT(800,fs);const w=g.measureText(txt).width+fs*1.2,h=fs*1.55;const [bx,by]=boxAt(sp,w,h);const cx=bx+w/2,cy=by+h/2;
     pillBox(g,cx,cy,txt,{fs,h,padX:1.2,bg:'#fff',border:'#111',outer:'#fff',bw:2.5});centerText(g,txt,cx,cy+fs*.03,FONT(800,fs),t.v?'#c00000':'#111');}
-  {const vt=vw==='estr'?'VISTA ESTRUCTURA':'VISTA TERRITORIO';g.font=FONT(800,15);const w=g.measureText(vt).width+20;rr(g,10,10,w,26,6);g.fillStyle='rgba(17,17,17,.85)';g.fill();centerText(g,vt,10+w/2,23,FONT(800,15),'#fff');}
+  if(!FORM){const vt=vw==='estr'?'VISTA ESTRUCTURA':'VISTA TERRITORIO';g.font=FONT(800,15);const w=g.measureText(vt).width+20;rr(g,10,10,w,26,6);g.fillStyle='rgba(17,17,17,.85)';g.fill();centerText(g,vt,10+w/2,23,FONT(800,15),'#fff');}
   // norte y créditos
-  const br=map.getBearing();g.save();g.translate(W-40,40);g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.92)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
+  const br=map.getBearing(),nk=FORM?1.7:1;g.save();g.translate(W-40*nk,40*nk);g.scale(nk,nk);g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.92)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
   g.rotate(-br*Math.PI/180);g.beginPath();g.moveTo(0,-15);g.lineTo(6,4);g.lineTo(0,1);g.lineTo(-6,4);g.closePath();g.fillStyle='#d62828';g.fill();centerText(g,'N',0,11,FONT(800,11),'#111');g.restore();
+  if(FORM){   // barra de escala abajo a la izquierda
+    const y=H/2,a=map.unproject([W/2-50,y]),b=map.unproject([W/2+50,y]),mpp=distM([a.lng,a.lat],[b.lng,b.lat])/100;
+    const nice=[5,10,20,25,50,100,200,250,500,1000].reverse().find(v=>v/mpp<=W*.28)||5,len=nice/mpp,x0=16,y0=H-30;
+    g.save();rr(g,x0-8,y0-26,len+16+52,40,6);g.fillStyle='rgba(255,255,255,.92)';g.fill();
+    g.fillStyle='#111';g.fillRect(x0,y0,len,6);g.fillStyle='#fff';g.fillRect(x0+len/2,y0+1.2,len/2-1.2,3.6);g.fillRect(x0+1.2,y0+1.2,len/2-2.4,3.6);g.fillStyle='#111';g.fillRect(x0+len/2,y0+1.2,len/2-1.2,3.6);
+    g.textAlign='left';g.textBaseline='alphabetic';g.font=FONT(800,13);g.fillText('0',x0-3,y0-6);g.textAlign='center';g.fillText(nice>=1000?(nice/1000)+' km':nice+' m',x0+len,y0-6);g.restore();}
   {const w=settings.wind!==false&&windShown();if(w){const R=26,cw=178,ch=66,x0=W-cw-10,y0=H-18-ch-8;g.save();rr(g,x0,y0,cw,ch,10);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
     const cx=x0+8+R,cy=y0+ch/2;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.stroke();
     g.save();g.translate(cx,cy);g.rotate(-br*Math.PI/180);g.textAlign='center';g.textBaseline='middle';['N','E','S','O'].forEach((l,i)=>{const an=i*Math.PI/2;g.fillStyle=i?'#555':'#d62828';g.font=FONT(800,9);g.fillText(l,Math.sin(an)*(R-7),-Math.cos(an)*(R-7));});g.restore();
@@ -3230,7 +3236,6 @@ function sci201Data(){
   const nm=state.shapes.filter(x=>x.kind==='muro').length;if(nm)amen.push('Muro en riesgo'+(nm>1?' ('+nm+')':''));
   const zh=state.shapes.filter(x=>x.kind==='zhumo');if(zh.length)amen.push('Humo hacia el '+[...new Set(zh.map(z=>dirName(zhDir(z))))].join(', '));
   const hz=state.marks.some(m=>m.kind==='hazmat')||state.units.some(u=>hasFn(u,'Hazmat'));if(hz)amen.push('Materiales peligrosos');
-  const vc=state.marks.filter(m=>m.kind==='victima'&&m.vstate!=='rescatada').reduce((a,m)=>a+(m.n||1),0);if(vc)amen.push(vc+' víctima'+(vc>1?'s':'')+' confirmada'+(vc>1?'s':''));
   if(state.marks.some(m=>m.kind==='mayday'&&m.mstate!=='resuelto'))amen.push('MAYDAY activo');
   const areas=ests.map(e=>{const f=pisosDe(fuegos.filter(o=>inEst(o.pos||(o.coords&&polyCenter(o.coords)))===e));
     return (e.label||'Estructura')+((+e.pisos||0)>1?' de '+e.pisos+' pisos':'')+' (~'+Math.round(areaM2(e.coords))+' m2)'+(f.length?': fuego en '+f.join(', '):'');});
@@ -3244,13 +3249,53 @@ function sci201Data(){
     if(u.status==='trabajando'){const L=fnList(u);(L.length?L:['Sin función definida']).forEach(f=>{if(!byFn.has(f))byFn.set(f,[]);byFn.get(f).push({c,u});});}
     else if(u.status==='lugar')libres.push({c,u});else noDisp.push({c,u});}
   const tact=[...byFn].map(([f,l])=>f+': '+l.map(x=>x.c).join(', '));
-  const inst=k=>{const m=state.marks.find(x=>x.kind===k);return m?[m.text||'',sciCoord(m.pos)].filter(Boolean).join(' · '):'';};
   const center=ests.length?polyCenter(ests[0].coords):(map?[map.getCenter().lng,map.getCenter().lat]:null);
   const acc=(state.log||[]).filter(e=>!e.u&&e.x).slice().sort((a,b)=>a.t-b.t);
-  return {amen,areas,ais,tact,byFn,libres,noDisp,pc:inst('pm'),ae:inst('espera'),lugar:[state.address,sciCoord(center)].filter(Boolean).join(' · '),acc};
+  return {amen,areas,ais,tact,byFn,libres,noDisp,lugar:[state.address,sciCoord(center)].filter(Boolean).join(' · '),acc};
+}
+/* dirección más cercana a un punto (para el PC y la zona de espera): "Matucana 100" */
+async function sciAddress(p){
+  if(!p)return '';
+  const fmt=(road,num)=>road?road+(num?' '+num:''):'';
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${p[1]}&lon=${p[0]}`,{headers:{'Accept-Language':'es'}});
+    if(r.ok){const j=await r.json(),a=j.address||{};const t=fmt(a.road||a.pedestrian||a.footway||a.square,a.house_number);if(t)return t+(a.suburb||a.city_district||a.town||a.city?', '+(a.city_district||a.suburb||a.town||a.city):'');}}catch(e){}
+  try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${p[1]}&lon=${p[0]}&lang=default`);
+    if(r.ok){const j=await r.json(),q=(j.features&&j.features[0]&&j.features[0].properties)||{};const t=fmt(q.street||q.name,q.housenumber);if(t)return t+(q.district||q.city?', '+(q.district||q.city):'');}}catch(e){}
+  return '';
+}
+async function sciInstText(k){const m=state.marks.find(x=>x.kind===k);if(!m)return '';const a=await sciAddress(m.pos);
+  return [a||sciCoord(m.pos),m.text||''].filter(Boolean).join(' · ');}
+/* mapa situacional: vista de calles (no satélite), escala territorial, centrado en la estructura */
+async function sciMapImage(){
+  if(!mapReady)throw new Error('el mapa aún no carga');
+  const ests=state.shapes.filter(x=>x.kind==='estructura'&&x.coords&&x.coords.length>=3);
+  const sel=selected&&selected.type==='shape'&&getShape(selected.id);
+  const main=sel&&sel.kind==='estructura'?sel:ests[0];
+  const cam={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()},view=settings.view,fs=floorSel,selSave=selected;
+  const vis=id=>map.getLayer(id)?map.getLayoutProperty(id,'visibility'):null,lay=['sat','streets','labels'].map(id=>[id,vis(id)]);
+  try{
+    if(view!=='terr'){settings.view='terr';floorSel=null;applyView();}
+    selected=null;
+    if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility','none');
+    if(map.getLayer('labels'))map.setLayoutProperty('labels','visibility','none');
+    if(map.getLayer('streets'))map.setLayoutProperty('streets','visibility','visible');
+    if(main){const g=clusterOf(main),b=new maplibregl.LngLatBounds(main.coords[0],main.coords[0]);g.forEach(x=>x.coords.forEach(c=>b.extend(c)));
+      // alrededor de la estructura, con calles suficientes para ubicarse (al menos ~180 m de lado)
+      const c=b.getCenter(),P=localProj([c.lng,c.lat]),half=Math.max(90,1.8*Math.max(...g.flatMap(x=>x.coords).map(q=>Math.max(...P.to(q).map(Math.abs)))));
+      const sw=P.from([-half,-half]),ne=P.from([half,half]);
+      const camB=map.cameraForBounds(new maplibregl.LngLatBounds(sw,ne),{padding:30,bearing:0});map.jumpTo(Object.assign({},camB,{bearing:0,pitch:0}));}
+    else map.jumpTo({bearing:0,pitch:0});
+    renderMapOnly();
+    return await renderSnapshot(2,{form:true});
+  }finally{
+    for(const [id,v] of lay)if(v&&map.getLayer(id))map.setLayoutProperty(id,'visibility',v);
+    if(view!=='terr'){settings.view=view;floorSel=fs;applyView();}
+    selected=selSave;map.jumpTo(cam);render();
+  }
 }
 async function sci201(tpl){
   const K=await sciKit(tpl),{doc}=K,D=sci201Data();
+  const [pcT,aeT]=await Promise.all([sciInstText('pm'),sciInstText('espera')]);D.pc=pcT;D.ae=aeT;
   // página 1
   let pg=await K.page(0);
   K.box(pg,state.title||'',37,318,118,149,10,{valign:'t'});
@@ -3265,7 +3310,7 @@ async function sci201(tpl){
   sciFooter(K,pg);
   // página 2: el croquis como mapa situacional
   pg=await K.page(1);
-  try{const cv=await renderSnapshot(2);const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
+  try{const cv=await sciMapImage();const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
     const bx=38,by=116,bw=540,bh=540,sc=Math.min(bw/jpg.width,bh/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
     pg.drawImage(jpg,{x:bx+(bw-w)/2,y:K.H-(by+(bh-h)/2)-h,width:w,height:h});}
   catch(e){console.warn('croquis',e);K.line(pg,'(no se pudo insertar la imagen del croquis)',40,130,300,9);}
@@ -3278,38 +3323,9 @@ async function sci201(tpl){
     D.acc.slice(pi*per,(pi+1)*per).forEach((e,ri)=>{K.box(pg,sciFecha(e.t)+'  '+hhmm(e.t),35.2,155.8,Y[ri],Y[ri+1],8);K.box(pg,e.x,155.8,581.1,Y[ri],Y[ri+1],8,{min:5.5});});
     sciFooter(K,pg);}
   // página 4: organigrama por funciones
-  pg=await K.page(3);sci201Org(K,pg,D);sciFooter(K,pg);
+  pg=await K.page(3);sciFooter(K,pg);   // organigrama en blanco: aún no está normado en la app
   doc.setTitle('SCI-201 Resumen del incidente'+(state.title?' · '+state.title:''));doc.setCreator('Croquis PM');
   return doc.save();
-}
-function sci201Org(K,pg,D){
-  const {H,F,FB,rgb}=K,ink=K.ink,thin=rgb(.35,.35,.45);
-  const groups=[...D.byFn].map(([f,l])=>({t:f,l}));
-  if(D.libres.length)groups.push({t:'Disponibles',l:D.libres});
-  if(D.noDisp.length)groups.push({t:'No disponibles',l:D.noDisp});
-  const rect=(x,y,w,h,bw)=>pg.drawRectangle({x,y:H-y-h,width:w,height:h,borderColor:ink,borderWidth:bw||1,color:rgb(1,1,1)});
-  const ln=(x1,y1,x2,y2)=>pg.drawLine({start:{x:x1,y:H-y1},end:{x:x2,y:H-y2},thickness:.8,color:thin});
-  const X0=45,X1=571,top=112,cx=(X0+X1)/2;
-  // Comandante del Incidente
-  const cw=190,ch=34;rect(cx-cw/2,top,cw,ch,1.4);
-  K.box(pg,'Comandante del Incidente',cx-cw/2,cx+cw/2,top+2,top+16,9,{font:FB});
-  K.box(pg,'(nombre)',cx-cw/2,cx+cw/2,top+16,top+ch-2,7,{color:thin});
-  if(!groups.length){K.box(pg,'Sin carros en escena al momento de generar el formulario',X0,X1,top+60,top+80,8);return;}
-  // grupos por función, hasta 4 por fila
-  const cols=Math.min(4,groups.length),gap=10,gw=(X1-X0-gap*(cols-1))/cols;
-  // todos los grupos dependen del CI: una línea troncal por la izquierda llega a cada fila
-  const TX=X0-5;let y=top+ch+28,firstBus=y-12,lastBus=y-12;ln(cx,top+ch,cx,y-12);
-  for(let r=0;r*cols<groups.length;r++){
-    const row=groups.slice(r*cols,(r+1)*cols),n=row.length,w0=n*gw+(n-1)*gap,xs=row.map((_,i)=>X0+(X1-X0-w0)/2+i*(gw+gap));
-    const hs=row.map(g=>22+g.l.length*10+4),h=Math.max(...hs);
-    if(y+h>620){K.box(pg,'(…más grupos: ver SCI-211)',X0,X1,y,y+14,8);break;}
-    ln(r===0&&groups.length<=cols?Math.min(xs[0]+gw/2,cx):TX,y-12,Math.max(xs[n-1]+gw/2,r===0?cx:0),y-12);lastBus=y-12;
-    row.forEach((g,i)=>{const x=xs[i];ln(x+gw/2,y-12,x+gw/2,y);rect(x,y,gw,hs[i]);
-      K.box(pg,g.t,x,x+gw,y+2,y+18,8.5,{font:FB});
-      g.l.forEach((it,k)=>K.box(pg,it.c+(it.u.cargo?' · '+it.u.cargo:''),x+3,x+gw-2,y+20+k*10,y+30+k*10,7));});
-    y+=h+40;
-  }
-  if(lastBus>firstBus)ln(TX,firstBus,TX,lastBus);
 }
 function loadQRLib(){
   if(window.qrcode)return Promise.resolve();
