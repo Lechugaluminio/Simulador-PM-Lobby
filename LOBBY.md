@@ -4,7 +4,7 @@ Versión de prueba de [Croquis PM](https://github.com/Lechugaluminio/Simulador-P
 
 Esta prueba corre sobre un servidor de mensajes público (EMQX). Está pensada para **aproximar la futura versión institucional**, que usaría el ecosistema Microsoft 365 del Cuerpo (cuentas institucionales y SharePoint), y para probar todo antes de presentarla.
 
-App: https://lechugaluminio.github.io/simulador-pm-lobby/
+App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
 
 ## Cómo se usa
 
