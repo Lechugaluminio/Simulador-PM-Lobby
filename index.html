@@ -482,9 +482,10 @@ body.fork #top{border-bottom-color:#7c3aed}
 body.fork #shareWrap,body.fork #search,body.fork .master-only{display:none!important}
 body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .fork-only{display:inline-flex!important}
 #btnChanges b{background:#7c3aed;color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
-.lgh{pointer-events:none!important;opacity:.42;transition:opacity 1s;filter:grayscale(.35)}
-.lgh *{pointer-events:none!important}
-.lgh.fade{opacity:.12}
+.lgh,.lgh *{pointer-events:none!important}
+.lgh>*{opacity:.42;transition:opacity 1s;filter:grayscale(.35)}
+.lgh>.lgc{opacity:.9;filter:none}
+.lgh.fade>*{opacity:.12}.lgh.fade>.lgc{opacity:.3}
 .lgh .lgc{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;font:700 11px/1.2 var(--fc);color:#111;background:#fff;border:1.5px dashed #111;border-radius:4px;padding:1px 5px;white-space:nowrap}
 .ghost-lbl{font-family:var(--fc);font-weight:700;font-size:calc(13px * var(--tok));color:#111;background:rgba(255,255,255,.8);border:1.5px dashed #111;border-radius:4px;padding:1px 5px;pointer-events:none;white-space:nowrap}
 .chg{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 4px;font-weight:500;background:transparent}
