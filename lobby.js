@@ -78,7 +78,7 @@ const stats={sent:0,recv:0,bytesOut:0,bytesIn:0,reconnects:0,rtt:null,rttAvg:nul
 function me(){let m=null;try{m=JSON.parse(LSget(K_ME)||'null');}catch(e){}if(!m)m={};if(!m.cid){m.cid='c'+rid(8);LSset(K_ME,JSON.stringify(m));}return m;}
 function saveMe(name,cargo){const m=me();m.name=name;m.cargo=cargo;LSset(K_ME,JSON.stringify(m));return m;}
 function saveSess(){if(!S)return;LSset(K_SESS,JSON.stringify({role:S.role,key:S.keyStr,seq:S.seq,created:S.created,title:S.title||''}));}
-function linkFor(keyStr){return location.href.split('#')[0]+'#lobby='+keyStr;}
+function linkFor(keyStr){return location.origin+location.pathname+'#lobby='+keyStr;}
 
 let mqttLoading=null;
 function loadMqtt(){if(window.mqtt)return Promise.resolve();if(mqttLoading)return mqttLoading;
