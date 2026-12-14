@@ -94,7 +94,9 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 .sci-f ul{margin:0 0 8px;padding-left:18px;font-size:12.5px}.sci-f ul li{margin:1px 0}
 .sci-f label{display:block;font-size:12px;font-weight:700;margin:6px 0 2px}.sci-f input{width:100%;box-sizing:border-box}
 .sci-f .pri{margin-top:10px;width:100%}
-.lgq{margin-top:8px}.lgq button{font-size:13px;padding:5px 8px}
+.lgq{margin-top:8px}.lgq button{font-size:13px;padding:5px 8px}.lgq .lgcl{font-weight:800}
+.clh{margin:12px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.clg{display:flex;flex-wrap:wrap;gap:6px}.clg button{font-size:13px;padding:6px 9px;text-align:left}.clg button b{font-family:var(--fc);margin-right:3px}.clg button.crit{border-color:#c62828;color:#c62828}
+.dsp-n{margin:-4px 0 10px;padding:6px 9px;border-radius:6px;background:#fff3c4;color:#5c3d00;font-size:13px}
 .lgsec{flex:1;display:flex;flex-direction:column;min-height:0}
 .lgf{margin-left:auto;display:flex;gap:3px;text-transform:none;letter-spacing:0}
 .lgf button{font-family:var(--fb);font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px}
@@ -786,7 +788,7 @@ const KEY_STATE='croquisPM.state.v1',KEY_SET='croquisPM.settings.v1',KEY_VIEW='c
 const LINE_COLORS=['#2f7bff','#ff2d2d','#ffd60a','#ffffff','#22c55e','#ff8c1a'];
 const STATUS_LABEL={lugar:'Sin función',trabajando:'Trabajando',nocumple:'No puede cumplir',retirandose:'Retirándose',retirado:'Retirado'};
 const XSTAT=['lugar','nocumple'];
-const WAVES=[['D','D','Despacho inicial (10-0)'],['0','–','Sin alarma'],['1','1ª','1ª alarma (Incendio)'],['2','2ª','2ª alarma'],['3','3ª','3ª alarma'],['4','4ª','4ª alarma'],['5','5ª','5ª alarma'],['6','6ª','6ª alarma']];
+const WAVES=[['D','D','Despacho inicial · 10-0'],['0','–','Sin alarma'],['1','1ª','1ª alarma · Incendio'],['2','2ª','2ª alarma'],['3','3ª','3ª alarma'],['4','4ª','4ª alarma'],['5','5ª','5ª alarma'],['6','6ª','6ª alarma']];
 const waveOf=w=>WAVES.find(x=>x[0]===w);
 function waveTag(u){const w=waveOf(u.wave);return `<span class="wv w-${w?w[0]:'n'}" data-wave-uid="${u.id}" title="${w?w[2]:'Sin salida asignada'} · clic para cambiar">${w?w[1]:'·'}</span>`;}
 function renderWaveSeg(){const cur=state.addWave||'D';const b=([v,t,l],lab)=>`<button data-addwave="${v}" class="${v===cur?'on':''}" title="${v==='0'?'Sin alarma: carro que sale solo al incidente, fuera de una alarma':l}">${lab||t}</button>`;
@@ -957,7 +959,7 @@ function addLog(e,alt){const L=state.log||(state.log=[]);const now=Date.now();
   if(e.k){for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.k===e.k&&!x.u&&!x.m){if(now-x.t0<LOG_JOIN){x.x=e.x;if(e.p)x.p=e.p;if(e.c)x.c=e.c;return x;}break;}}}
   const n={id:uid(),t:e.t||now,t0:now,c:e.c||'esc',x:alt||e.x};if(e.k)n.k=e.k;if(e.p)n.p=e.p;if(e.m)n.m=1;L.push(n);return n;}
 const fT=m=>m.piso?' · '+floorTag(m.piso):'';
-const INST_LOG={pm:'Puesto de Comando instalado',espera:'Zona de espera instalada',acv:'ACV instalada',pap:'PAP instalado',pas:'PAS instalado',piscina:'Piscina instalada'};
+const INST_LOG={pm:'7-0 · Puesto de Comando establecido',espera:'12-13 · Zona de espera establecida',acv:'ACV instalada',pap:'PAP instalado',pas:'PAS instalado',piscina:'Piscina instalada'};
 function markLog(m){const t=m.text?' · '+m.text:'';
   switch(m.kind){case 'fuego':return [(m.fstate==='extinto'?'Fuego extinto':'Foco del fuego')+fT(m)+t,'esc'];case 'humo':return [(m.hstate==='ventilado'?'Humo ventilado':'Humo')+fT(m)+t,'esc'];
     case 'victima':return [((m.n||1)>1?m.n+' víctimas confirmadas':'Víctima confirmada')+fT(m)+t,'crit'];
@@ -995,7 +997,8 @@ function syncFnMarks(u,before){
     else if(!L.includes(f)&&before.includes(f))state.marks=state.marks.filter(m=>!(m.kind===k&&m.fnU===u.id));}}
 const fnList=u=>(u&&u.fn||'').split(' · ').filter(Boolean);   // un carro puede cumplir varias funciones a la vez
 const hasFn=(u,f)=>fnList(u).includes(f);
-const unitLog=u=>u.code+': '+(STATUS_LABEL[u.status]||u.status)+(u.fn&&u.status==='trabajando'?' · '+u.fn:'');
+const STATUS_CLAVE={retirandose:'6-9',retirado:'6-10'};
+const unitLog=u=>u.code+': '+(STATUS_LABEL[u.status]||u.status)+(STATUS_CLAVE[u.status]?' ('+STATUS_CLAVE[u.status]+')':'')+(u.fn&&u.status==='trabajando'?' · '+u.fn:'');
 function dropRecent(key){const L=state.log||[];for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.k===key&&!x.m){if(Date.now()-x.t0<LOG_JOIN){L.splice(i,1);return true;}return false;}}return false;}
 let skipLog=false;   // al importar o empezar un incidente nuevo no se anota la diferencia
 function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
@@ -1040,7 +1043,14 @@ function renderLog(){
     return `<div class="lg c-${e.c}${e.u?' u':''}${e.p?' pos':''}" data-id="${e.id}" title="${e.u?'Deshecho · ':''}${esc(new Date(e.t).toLocaleString('es-CL'))}"><span class="lt">${pad(d.getHours())}:${pad(d.getMinutes())}<small>T+${hms(tp).slice(0,-3)}</small></span><span class="lx">${esc(e.x)}</span></div>`;}).join('')
     :'<div class="lgempty">Aún no hay anotaciones. El croquis anota solo las llegadas, los cambios de estado, MAYDAY, víctimas, fuego, humo y líneas.</div>';
 }
-function logManual(txt){txt=(txt||'').trim();if(!txt)return;addLog({c:'man',x:txt,m:1});commit();if(txt==='PAR realizado')parShown=0;}
+function logManual(txt){txt=(txt||'').trim();if(!txt)return;{const m=txt.match(/^(\d{1,2}-\d{1,2})\b[\s·:,-]*(.*)$/);const r=m&&claveLogText(m[1],m[2].trim());if(r){addLog({c:r[1],x:r[0],m:1});commit();return;}}addLog({c:'man',x:txt,m:1});commit();if(txt==='PAR realizado')parShown=0;}
+function openClaves(){
+  const extra=$('#logInput').value.trim();
+  openModal('Anotar clave',`<p style="margin-top:0;color:var(--muted)">Lo escrito en el cuadro de la bitácora se agrega como detalle${extra?`: <b>${esc(extra)}</b>`:' (ej: la empresa, las esquinas o el carro)'}.</p>`+
+    CLAVES_LOG.map(([g,L])=>`<h4 class="clh">${g}</h4><div class="clg">${L.map(([k,t,c])=>`<button data-ck="${k}" class="${c?'crit':''}"><b>${k}</b> ${esc(t)}</button>`).join('')}</div>`).join(''),[{label:'Cerrar'}]);
+  $('#mBody').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b)return;const r=claveLogText(b.dataset.ck,$('#logInput').value.trim());if(!r)return;
+    addLog({c:r[1],x:r[0],m:1});$('#logInput').value='';commit();closeModal();toast('Anotado: '+r[0]);};
+}
 function exportLog(kind){const L=(state.log||[]).slice().sort((p,q)=>p.t-q.t),d=new Date();
   const tipo={crit:'Crítico',carro:'Carro',esc:'Escena',man:'Nota'};const hh=t=>{const x=new Date(t);return `${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`;};
   const head=`${state.title||'Croquis PM'}${state.address?' — '+state.address:''}\nInicio: ${new Date(state.startedAt).toLocaleString('es-CL')}\n`;
@@ -1145,6 +1155,28 @@ function addUnitsFromText(txt){
 }
 /* ---------- Despacho de la Central (texto o enlace de la publicación en X) ----------
    "TERCERA ALARMA DE INCENDIO CLAUDIO GAY / ABATE MOLINA BR-17 (B-17), BX-11, B-9 (Alimenta Mecánica), BT-18 (Como PAS)…" */
+/* Claves radiales del CBS (ODD 28/2023) */
+const CLAVES_10={'10-0':'Llamado estructural','10-0-1':'Estructural básico (hasta 3 pisos)','10-0-2':'Estructural edificio (4 o más pisos)','10-0-3':'Estructural lugar público','10-0-4':'Estructural en población','10-0-5':'Estructural Haz-Mat','10-0-6':'Fuego en edificio patrimonial',
+ '10-1':'Llamado a vehículos','10-1-1':'Fuego en automóvil','10-1-2':'Fuego en autobús','10-1-3':'Fuego en camión de basura','10-1-4':'Fuego en automóvil por colisión','10-1-5':'Fuego en vehículo de combustibles o Haz-Mat','10-1-6':'Fuego en vehículo de gas','10-1-7':'Fuego en vehículo eléctrico','10-1-8':'Fuego de vehículo en túnel',
+ '10-2':'Pastizales y/o basura','10-3':'Rescate de emergencia','10-3-1':'Rescate simple','10-3-2':'Rescate reforzado, complejo','10-3-3':'Rescate en caudal de río','10-3-4':'Rescate en altura (sobre 4º piso)','10-3-5':'Rescate con riesgo de caída','10-3-6':'Rescate en espacio confinado','10-3-7':'Rescate en derrumbe','10-3-8':'Rescate con riesgo vital (DAE)','10-3-9':'Rescate en zona agreste',
+ '10-4':'Rescate vehicular','10-4-1':'Rescate vehicular (hasta 4 personas)','10-4-2':'Rescate vehicular (5 o más personas)','10-4-3':'Rescate vehicular con Haz-Mat',
+ '10-5':'Llamado Haz-Mat','10-5-1':'Haz-Mat menor','10-5-2':'Haz-Mat mediano','10-5-3':'Emergencia química industrial','10-5-4':'Atentado químico, biológico o radiológico','10-5-5':'Accidente con cianuro',
+ '10-6':'Emanación de gas','10-6-1':'Emanación de gas','10-6-2':'Emanación de gas con personas en casa','10-6-3':'Emanación de gas con personas en departamento (sobre 3º piso)',
+ '10-7':'Llamado eléctrico','10-7-1':'Eléctrico habitacional, comercial o industrial','10-7-2':'Eléctrico en cámara, transformador o subestación','10-8':'Llamado no clasificado','10-9':'Llamado a otros servicios',
+ '10-10':'Escombros','10-10-1':'Escombros estructural','10-10-2':'Escombros forestal','10-11':'Servicio aéreo','10-12':'Apoyo a otros Cuerpos','10-13':'Atentado terrorista','10-14':'Accidente aéreo','10-15':'Simulacro',
+ '10-16':'Llamado en túnel','10-16-0':'Fuego o humo en túnel','10-16-3':'Rescate por derrumbe en túnel','10-16-4':'Personas atrapadas en vehículos en túnel','10-16-5':'Haz-Mat en túnel',
+ '10-17':'Estación de Metro o ferrocarril','10-17-0':'Fuego en estación de Metro','10-17-1':'Fuego en vagón','10-17-2':'Persona caída en estación','10-17-3':'Persona bajo vagón','10-17-4':'Colisión o descarrilamiento de tren','10-17-5':'Haz-Mat en estación','10-17-6':'Emanación de gas en estación','10-17-7':'Eléctrico en estación','10-17-8':'No clasificado en estación',
+ '10-18':'Llamado límite con otro Cuerpo'};
+const claveDesc=c=>{c=String(c||'');while(c){if(CLAVES_10[c])return CLAVES_10[c];c=c.replace(/-?\d+$/,'');if(!/-/.test(c))break;}return '';};
+/* claves para anotar en la bitácora (las críticas quedan en rojo) */
+const CLAVES_LOG=[
+ ['Trabajo en la emergencia',[['6-6','Se solicita más personal'],['6-7','Situación controlada'],['6-16','Falsa alarma'],['12-6','Material mayor suficiente en el lugar'],['12-7','No armar'],['7-6','Se solicita apoyo logístico'],['7-7','Informar a la prensa'],['12-13','Zona de espera en las esquinas de…']]],
+ ['Seguridad',[['7-3','Cadáver en el lugar',1],['7-4','Artefacto explosivo o incendiario',1],['7-5','Se sufre agresión',1],['7-8','Detener el trabajo y evacuar la estructura',1],['7-9','Evacuar a los moradores del inmueble',1],['12-3','Dirigirse con máxima precaución']]],
+ ['Apoyos solicitados',[['1-0','Carabineros'],['1-1','Apoyo aéreo'],['1-2','Ambulancia SAMU'],['1-3','Emergencia comunal'],['1-4','Empresa (Enel, Metrogas, Aguas…)'],['1-5','CONAF'],['1-6','Comandante de Guardia'],['1-7','Capitán de Guardia'],['1-8','Investigación de Incendios'],['1-9','USAR'],['1-10','Haz-Mat'],['1-11','Unidad canina'],['1-15','Abastecimiento de altos caudales'],['1-16','GRIMP']]],
+ ['Material solicitado',[['2-0','Carro bomba'],['2-1','Porta escalas'],['2-2','Carro de rescate'],['2-3','S (puesto médico)'],['2-4','Carro cisterna'],['2-5','Carro Haz-Mat'],['2-7','Mecánica telescópica'],['2-8','Carro de transporte'],['2-9','Brazo articulado'],['2-12','Cascada de aire'],['2-13','Rescate pesado'],['2-15','Bomba tanker'],['2-16','Ventilación de gran caudal']]]];
+const CLAVE_IDX={};CLAVES_LOG.forEach(([g,L])=>L.forEach(([k,t,c])=>CLAVE_IDX[k]={t,c,g}));
+const claveLogText=(k,extra)=>{const c=CLAVE_IDX[k];if(!c)return null;const pre=c.g==='Apoyos solicitados'?'Se solicita ':c.g==='Material solicitado'?'Se solicita ':'';
+  const t=!extra?c.t:c.t.endsWith('…')?c.t.slice(0,-1)+' '+extra:/\(.*\)$/.test(c.t)?c.t.replace(/\s*\(.*\)$/,'')+': '+extra:c.t+' · '+extra;return [k+' · '+pre+(pre?t.charAt(0).toLowerCase()+t.slice(1):t),c.c?'crit':'man'];};
 const DISP_ORD={PRIMERA:'1',SEGUNDA:'2',TERCERA:'3',CUARTA:'4',QUINTA:'5',SEXTA:'6'};
 const DISP_TYPE=/^\s*((?:10-\d{1,2}(?:-\d{1,2})?\s*[:\-–]?\s*)?(?:(?:PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA|[1-6]\s*[ªA°º]?)\s+ALARMA\s+(?:DE\s+)?)?(?:INCENDIO|RESCATE|LLAMADO|EMANACI[OÓ]N|MATERIALES|HAZMAT|MATPEL|APOYO|ALARMA|ACCIDENTE|EMERGENCIA|SERVICIO|DERRAME|FUGA|EXPLOSI[OÓ]N|DERRUMBE|COLAPSO)(?:\s+(?:VEHICULAR|ESTRUCTURAL|FORESTAL|PELIGROSOS|DE\s+(?:GAS|PASTIZALES?|BASURA|VEH[IÍ]CULOS?|MATERIALES\s+PELIGROSOS|PERSONAS?|ALTURA|ESTRUCTURA)))*)(?:\s*[:\-–]\s*|\s+)/i;
 const DISP_FN={CASCADA:'Puesto de aire',AIRE:'Puesto de aire','PUESTO DE AIRE':'Puesto de aire',AGUA:'Abastecimiento',ABASTECIMIENTO:'Abastecimiento',ESCALA:'Escalas / altura',ALTURA:'Escalas / altura',RESCATE:'ByR',COMANDO:'Comunicaciones'};
@@ -1174,7 +1206,8 @@ function parseDispatch(txt){
       else note=ann.charAt(0).toUpperCase()+ann.slice(1).toLowerCase();}
     units.push({code,fn,note});}
   if(!units.length)return null;
-  return {tipo:titleCase(tipo),clave,addr:titleCase(addr),wave,units,isDispatch:!!(tm||clave||(addr&&units.length>=2))};
+  if(!tipo&&clave)tipo=claveDesc(clave);else tipo=titleCase(tipo);
+  return {tipo,clave,addr:titleCase(addr),wave,units,isDispatch:!!(tm||clave||(addr&&units.length>=2))};
 }
 async function tweetText(url){   // texto de una publicación de X a partir de su enlace (oEmbed público, sin cuenta)
   const r=await fetch('https://publish.twitter.com/oembed?omit_script=1&dnt=true&url='+encodeURIComponent(url));if(!r.ok)throw new Error('X '+r.status);
@@ -1196,7 +1229,7 @@ function openDispatch(d,raw){
   const title=[d.clave,d.tipo,d.addr].filter(Boolean).join(' · ');
   openModal('Despacho de la Central',`
     <div class="dsp">
-      ${d.tipo||d.clave?`<div class="dsp-t">${esc([d.clave,d.tipo].filter(Boolean).join(' · '))}</div>`:''}
+      ${d.tipo||d.clave?`<div class="dsp-t">${esc([d.clave,d.tipo].filter(Boolean).join(' · '))}</div>`:''}${/^10-0-6/.test(d.clave)?'<p class="dsp-n">Patrimonial: considera las zonas ZTP y ZAP (Zonas → Especial) y la unidad de salvamento patrimonial.</p>':''}
       <label>Dirección<input id="dspAddr" type="text" value="${esc(d.addr)}" autocomplete="off"></label>
       <label class="dsp-ck"><input type="checkbox" id="dspGo" ${d.addr?'checked':''}> Buscar la dirección en el mapa</label>
       <label class="dsp-ck"><input type="checkbox" id="dspTitle" ${!state.title||(d.addr&&dispNorm(state.title).includes(dispNorm(d.addr)))?'checked':''}> <span>Usar como nombre del incidente<small>${esc(title)}</small></span></label>
@@ -3970,7 +4003,8 @@ function bindUI(){
     $$('#sideTabs [data-st]').forEach(x=>x.classList.toggle('on',x===b));if(lg)renderLog();});
   $('#btnLog').addEventListener('click',()=>{logManual($('#logInput').value);$('#logInput').value='';});
   $('#logInput').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){logManual(e.target.value);e.target.value='';}});
-  $('#logQuick').innerHTML=LOG_QUICK.map(q=>`<button data-lq="${q}">${q}</button>`).join('');
+  $('#logQuick').innerHTML=LOG_QUICK.map(q=>`<button data-lq="${q}">${q}</button>`).join('')+'<button id="btnClaves" class="lgcl" title="Anotar una clave radial del CBS (también puedes escribirla: 6-7, 1-2 …)">Claves…</button>';
+  $('#btnClaves').onclick=e=>{e.stopPropagation();openClaves();};
   $('#logQuick').addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(b)logManual(b.dataset.lq);});
   $('#sideLog').addEventListener('click',e=>{const f=e.target.closest('[data-lf]');if(f){logFilter=f.dataset.lf;renderLog();return;}
     const x=e.target.closest('[data-lx]');if(x){exportLog(x.dataset.lx);return;}
