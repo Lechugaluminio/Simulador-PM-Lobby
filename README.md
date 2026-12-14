@@ -271,6 +271,14 @@ En blanco: naturaleza del incidente, objetivos, estrategias, rutas, mensaje de s
 
 Quedan en blanco: quién pidió el recurso (1), el **tipo** (4, aún no normado), quién autorizó la desmovilización (12) y la firma.
 
+**Planillas DPOCI** (Departamento de Planificación de Operaciones contra Incendio del CBS), al final de la pestaña. Se llenan con la misma lógica, en la planilla original apaisada para imprimir a doble cara:
+
+- **Planilla A · Labores por máquina:** un carro por renglón en orden de llegada, con máquina, quién está a cargo, personal (dotación de inicio y final si cambió), si está armado a grifo (*Sí* o *Seco*), función (o su estado si no está trabajando) y ubicación (lado y calle donde está el carro). Más de 26 carros agregan hojas.
+- **Planilla B · Trenes de abastecimiento:** cada tren como en la vista de trenes de la app. A la izquierda, en *Máquinas de ataque*, los carros más cerca del fuego con sus pitones y su grifo (ej: *2P/G*; una trifurcación que solo reparte a pitones se suma a su carro); hacia la derecha los que los alimentan, con conexiones, piscinas y diámetros, hasta el PAP y el PAS.
+- **Planilla C · Croquis del área de trabajo:** la misma vista de calles centrada en la estructura del SCI-201.
+
+Queda en blanco el nombre y código del oficial de Comandancia que completó el registro. La calle de cada carro se busca en OpenStreetMap (Photon) solo con su ubicación.
+
 ### 3.8 Compartir y respaldar
 
 | Función | Qué hace |
@@ -352,7 +360,7 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 ```
 index.html   ← la aplicación completa (lo que publica GitHub Pages)
 local/       ← versión sin conexión para Windows (servidor local, mapa y buscador)
-forms/       ← planillas de los formularios SCI (201, 207, 211)
+forms/       ← planillas de los formularios SCI (201, 207, 211) y del DPOCI
 docs/        ← capturas y video de este README
 .nojekyll    ← GitHub Pages sirve los archivos tal cual
 ```

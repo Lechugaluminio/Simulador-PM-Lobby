@@ -1616,7 +1616,7 @@ function toggleTrenes(v){settings.trenes=v==null?!settings.trenes:v;trenFocus=nu
    El tronco sale de la derecha (PAP/PAS, BT, piscina, Z) y se ramifica hacia la izquierda en cada manifold, gemelo o trifurcación.
    Los grifos no son nodos: van como pastilla junto al carro (o divisor) que conectan. */
 const PIT_SVG='<svg viewBox="0 0 24 12"><path d="M1 6h14" stroke="#1c7ed6" stroke-width="3" stroke-linecap="round"/><path d="M13 1.5l9 4.5-9 4.5z" fill="#1c7ed6" stroke="#000" stroke-width="1"/></svg>';
-function trenTree(c){
+function trenGraph(c){
   const N=new Map(),E=[];
   const node=(k,o)=>{if(!N.has(k))N.set(k,Object.assign({k,ch:[],pa:[],grifo:0},o));return N.get(k);};
   const refNode=r=>{const o=refObj(r);if(!o)return null;if(r.t==='u')return node('u:'+o.id,{t:'u',o});if(o.kind==='grifo')return {isG:true,o};return node('m:'+o.id,{t:'m',o});};
@@ -1626,7 +1626,7 @@ function trenTree(c){
       if(a.isG){if(!b.isG){b.grifo++;if(a.o.seco)b.seco=(b.seco||0)+1;}continue;}if(b.isG){a.grifo++;if(b.o.seco)a.seco=(a.seco||0)+1;continue;}   // grifo en medio o al final: se marca en el carro
       if(a===b)continue;E.push({a,b,mm,kind:x.kind});a.ch.push(b);b.pa.push(a);}}
   const nodes=[...N.values()].filter(v=>v.ch.length||v.pa.length||v.t==='u');
-  if(!nodes.length)return '';
+  if(!nodes.length)return null;
   // columna = largo del camino más largo hacia un pitón (los pitones a la izquierda)
   const col=new Map(),vis=new Set();const H=v=>{if(col.has(v))return col.get(v);if(vis.has(v))return 0;vis.add(v);let h=0;for(const w of v.ch)h=Math.max(h,H(w)+1);col.set(v,h);return h;};
   nodes.forEach(H);
@@ -1641,6 +1641,10 @@ function trenTree(c){
   const byCol={};nodes.forEach(v=>(byCol[col.get(v)]=byCol[col.get(v)]||[]).push(v));
   for(const vs of Object.values(byCol)){vs.sort((a,b)=>row.get(a)-row.get(b));for(let i=1;i<vs.length;i++)if(row.get(vs[i])<row.get(vs[i-1])+1)row.set(vs[i],row.get(vs[i-1])+1);}
   const maxC=Math.max(...nodes.map(v=>col.get(v))),maxR=Math.max(...nodes.map(v=>row.get(v)));
+  return {N,nodes,E,col,row,maxC,maxR};
+}
+function trenTree(c){
+  const G=trenGraph(c);if(!G)return '';const {N,nodes,E,col,row,maxC,maxR}=G;
   const CW=86,RH=34,PX=22,PY=14,W={u:58,m:16,pit:26,free:12};
   const X=v=>PX+col.get(v)*CW+W[v.t]/2+(v.t==='u'?0:(58-W[v.t])/2),YY=v=>PY+row.get(v)*RH;
   const sw=mm=>mm>=100?6:mm>=70?4.2:mm>=50?3:mm?2.4:3;
@@ -3158,9 +3162,12 @@ const SCI_FORMS=[
   {id:'211',name:'SCI-211',title:'Registro y control de recursos',file:'forms/SCI-211.pdf',
    fills:['Nombre del incidente y hora de preparación','Por carro: hora de despacho y de llegada, clase (B, RX, M…), matrícula y dotación inicial','Estado: disponible (con su lado), no disponible o asignado (función y lado)','Hora de retiro como desmovilización'],
    blank:'Quién lo pidió, tipo, quién autorizó la desmovilización y firma',
-   inputs:[['sciLugar','Lugar de registro','ej: Puesto de Comando'],['sciInst','Institución de los carros','ej: CBS']]}];
+   inputs:[['sciLugar','Lugar de registro','ej: Puesto de Comando'],['sciInst','Institución de los carros','ej: CBS']]},
+  {id:'dpoci',name:'Planillas DPOCI',file_name:'DPOCI',title:'Departamento de Planificación de Operaciones contra Incendio (CBS)',file:'forms/DPOCI.pdf',
+   fills:['A · Labores por máquina: máquina, a cargo, personal, grifo, función y ubicación (lado y calle)','B · Trenes de abastecimiento: a la izquierda las máquinas de ataque con sus pitones (ej: 2P/G) y hacia la derecha las que las alimentan, hasta el PAP y el PAS','C · Croquis del área de trabajo: vista de calles centrada en la estructura','Fecha y lugar en cada planilla'],
+   blank:'Nombre y código del oficial de Comandancia que completó el registro'}];
 function renderSci(){const el=$('#sciList');if(!el)return;
-  const cnt={'201':'','207':(()=>{const n=state.marks.filter(m=>m.kind==='victima').reduce((a,m)=>a+(m.n||1),0);return n+' víctima'+(n===1?'':'s');})(),'211':state.units.length+' carro'+(state.units.length===1?'':'s')};
+  const cnt={'dpoci':'','207':(()=>{const n=state.marks.filter(m=>m.kind==='victima').reduce((a,m)=>a+(m.n||1),0);return n+' víctima'+(n===1?'':'s');})(),'211':state.units.length+' carro'+(state.units.length===1?'':'s')};
   el.innerHTML=SCI_FORMS.map(f=>`<div class="sci-f"><h4>${f.name}</h4><div class="sci-s">${esc(f.title)}${cnt[f.id]?' · '+cnt[f.id]:''}</div>
     <details><summary style="cursor:pointer;font-size:12px;font-weight:800">Qué se llena</summary><ul style="margin-top:4px">${f.fills.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     <div style="font-size:12px"><b>En blanco:</b> ${esc(f.blank)}</div></details>
@@ -3174,10 +3181,10 @@ async function sciDownload(id,btn){
   try{
     await loadPdfLib();
     const tpl=await fetch(f.file).then(r=>{if(!r.ok)throw new Error('no se encontró la planilla');return r.arrayBuffer();});
-    const bytes=await ({'201':sci201,'207':sci207,'211':sci211})[id](tpl);
+    const bytes=await ({'201':sci201,'207':sci207,'211':sci211,'dpoci':sciDPOCI})[id](tpl);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
     const d=new Date(),nm=(state.title||'incidente').replace(/[^\wáéíóúñÁÉÍÓÚÑ -]+/g,'').trim().replace(/\s+/g,'_').slice(0,40)||'incidente';
-    a.download=`${f.name}_${nm}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.pdf`;
+    a.download=`${f.file_name||f.name}_${nm}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.pdf`;
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
     toast(f.name+' descargado');
   }catch(e){console.warn(e);toast('No se pudo generar el formulario: '+(e.message||e));}
@@ -3199,9 +3206,9 @@ async function sciKit(tpl){
     for(;sz>=min;sz-=.25){if(words.some(x=>font.widthOfTextAtSize(x,sz)>w))continue;L=wrap(t,w,sz,font);if(L.length*sz*lh<=h){fit=true;break;}}
     if(!fit){sz=min;L=wrap(t,w,sz,font);L=L.slice(0,Math.max(1,Math.floor(h/(sz*lh))));}
     const tot=L.length*sz*lh;let y=opt.valign==='t'?y0+2+sz*.92:y0+(y1-y0-tot)/2+sz*.92;
-    for(const l of L){pg.drawText(l,{x:x0+2,y:H-y,size:sz,font,color:opt.color||ink});y+=sz*lh;}};
+    const PH=pg.getHeight();for(const l of L){pg.drawText(l,{x:x0+2,y:PH-y,size:sz,font,color:opt.color||ink});y+=sz*lh;}};
   const line=(pg,t,x,y,max,sz,font)=>{t=safe(t).replace(/\n/g,' ');if(!t)return;font=font||F;while(sz>5&&font.widthOfTextAtSize(t,sz)>max)sz-=.25;
-    while(t.length>1&&font.widthOfTextAtSize(t,sz)>max)t=t.slice(0,-2)+'…';pg.drawText(t,{x,y:H-y,size:sz,font,color:ink});};
+    while(t.length>1&&font.widthOfTextAtSize(t,sz)>max)t=t.slice(0,-2)+'…';pg.drawText(t,{x,y:pg.getHeight()-y,size:sz,font,color:ink});};
   const page=async i=>{const [pg]=await doc.copyPages(src,[i]);doc.addPage(pg);return pg;};
   return {doc,src,F,FB,H,ink,rgb,safe,wrap,box,line,page};
 }
@@ -3272,6 +3279,74 @@ async function sci207(tpl){
   doc.setTitle('SCI-207 Registro de víctimas'+(state.title?' · '+state.title:''));doc.setCreator('Croquis PM');
   return doc.save();
 }
+/* ---- Planillas DPOCI (CBS): A labores por máquina · B trenes de abastecimiento · C croquis del área de trabajo ---- */
+async function sciDPOCI(tpl){
+  const K=await sciKit(tpl),{doc,rgb}=K,H=612,grey=rgb(.55,.55,.6);   // planillas apaisadas
+  const fecha=sciFecha(Date.now()).replace(/\/(\d\d)$/,'/20$1')+'  '+hhmm(Date.now()),lugar=[state.title,state.address].filter(Boolean).join(' · ');
+  const head=pg=>{K.line(pg,fecha,70,75.6,82,9);K.line(pg,lugar,190,75.6,555,9);};
+  const TRs=computeTrenes();
+  // por carro: conectado a grifo (y si el grifo está seco), según las mangueras dibujadas
+  const gInfo=new Map();
+  for(const c of TRs.list){const G=trenGraph(c);if(!G)continue;for(const v of G.nodes)if(v.t==='u'&&v.grifo)gInfo.set(v.o.id,{n:v.grifo,seco:v.seco||0});}
+  // ---- Planilla A
+  const units=state.units.filter(u=>u.pos||u.status==='retirado').sort((a,b)=>(a.arrivedAt||a.addedAt||0)-(b.arrivedAt||b.addedAt||0));
+  const cache=new Map(),addr=async u=>{if(!u.pos)return '';const k=u.pos[0].toFixed(4)+','+u.pos[1].toFixed(4);if(!cache.has(k))cache.set(k,sciAddress(u.pos,true).catch(()=>''));return (await cache.get(k)).split(',')[0];};
+  const streets=[];for(let i=0;i<units.length;i+=6)streets.push(...await Promise.all(units.slice(i,i+6).map(addr)));   // de a pocos, para no saturar el servicio
+  const rowsA=units.map((u,i)=>{const g=gInfo.get(u.id),fn=u.status==='trabajando'?fnList(u).join(', '):(STATUS_LABEL[u.status]||'');
+    return [u.code,u.cargo||'',u.dot0!=null&&u.dot0!==''?String(u.dot0)+(u.dot1!=null&&u.dot1!==''&&u.dot1!==u.dot0?' → '+u.dot1:''):'',g?(g.seco>=g.n?'Seco':'Sí'):'',fn,[u.side?'Lado '+u.side:'',streets[i]||''].filter(Boolean).join(' · ')];});
+  const XA=[63.5,120.7,213.1,271.1,309.9,536.5,749.0],SZ=[9,8,8.5,8.5,8,8];
+  const YA1=[115.9,153.0,190.1,227.3,264.4,301.5,338.7,375.8,412.9,450.1,487.2,524.4,561.5],YA2=[49.9,87.0,124.2,161.3,198.4,235.6,272.7,309.8,347.0,384.1,421.2,458.3,495.5,532.7,569.7];
+  const fillA=(pg,Y,list,off)=>list.forEach((r,ri)=>r.forEach((t,ci)=>K.box(pg,t,XA[ci],XA[ci+1],Y[ri],Y[ri+1],SZ[ci],{min:5.5})));
+  let pg=await K.page(0);head(pg);fillA(pg,YA1,rowsA.slice(0,12));sciFooterL(K,pg);
+  let rest=rowsA.slice(12);
+  do{pg=await K.page(1);fillA(pg,YA2,rest.slice(0,14));
+    if(rest.length>14)K.line(pg,'(continúa en la hoja siguiente; numerar a mano desde el 27)',36,590,400,7);
+    sciFooterL(K,pg);rest=rest.slice(14);}while(rest.length);
+  // ---- Planilla B
+  const blocks=[];
+  for(const c of TRs.list){const G=trenGraph(c);if(!G)continue;
+    // una conexión que solo reparte a pitones (ej: trifurcación) se suma a la máquina que la alimenta
+    const onlyPit=v=>v.t==='m'&&v.ch.length&&v.ch.every(w=>w.t==='pit'||w.t==='free');
+    const vis=G.nodes.filter(v=>(v.t==='u'||v.t==='m')&&!onlyPit(v));if(!vis.length)continue;
+    const pit=v=>v.ch.reduce((a,w)=>a+(w.t==='pit'?1:onlyPit(w)?pit(w):0),0);
+    const lv=new Map(),seen=new Set(),L=v=>{if(lv.has(v))return lv.get(v);if(seen.has(v))return 0;seen.add(v);let h=0;for(const w of v.ch)if(vis.includes(w))h=Math.max(h,L(w)+1);lv.set(v,h);return h;};
+    vis.forEach(L);const dcol=v=>lv.get(v);
+    const rows=[...new Set(vis.map(v=>G.row.get(v)))].sort((a,b)=>a-b),ri=v=>rows.indexOf(G.row.get(v));
+    blocks.push({c,G,vis,pit,dcol,ri,nr:rows.length,maxD:Math.max(...vis.map(dcol))});}
+  const LX=107,RX0=200,RX1=742,TOP=142,BOT=585;
+  const drawB=async list=>{const pg=await K.page(2);head(pg);let y=TOP;
+    const totalRows=list.reduce((a,b)=>a+b.nr,0),RH=Math.max(26,Math.min(40,(BOT-TOP-list.length*16)/Math.max(1,totalRows)));
+    for(const b of list){const {G,vis,pit,dcol,ri}=b,CW=Math.min(120,(RX1-RX0)/Math.max(1,b.maxD));
+      const X=v=>dcol(v)===0?LX:RX0+(dcol(v)-.5)*CW,Yc=v=>y+12+ri(v)*RH+RH/2,W=v=>v.t==='u'?70:52,Hh=v=>v.t==='u'?24:18;
+      pg.drawText('TREN '+b.c.n,{x:RX0-14,y:H-(y+9),size:7.5,font:K.FB,color:K.ink});
+      for(const e of G.E){if(!vis.includes(e.a)||!vis.includes(e.b))continue;const x1=X(e.a)-W(e.a)/2,y1=Yc(e.a),x2=X(e.b)+W(e.b)/2,y2=Yc(e.b),bx=x1-10;
+        const th=e.mm>=100?2.6:e.mm>=70?1.9:1.3;
+        pg.drawLine({start:{x:x1,y:H-y1},end:{x:bx,y:H-y1},thickness:th,color:K.ink});pg.drawLine({start:{x:bx,y:H-y1},end:{x:bx,y:H-y2},thickness:th,color:K.ink});pg.drawLine({start:{x:bx,y:H-y2},end:{x:x2,y:H-y2},thickness:th,color:K.ink});
+        if(e.mm)K.line(pg,e.mm+'',(bx+x2)/2-6,y2-3,30,6.5);}
+      for(const v of vis){const x=X(v),yc=Yc(v),w=W(v),h=Hh(v);
+        pg.drawRectangle({x:x-w/2,y:H-yc-h/2,width:w,height:h,borderColor:K.ink,borderWidth:v.t==='u'?1.2:.8,color:rgb(1,1,1)});
+        if(v.t==='u'){const np=pit(v),g=v.grifo?(v.seco>=v.grifo?'G seco':'G'):'',pp=v.o.pos?state.marks.filter(m=>(m.kind==='pap'||m.kind==='pas')&&!G.N.has('m:'+m.id)&&distM(m.pos,v.o.pos)<25).map(m=>m.kind.toUpperCase()):[];
+          const sub=[[np?np+'P':'',g].filter(Boolean).join('/'),...pp].filter(Boolean).join(' · ');
+          K.box(pg,v.o.code,x-w/2,x+w/2,yc-h/2,sub?yc+1:yc+h/2,9.5,{font:K.FB,min:7});if(sub)K.box(pg,sub,x-w/2,x+w/2,yc,yc+h/2,7,{min:5});}
+        else{const k=v.o.kind;K.box(pg,k==='div'?divLabel(v.o):k==='piscina'?'Piscina':k.toUpperCase(),x-w/2,x+w/2,yc-h/2,yc+h/2,7.5,{font:K.FB,min:5});}}
+      y+=12+b.nr*RH+4;pg.drawLine({start:{x:40,y:H-y},end:{x:745,y:H-y},thickness:.4,color:grey});y+=4;}
+    if(!list.length)K.line(pg,'Sin trenes de abastecimiento dibujados en el croquis al momento de generar la planilla',RX0,170,520,9);
+    sciFooterL(K,pg);};
+  // reparte los trenes en hojas según cuánto alto ocupan
+  let cur=[],used=0;for(const b of blocks){const need=12+b.nr*26+8;if(cur.length&&used+need>BOT-TOP){await drawB(cur);cur=[];used=0;}cur.push(b);used+=need;}
+  await drawB(cur);
+  await K.page(3);   // reverso en blanco (impresión a doble cara)
+  // ---- Planilla C
+  pg=await K.page(4);head(pg);
+  try{const cv=await sciMapImage();const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
+    const bx=36,by=114,bw=715,bh=470,sc=Math.min(bw/jpg.width,bh/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
+    pg.drawImage(jpg,{x:bx+(bw-w)/2,y:H-(by+(bh-h)/2)-h,width:w,height:h});}
+  catch(e){console.warn('croquis',e);K.line(pg,'(no se pudo insertar el croquis)',40,130,300,9);}
+  sciFooterL(K,pg);
+  doc.setTitle('Planillas DPOCI'+(state.title?' · '+state.title:''));doc.setCreator('Croquis PM');
+  return doc.save();
+}
+const sciFooterL=(K,pg)=>K.line(pg,'Generado con Croquis PM · '+sciFecha(Date.now())+' '+hhmm(Date.now()),36,600,300,6.5);
 /* ---- SCI-201: resumen del incidente ---- */
 function sci201Data(){
   const ests=state.shapes.filter(x=>x.kind==='estructura'&&x.coords&&x.coords.length>=3);
@@ -3302,10 +3377,10 @@ function sci201Data(){
   return {amen,areas,ais,tact,byFn,libres,noDisp,lugar:[state.address,sciCoord(center)].filter(Boolean).join(' · '),acc};
 }
 /* dirección más cercana a un punto (para el PC y la zona de espera): "Matucana 100" */
-async function sciAddress(p){
+async function sciAddress(p,fast){
   if(!p)return '';
   const fmt=(road,num)=>road?road+(num?' '+num:''):'';
-  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${p[1]}&lon=${p[0]}`,{headers:{'Accept-Language':'es'}});
+  if(!fast)try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${p[1]}&lon=${p[0]}`,{headers:{'Accept-Language':'es'}});
     if(r.ok){const j=await r.json(),a=j.address||{};const t=fmt(a.road||a.pedestrian||a.footway||a.square,a.house_number);if(t)return t+(a.suburb||a.city_district||a.town||a.city?', '+(a.city_district||a.suburb||a.town||a.city):'');}}catch(e){}
   try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${p[1]}&lon=${p[0]}&lang=default`);
     if(r.ok){const j=await r.json(),q=(j.features&&j.features[0]&&j.features[0].properties)||{};const t=fmt(q.street||q.name,q.housenumber);if(t)return t+(q.district||q.city?', '+(q.district||q.city):'');}}catch(e){}
