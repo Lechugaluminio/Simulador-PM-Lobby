@@ -95,6 +95,7 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 .sci-f label{display:block;font-size:12px;font-weight:700;margin:6px 0 2px}.sci-f input{width:100%;box-sizing:border-box}
 .sci-f .pri{margin-top:10px;width:100%}
 .lgq{margin-top:8px}.lgq button{font-size:13px;padding:5px 8px}.lgq .lgcl{font-weight:800}
+.clbar{position:sticky;top:-14px;z-index:2;background:var(--panel);padding:4px 0 8px;margin-top:-4px;border-bottom:1px solid var(--line)}.clbar input{flex:1;font-size:16px}.clprev{margin-top:6px;font-weight:700;font-size:14px;color:var(--muted)}.clprev.crit{color:#c62828}.clg button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}.clg button.crit.on{background:#c62828;color:#fff}
 .clh{margin:12px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.clg{display:flex;flex-wrap:wrap;gap:6px}.clg button{font-size:13px;padding:6px 9px;text-align:left}.clg button b{font-family:var(--fc);margin-right:3px}.clg button.crit{border-color:#c62828;color:#c62828}
 .dsp-n{margin:-4px 0 10px;padding:6px 9px;border-radius:6px;background:#fff3c4;color:#5c3d00;font-size:13px}
 .lgsec{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -1044,12 +1045,15 @@ function renderLog(){
     :'<div class="lgempty">Aún no hay anotaciones. El croquis anota solo las llegadas, los cambios de estado, MAYDAY, víctimas, fuego, humo y líneas.</div>';
 }
 function logManual(txt){txt=(txt||'').trim();if(!txt)return;{const m=txt.match(/^(\d{1,2}-\d{1,2})\b[\s·:,-]*(.*)$/);const r=m&&claveLogText(m[1],m[2].trim());if(r){addLog({c:r[1],x:r[0],m:1});commit();return;}}addLog({c:'man',x:txt,m:1});commit();if(txt==='PAR realizado')parShown=0;}
-function openClaves(){
-  const extra=$('#logInput').value.trim();
-  openModal('Anotar clave',`<p style="margin-top:0;color:var(--muted)">Lo escrito en el cuadro de la bitácora se agrega como detalle${extra?`: <b>${esc(extra)}</b>`:' (ej: la empresa, las esquinas o el carro)'}.</p>`+
+function openClaves(){   // se elige la clave, luego (opcional) el detalle, y se anota
+  let sel=null;
+  openModal('Anotar clave',`<div class="clbar"><div class="addrow"><input id="clDet" type="text" placeholder="Detalle (opcional): empresa, esquinas, carro…" autocomplete="off" value="${esc($('#logInput').value.trim())}"><button id="clGo" class="pri" disabled>Anotar</button></div><div id="clPrev" class="clprev">Elige una clave.</div></div>`+
     CLAVES_LOG.map(([g,L])=>`<h4 class="clh">${g}</h4><div class="clg">${L.map(([k,t,c])=>`<button data-ck="${k}" class="${c?'crit':''}"><b>${k}</b> ${esc(t)}</button>`).join('')}</div>`).join(''),[{label:'Cerrar'}]);
-  $('#mBody').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b)return;const r=claveLogText(b.dataset.ck,$('#logInput').value.trim());if(!r)return;
-    addLog({c:r[1],x:r[0],m:1});$('#logInput').value='';commit();closeModal();toast('Anotado: '+r[0]);};
+  const det=$('#clDet'),go=$('#clGo'),prev=$('#clPrev');
+  const upd=()=>{const r=sel&&claveLogText(sel,det.value.trim());go.disabled=!r;prev.textContent=r?r[0]:'Elige una clave.';prev.classList.toggle('crit',!!(r&&r[1]==='crit'));};
+  const save=()=>{const r=sel&&claveLogText(sel,det.value.trim());if(!r)return;addLog({c:r[1],x:r[0],m:1});$('#logInput').value='';commit();closeModal();toast('Anotado: '+r[0]);};
+  $('#mBody').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b)return;sel=b.dataset.ck;$('#mBody').querySelectorAll('[data-ck]').forEach(x=>x.classList.toggle('on',x===b));upd();if(!matchMedia('(max-width:900px)').matches)det.focus();};
+  det.addEventListener('input',upd);det.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')save();});go.onclick=save;
 }
 function exportLog(kind){const L=(state.log||[]).slice().sort((p,q)=>p.t-q.t),d=new Date();
   const tipo={crit:'Crítico',carro:'Carro',esc:'Escena',man:'Nota'};const hh=t=>{const x=new Date(t);return `${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`;};
