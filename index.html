@@ -489,6 +489,10 @@ body.fork #top{border-bottom-color:#7c3aed}
 body.fork #shareWrap,body.fork #search,body.fork .master-only{display:none!important}
 body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .fork-only{display:inline-flex!important}
 #btnChanges b{background:#7c3aed;color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
+.tw.ruta{opacity:.62;cursor:pointer}.tw.ruta .tok{outline:2px dashed #111;outline-offset:2px}
+.tw.ruta .rc{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font:700 11px/1.2 var(--fc);background:#fff;color:#111;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.icl{display:flex;flex-direction:column;gap:6px}.icl button{text-align:left;padding:8px 10px;font-size:14px}.icl button b{font-family:var(--fc);margin-right:4px}.icl button small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.meta.icm{color:#1d4ed8}
 .lgh,.lgh *{pointer-events:none!important}
 .lgh>*{opacity:.42;transition:opacity 1s;filter:grayscale(.35)}
 .lgh>.lgc{opacity:.9;filter:none}
@@ -649,6 +653,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <button data-menu="full">Pantalla completa</button>
     <button data-menu="discard" class="fork-only" style="display:none">Descartar esta copia…</button>
     <hr>
+    <button data-menu="icbs">Llamados activos (Carros iCBS)…</button>
     <button data-menu="gmaps">Abrir esta zona en Google Maps</button>
     <button data-menu="gearth">Abrir esta zona en Google Earth (3D)</button>
     <button data-menu="grifos">Actualizar grifos desde Aguas Andinas</button>
@@ -1007,7 +1012,7 @@ function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
   const aU=new Map((a.units||[]).map(u=>[u.id,u])),bU=new Set(b.units.map(u=>u.id)),added=[];
   for(const u of b.units){const o=aU.get(u.id);
     if(!o){added.push(u);continue;}
-    if(!o.pos&&u.pos)addLog({c:'carro',k:'ua:'+u.id,x:u.code+(o.arrivedAt?' ubicado de nuevo en el mapa':' llegó a escena'),p:u.pos,t:u.arrivedAt&&!o.arrivedAt?u.arrivedAt:undefined});
+    if(!o.pos&&u.pos)addLog({c:'carro',k:'ua:'+u.id,x:u.code+(o.arrivedAt?' ubicado de nuevo en el mapa':' llegó a escena'+(u.t63?' (6-3)':'')),p:u.pos,t:u.arrivedAt&&!o.arrivedAt?u.arrivedAt:undefined});
     else if(o.pos&&!u.pos)addLog({c:'carro',x:u.code+' quitado del mapa'});
     if(o.status!==u.status){if(u.status==='retirado')u.retAt=Date.now();else if(o.status==='retirado')delete u.retAt;}   // hora de desmovilización (SCI-211)
     if(o.status!==u.status||(o.fn||'')!==(u.fn||''))addLog({c:'carro',k:'us:'+u.id,x:unitLog(u),p:u.pos||undefined});
@@ -2477,7 +2482,7 @@ function deleteSelected(){
 function render(){
   TR=computeTrenes();
   if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();}
-  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();renderLog();renderTrenes();
+  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();renderEnRuta();renderLog();renderTrenes();
   const ti=$('#title');if(document.activeElement!==ti)ti.value=state.title||'';
 }
 function renderMapOnly(){TR=computeTrenes();if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();}renderLists();renderSummary();renderLog();}
@@ -2548,8 +2553,9 @@ function renderPanel(){
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Final <input id="pnDot1" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot1??''}" class="dotn"></label></div>
       <label class="l">Nota (se muestra bajo el carro)</label><input id="pnNote" type="text" value="${esc(u.note)}" placeholder="ej: piso 2 · línea 70 mm · techo">
       ${(()=>{const c=TR&&TR.byUnit.get(u.id);return c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> <b>Tren ${c.n}</b> · ${esc(trenSummary(c).src)}${c.units.length>1?' · con '+c.units.filter(x=>x.id!==u.id).map(x=>esc(x.code)).join(', '):''}</div>`:'';})()}
+      ${u.vid?`<div class="meta icm">Central: <b>${esc(ESTADO_TXT[u.est]||u.est||'—')}</b>${u.t63?' · 6-3 '+hhmm(u.t63):''}${u.esp?' · '+esc(u.esp):''}${!u.pos&&u.gps&&!u.t63?' · <b>en camino</b> (GPS)':''}</div>`:''}
       <div class="meta">${u.arrivedAt?'Ubicado en escena: <b>'+hhmm(u.arrivedAt)+'</b>':'Aún no ubicado en el mapa'} · agregado ${hhmm(u.addedAt)}</div>
-      <div class="acts">${u.pos?'<button data-act="unplace">Quitar del mapa</button>':`<button class="pri" data-act="placeMode">Ubicar en el mapa</button>`}<button class="danger" data-act="delete">Eliminar carro</button></div></div>`;
+      <div class="acts">${u.pos?'<button data-act="unplace">Quitar del mapa</button>':`<button class="pri" data-act="placeMode">Ubicar en el mapa</button>${u.gps?'<button data-act="placeGps">Ubicar en su GPS</button>':''}`}<button class="danger" data-act="delete">Eliminar carro</button></div></div>`;
   }else if(selected.type==='mark'){
     const m=o;
     h=`<div class="pn-h"><span class="ttl">${esc(m.kind==='lado'?'Lado '+m.letter:m.kind==='grifo'?(m.seco?'Grifo sin agua':'Grifo en uso'):MARK_LABEL[m.kind])}</span><button class="x" data-act="close">✕</button></div><div class="pn-b">`;
@@ -2624,6 +2630,7 @@ function onPanelClick(ev){
       const before=fnList(o);let w=val;if(w){const L=fnList(o);const ord=f=>{const i=settings.functions.indexOf(f);return i<0?99:i;};w=(L.includes(val)&&act==='fn'?L.filter(f=>f!==val):L.includes(val)?L:[...L,val]).sort((a,b)=>ord(a)-ord(b)).join(' · ');}o.fn=w;if(w&&o.status==='lugar')o.status='trabajando';if(!w&&(o.status==='trabajando'||o.status==='nocumple'))o.status='lugar';syncFnMarks(o,before);commit();break;}
     case 'unplace':o.pos=null;selected=null;commit();break;
     case 'placeMode':setMode('place:'+o.id);break;
+    case 'placeGps':if(o.gps)placeUnit(o.id,o.gps.slice());break;
     case 'delete':deleteSelected();break;
     case 'letter':o.letter=v;o.shapeId=null;commit();break;
     case 'gstate':o.seco=v==='seco';commit();break;
@@ -2666,8 +2673,8 @@ function onPanelClick(ev){
 function onPanelInput(ev){
   const o=getSel();if(!o)return;const id=ev.target.id;
   if(id==='pnNote'){o.note=ev.target.value;renderMapOnly();}
-  if(id==='pnCargo')o.cargo=ev.target.value;
-  if(id==='pnDot0'||id==='pnDot1'){const n=ev.target.value===''?null:Math.max(0,Math.round(+ev.target.value));const k=id==='pnDot0'?'dot0':'dot1';if(n==null)delete o[k];else o[k]=n;}
+  if(id==='pnCargo'){o.cargo=ev.target.value;delete o.cargoAuto;}
+  if(id==='pnDot0'||id==='pnDot1'){const n=ev.target.value===''?null:Math.max(0,Math.round(+ev.target.value));const k=id==='pnDot0'?'dot0':'dot1';if(k==='dot0')delete o.dot0Auto;if(n==null)delete o[k];else o[k]=n;}
   if(id==='pnText'){o.text=ev.target.value;renderMapOnly();}
   if(VIC_FIELDS[id]){const q=vicPac(o),k=VIC_FIELDS[id];q[k]=ev.target.value;if((k==='lugar'||k==='por')&&q[k].trim()&&!q.t){q.t=Date.now();const el=$('#pvT');if(el)el.textContent=sciFecha(q.t)+' '+hhmm(q.t)+' (automático)';}}
   if(id==='pnLabel'){o.label=ev.target.value;if(mapReady)syncLabels();}
@@ -3866,13 +3873,116 @@ function newIncident(){
     {label:'Empezar nuevo sin guardar',cls:'danger',fn:resetState}]);
 }
 function resetState(){state=newState();state.log.push({id:uid(),t:state.startedAt,t0:state.startedAt,c:'esc',x:'Inicio del incidente'});selected=null;editingId=null;pendingFront=null;setMode('select');skipLog=true;commit();undoStack=[];toast('Nuevo incidente iniciado');setTimeout(askDispatch,0);}
+/* =========================================================
+   Carros iCBS (API de la 14ª Cía.): llamados activos, 6-0, GPS y claves de cada carro.
+   El token queda solo en este aparato (ajustes). En el lobby solo consulta el host.
+   ========================================================= */
+const ICBS_API='https://api.pipa.one',ICBS_MS=10000;
+const icbsOn=()=>!!String(settings.icbsToken||'').trim();
+const icbsGuest=()=>{try{const S=window.Lobby&&Lobby._debug&&Lobby._debug.S;return !!(S&&S.role==='guest');}catch(e){return false;}};
+let icbsLast=null,icbsErr='',icbsT=null,icbsBusy=false;
+async function icbsCarros(){
+  const tok=String(settings.icbsToken||'').trim();if(!tok)throw new Error('Falta el token de Carros iCBS (Ajustes).');
+  const url=LOCAL?'/local/icbs/movil/carros':(settings.icbsUrl||ICBS_API).replace(/\/$/,'')+'/movil/carros';
+  let r;try{r=await fetch(url,{headers:{Authorization:'Bearer '+tok},cache:'no-store'});}
+  catch(e){throw new Error(LOCAL?'Sin conexión con Carros iCBS.':'Carros iCBS todavía no permite conexiones desde esta página (CORS). Funciona en la versión de Windows.');}
+  if(r.status===401||r.status===403)throw new Error('Carros iCBS rechazó el token (vencido o desactivado).');
+  if(!r.ok)throw new Error('Carros iCBS respondió '+r.status+'.');
+  const a=await r.json();if(!Array.isArray(a))throw new Error('Respuesta inesperada de Carros iCBS.');
+  icbsLast={at:Date.now(),carros:a};icbsErr='';return a;
+}
+const icbsAddr=d=>String(d||'').split(/,\s*(?:Santiago|Región Metropolitana|Chile)\b/)[0].replace(/\s*,\s*$/,'').trim();
+function icbsLlamados(carros){
+  const m=new Map();
+  for(const c of carros){const L=c.llamado;if(!L||L.id==null)continue;let x=m.get(String(L.id));
+    if(!x){x={id:String(L.id),clave:L.clave||'',desc:L.descripcion||'',dir:icbsAddr(L.direccion),comuna:L.comuna||'',lat:+L.lat,lon:+L.lon,desp:Date.parse(L.despacho)||null,carros:[]};m.set(x.id,x);}
+    x.carros.push(c);}
+  return [...m.values()].sort((a,b)=>(b.desp||0)-(a.desp||0));
+}
+const icbsCode=c=>parseCodes(c.name||'')[0]||String(c.name||'').toUpperCase();
+const ESTADO_TXT={'6-0':'6-0 salió','6-3':'6-3 en el lugar','6-8':'6-8 disponible','6-9':'6-9 se retira','6-10':'6-10 en cuartel','6-11':'6-11 en panne','6-13':'6-13 se dirige a…','Despachado':'despachado'};
+function icbsSync(carros){   // aplica al croquis lo que informa la Central para el llamado vinculado
+  const L=state.icbs;if(!L)return false;
+  const mine=carros.filter(c=>c.llamado&&String(c.llamado.id)===String(L.id));if(!mine.length)return false;
+  const now=Date.now(),first=!L.synced;let ch=false;
+  for(const c of mine){const code=icbsCode(c);let u=state.units.find(x=>x.vid===c.vehiculo_id)||state.units.find(x=>x.code===code);
+    if(!u){u={id:uid(),code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now,wave:first?'D':(state.addWave||'D')};state.units.push(u);
+ch=true;}
+    if(u.vid!==c.vehiculo_id){u.vid=c.vehiculo_id;ch=true;}
+    const d=c.dotacion;   // 6-0
+    if(d&&d.informado&&d.informado!==u.i60){u.i60=d.informado;
+      if(d.a_cargo&&(!u.cargo||u.cargoAuto))u.cargo=d.a_cargo,u.cargoAuto=1;
+      if(d.cantidad!=null&&(u.dot0==null||u.dot0Auto))u.dot0=d.cantidad,u.dot0Auto=1;
+      u.esp=(d.especialidades||[]).map(e=>e.nombre+((e.cantidad||1)>1?' ×'+e.cantidad:'')).join(', ');
+      addLog({c:'carro',x:`${code}: 6-0 · ${d.a_cargo||'a cargo sin informar'}${d.cantidad!=null?' · '+d.cantidad+' personas':''}${u.esp?' · '+u.esp:''}`});ch=true;}
+    if(c.lat!=null&&c.lon!=null){const g=[+c.lon,+c.lat];if(!u.gps||u.gps[0]!==g[0]||u.gps[1]!==g[1]){u.gps=g;ch=true;}u.gpsAt=c.actualizado||null;}
+    const e=c.estado||'';
+    if(e!==u.est){u.est=e;ch=true;
+      const desde=Date.parse(c.desde),t=desde&&L.desp&&desde>=L.desp-60000&&desde<=now+60000?desde:now;
+      if(e==='6-3'&&!u.t63){u.t63=t;if(!u.arrivedAt)u.arrivedAt=t;
+        if(!u.pos&&u.gps)u.pos=u.gps.slice();else addLog({c:'carro',t,x:code+': 6-3 en el lugar',p:u.pos||undefined});}
+      else if(e==='6-9'&&(u.t63||u.pos)&&u.status!=='retirado')u.status='retirandose';
+      else if((e==='6-10'||e==='6-8')&&(u.t63||u.pos))u.status='retirado';
+      else if(e==='6-11')addLog({c:'crit',x:code+': 6-11 en panne'});}
+  }
+  if(first){L.synced=1;ch=true;}
+  return ch;
+}
+async function icbsTick(){
+  if(icbsBusy||!state.icbs||!icbsOn()||icbsGuest()||document.hidden)return;icbsBusy=true;
+  try{const a=await icbsCarros();if(icbsSync(a))commit();else renderEnRuta();}
+  catch(e){if(e.message!==icbsErr){icbsErr=e.message;toast(e.message,null,7000);}}
+  finally{icbsBusy=false;}
+}
+function icbsStart(){if(!icbsT)icbsT=setInterval(icbsTick,ICBS_MS);icbsTick();}
+/* carros en camino: posición GPS transparente hasta el 6-3 */
+const mkRuta=new Map();
+function renderEnRuta(){
+  if(!mapReady)return;const seen=new Set(),inc=state.icbs&&isFinite(state.icbs.lat)?[state.icbs.lon,state.icbs.lat]:null;
+  for(const u of state.units){if(u.pos||!u.gps||u.t63||/^6-(8|9|10|11)$/.test(u.est||''))continue;
+    seen.add(u.id);let r=mkRuta.get(u.id);
+    if(!r){const el=document.createElement('div');el.className='tw ruta';el.title='En camino (GPS de Carros iCBS). Clic para ver el carro.';
+      el.addEventListener('click',ev=>{ev.stopPropagation();select({type:'unit',id:u.id});});
+      const m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(u.gps).addTo(map);el.style.zIndex=6;r={m,el};mkRuta.set(u.id,r);}
+    r.m.setLngLat(u.gps);const km=inc?distM(u.gps,inc)/1000:null;
+    const h=tokenHTML(u)+`<span class="rc">${km!=null?(km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'):'en camino'}</span>`;if(r.el._h!==h){r.el.innerHTML=h;r.el._h=h;}}
+  for(const [k,r] of mkRuta)if(!seen.has(k)){r.m.remove();mkRuta.delete(k);}
+}
+function linkLlamado(L,carros){
+  const s0=state.startedAt,n0=state.units.length;
+  state.icbs={id:L.id,clave:L.clave,desc:L.desc,dir:L.dir,comuna:L.comuna,lat:L.lat,lon:L.lon,desp:L.desp};
+  if(L.desp&&Date.now()-L.desp<24*3600e3&&L.desp<state.startedAt)state.startedAt=L.desp;
+  state.title=[L.clave,claveDesc(L.clave)||L.desc,L.dir].filter(Boolean).join(' · ');$('#title').value=state.title;
+  state.addWave='D';
+  icbsSync(carros);
+  {const nu=state.units.slice(n0).map(u=>u.code);if(nu.length&&s0!==state.startedAt)addLog({c:'carro',x:'Despachados (Despacho inicial · 10-0): '+nu.join(', ')});}
+  addLog({c:'esc',x:'Vinculado al llamado #'+L.id+' de Carros iCBS'+(L.clave?' ('+L.clave+')':'')});
+  if(isFinite(L.lat)&&isFinite(L.lon))goTo([L.lon,L.lat],[L.dir,L.comuna].filter(Boolean).join(', '),'Llamado '+(L.clave||'#'+L.id));else commit();
+  icbsStart();
+}
+function llamadosHTML(list){
+  if(!list.length)return '<p class="help">No hay llamados activos en este momento.</p>';
+  return '<div class="icl">'+list.map((L,i)=>`<button data-il="${i}"><b>${esc(L.clave||'#'+L.id)}</b> ${esc(claveDesc(L.clave)||L.desc)}<small>${esc([L.dir,L.comuna].filter(Boolean).join(', '))} · ${L.desp?hhmm(L.desp):''} · ${L.carros.map(c=>esc(icbsCode(c))).join(', ')}</small></button>`).join('')+'</div>';
+}
+async function fillLlamados(box,onPick){
+  box.innerHTML='<p class="help">Consultando llamados activos en Carros iCBS…</p>';
+  try{const a=await icbsCarros(),list=icbsLlamados(a);box.innerHTML=llamadosHTML(list);
+    box.onclick=e=>{const b=e.target.closest('[data-il]');if(!b)return;onPick(list[+b.dataset.il],a);};}
+  catch(e){box.innerHTML=`<p class="help" style="color:#b91c1c">${esc(e.message)}</p>`;}
+}
+function openLlamados(){   // vincular el croquis actual a un llamado activo
+  if(!icbsOn()){toast('Configura el token de Carros iCBS en Ajustes.');openSettings();return;}
+  openModal('Llamados activos · Carros iCBS',`${state.icbs?`<p style="margin-top:0">Vinculado a <b>${esc(state.icbs.clave||'')} #${esc(state.icbs.id)}</b>. Elegir otro lo reemplaza.</p>`:''}<div id="icBox"></div>`,[{label:'Cerrar'}]);
+  fillLlamados($('#icBox'),(L,a)=>{closeModal();linkLlamado(L,a);});
+}
 function askDispatch(){   // al empezar: pegar la publicación de la Central (10-0) para ubicar la dirección y cargar los carros
-  openModal('Despacho',`<p style="margin-top:0">Pega la publicación de la Central (el texto o el enlace de X), por ejemplo:<br><small style="color:var(--muted)">10-0-1 ATAHUALPA / GALVARINO BX-22, QR-8 (Q-8), B-21</small></p>
+  openModal('Despacho',`${icbsOn()?'<h4 style="margin:0 0 6px">Llamados activos · Carros iCBS</h4><div id="icBox"></div><h4 style="margin:14px 0 6px">O pega la publicación de la Central</h4>':''}<p style="margin-top:0">Pega la publicación de la Central (el texto o el enlace de X), por ejemplo:<br><small style="color:var(--muted)">10-0-1 ATAHUALPA / GALVARINO BX-22, QR-8 (Q-8), B-21</small></p>
     <textarea id="mDisp" rows="4" style="width:100%;font-size:16px" placeholder="Pega aquí el despacho…"></textarea>`,[
     {label:'Saltar'},
     {label:'Continuar',cls:'pri',fn:()=>{const v=$('#mDisp').value.trim();if(!v)return;
       setTimeout(async()=>{if(!(await dispatchFromInput(v)))addUnitsFromText(v);},0);}}]);
-  const ta=$('#mDisp');setTimeout(()=>ta.focus(),50);
+  if(icbsOn())fillLlamados($('#icBox'),(L,a)=>{closeModal();linkLlamado(L,a);});
+  const ta=$('#mDisp');if(!icbsOn())setTimeout(()=>ta.focus(),50);
   ta.addEventListener('paste',()=>setTimeout(()=>{const v=ta.value.trim();if(v&&(TWEET_RE.test(v)||(parseDispatch(v)||{}).isDispatch)){closeModal();dispatchFromInput(v);}},0));
 }
 function editStart(){
@@ -3889,6 +3999,9 @@ function openSettings(){
     <label><input id="sWind" type="checkbox" ${settings.wind!==false?'checked':''}> Mostrar viento</label>
     <label>Recordatorio de PAR <select id="sPar">${[[0,'No'],[10,'cada 10 min'],[15,'cada 15 min'],[20,'cada 20 min'],[30,'cada 30 min']].map(([v,l])=>`<option value="${v}" ${(+settings.parMin||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
 </div>
+    <h4>Carros iCBS (llamados, 6-0 y GPS)</h4>
+    <p class="help" style="margin-top:0">Token personal de <a href="https://icbs.pipa.one/app" target="_blank" rel="noopener">icbs.pipa.one/app</a>. Se guarda solo en este aparato y no viaja en el croquis ni en el lobby.</p>
+    <div class="addrow"><input id="sIcbs" type="password" autocomplete="off" placeholder="Pega el token" value="${esc(settings.icbsToken||'')}"><button id="sIcbsT">Probar</button></div><p class="help" id="sIcbsR"></p>
     <h4>Tipos de carro (por prefijo del código)</h4>
     <p class="help" style="margin-top:0">El color se asigna por las letras iniciales: “BX-22” usa BX; si no existe, usa B. También puedes poner un código exacto (ej: K-3) para darle color propio.</p>
     <table><thead><tr><th>Prefijo</th><th>Nombre</th><th>Color</th><th></th></tr></thead><tbody id="sTypes">${rows}</tbody></table>
@@ -3897,12 +4010,15 @@ function openSettings(){
     <textarea id="sFns">${esc(settings.functions.join('\n'))}</textarea>
     <p class="help">Restaurar valores originales: <button id="sReset" style="padding:3px 8px">Restaurar</button></p>`,
     [{label:'Cancelar'},{label:'Guardar',cls:'pri',fn:()=>{
-      settings.tok=+$('#sTok').value;settings.hideRetired=$('#sHide').checked;settings.parMin=+$('#sPar').value||0;settings.wind=$('#sWind').checked;if(settings.wind){windAt=0;loadWind(true);}renderWind();
+      settings.icbsToken=$('#sIcbs').value.trim();settings.tok=+$('#sTok').value;settings.hideRetired=$('#sHide').checked;settings.parMin=+$('#sPar').value||0;settings.wind=$('#sWind').checked;if(settings.wind){windAt=0;loadWind(true);}renderWind();
       const normP=v=>{v=v.trim().toUpperCase();return /\d/.test(v)?(parseCodes(v)[0]||''):v.replace(/[^A-ZÑ]/g,'');};
       settings.types=$$('#sTypes tr').map(tr=>({prefix:normP($('.tp',tr).value),name:$('.tn',tr).value.trim(),color:$('.tc',tr).value})).filter(t=>t.prefix).map(t=>({...t,name:t.name||t.prefix}));
       settings.functions=$('#sFns').value.split('\n').map(s=>s.trim()).filter(Boolean);
       saveSettings();applySettings();mkUnits.forEach(r=>r.el._h='');render();}}]);
   $('#sTypes').addEventListener('click',e=>{if(e.target.classList.contains('tdel'))e.target.closest('tr').remove();});
+  $('#sIcbsT').onclick=async()=>{const old=settings.icbsToken;settings.icbsToken=$('#sIcbs').value.trim();$('#sIcbsR').textContent='Probando…';
+    try{const a=await icbsCarros(),n=icbsLlamados(a).length;$('#sIcbsR').textContent=`Conexión correcta: ${a.length} carros · ${n} llamado${n===1?'':'s'} activo${n===1?'':'s'}.`;}
+    catch(e){$('#sIcbsR').textContent=e.message;}finally{settings.icbsToken=old;}};
   $('#sAddType').onclick=()=>{$('#sTypes').insertAdjacentHTML('beforeend','<tr><td><input class="tp" type="text" maxlength="6" style="width:72px;text-transform:uppercase"></td><td><input class="tn" type="text" style="width:100%"></td><td><input class="tc" type="color" value="#6b7280"></td><td><button class="tdel">✕</button></td></tr>');};
   $('#sReset').onclick=()=>{settings=Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),{base:settings.base,labels:settings.labels,dim:settings.dim,theme:settings.theme});saveSettings();applySettings();closeModal();render();toast('Ajustes restaurados');};
 }
@@ -4035,6 +4151,7 @@ function bindUI(){
   $('#btnAdd').onclick=addFromBox;
   $('#unitInput').addEventListener('keydown',e=>{if(e.key==='Enter')addFromBox();});
   $('#unitInput').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&(TWEET_RE.test(t)||(parseDispatch(t)||{}).isDispatch)){e.preventDefault();$('#unitInput').value='';dispatchFromInput(t);}});
+  if(state.icbs&&icbsOn())setTimeout(icbsStart,1500);   // croquis vinculado a un llamado: seguir la Central
   // compartido desde otra app (Android: Compartir → Croquis PM)
   {const q=new URLSearchParams(location.search),sh=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ');
     if(sh){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>dispatchFromInput(sh).then(ok=>{if(!ok)addUnitsFromText(sh);}),900);}}
@@ -4161,7 +4278,7 @@ window.__croquis={
   replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
     lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
   toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),
-  parseDispatch:t=>parseDispatch(t),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
+  parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
 })();
 </script>
 <script src="lobby.js"></script>

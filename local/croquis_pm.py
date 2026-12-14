@@ -18,7 +18,7 @@ Uso:
   python croquis_pm.py --construir-datos CARPETA   solo genera los datos (GitHub Actions)
 """
 import json, math, os, re, shutil, socket, sqlite3, subprocess, sys, threading, time, unicodedata, zipfile
-import urllib.parse, urllib.request
+import urllib.error, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 VERSION = '1.0'
@@ -756,6 +756,20 @@ class H(BaseHTTPRequestHandler):
                 if os.path.isfile(os.path.join(d, name)):
                     return self.file(os.path.join(d, name))
             return self.send(404, 'no encontrado', 'text/plain')
+        if p.startswith('/local/icbs/'):   # Carros iCBS: el programa consulta la API (el navegador no puede por CORS)
+            sub = p[len('/local/icbs'):]
+            if sub not in ('/movil/carros', '/movil/version'):
+                return self.send(404, {'error': 'ruta no permitida'})
+            api = os.environ.get('CROQUIS_ICBS_API', 'https://api.pipa.one').rstrip('/')
+            req = urllib.request.Request(api + sub, headers={'Authorization': self.headers.get('Authorization', ''),
+                                                             'User-Agent': 'CroquisPM/' + VERSION, 'Accept': 'application/json'})
+            try:
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    return self.send(r.status, r.read(), 'application/json')
+            except urllib.error.HTTPError as e:
+                return self.send(e.code, e.read() or b'{}', 'application/json')
+            except Exception as e:  # noqa
+                return self.send(502, {'error': str(e)})
         if p.startswith('/docs/'):
             return self.file(os.path.join(BUNDLE, 'docs', os.path.basename(p)))
         self.send(404, 'no encontrado', 'text/plain')

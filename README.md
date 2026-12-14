@@ -299,7 +299,24 @@ Quedan en blanco: quién pidió el recurso (1), el **tipo** (4, aún no normado)
 
 Queda en blanco el nombre y código del oficial de Comandancia que completó el registro. La calle de cada carro se busca en OpenStreetMap (Photon) solo con su ubicación.
 
-### 3.8 Compartir y respaldar
+### 3.8 Carros iCBS: llamados, 6-0 y GPS
+
+Con un token de la app **Carros iCBS** (de la 14ª Compañía, en [icbs.pipa.one/app](https://icbs.pipa.one/app)) pegado en *Ajustes → Carros iCBS*, Croquis PM lee el estado de los carros desde la Central:
+
+| Qué informa la Central | Qué hace el croquis |
+|---|---|
+| Llamados activos (clave, dirección, coordenadas, hora de despacho) | Al empezar un *Nuevo incidente* (o en *Menú → Llamados activos*) se elige el llamado: título con la clave, mapa en el lugar, reloj desde la hora de despacho y los carros cargados |
+| Carros que se suman al llamado | Aparecen solos en *Por ubicar* |
+| 6-0 (a cargo, personas, especialidades) | Llena *A cargo* y *Dotación inicio* del carro (si se editan a mano, ya no se sobrescriben) y lo anota en la bitácora |
+| Posición GPS antes del 6-3 | El carro se ve **transparente y con borde punteado** sobre su GPS, con la distancia al incidente |
+| 6-3 | Hora de llegada (croquis, bitácora, SCI-211, DPOCI); el carro queda en su última posición GPS y deja de seguirla: se **reubica a mano** como un grifo |
+| 6-9 / 6-10 | *Retirándose* / *Retirado* (hora de desmovilización del SCI-211) |
+
+Se consulta cada 10 segundos mientras el croquis está vinculado a un llamado. En el lobby solo consulta el host; los demás reciben los cambios por el lobby. El token queda solo en ese aparato.
+
+**Dónde funciona:** en la **versión de Windows** (el programa hace la consulta). En la página web funcionará cuando el servidor de Carros iCBS permita conexiones desde ella (CORS); hasta entonces la app lo avisa.
+
+### 3.9 Compartir y respaldar
 
 | Función | Qué hace |
 |---|---|
