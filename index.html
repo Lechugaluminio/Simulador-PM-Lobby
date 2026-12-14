@@ -1762,7 +1762,7 @@ let radCur=null,zonasAt=0;
 function openRadial(key){clearTimeout(zonasT);$('#flyInst').classList.remove('open');const fz=$('#flyZonas'),M=RADIAL[key],b=$(M.btn);if(fz.classList.contains('open')&&radCur===key)return;
   if(fz.classList.contains('open')){fz.classList.remove('show','open');}
   radCur=key;const items=M.items,n=items.length;
-  const w=$('#mapwrap').getBoundingClientRect(),r=M.rect||b.getBoundingClientRect(),H=w.height,W=w.width;M.rect=null;
+  const w=$('#mapwrap').getBoundingClientRect(),r=M.rect||b.getBoundingClientRect(),H=Math.min(w.height,innerHeight-w.top),W=Math.min(w.width,innerWidth-w.left);M.rect=null;   // solo la parte visible del mapa
   const up=isCompact();const ox=up?r.left+r.width/2-w.left:r.right-w.left+4,oy=up?r.top-w.top-4:r.top+r.height/2-w.top;
   const tok=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tok'))||1.15;
   const nr=32*tok,base=up?-90:0;
@@ -1778,7 +1778,9 @@ function openRadial(key){clearTimeout(zonasT);$('#flyInst').classList.remove('op
   if(up&&n>3)ok=false;
   if(!ok){const gap=2*nr+14,h=(n-1)*gap,c=(n-1)/2;
     if(up){const cols=n>3?Math.ceil(n/2):n,w2=(cols-1)*gap,x0=Math.max(nr+6,Math.min(W-nr-6-w2,ox-w2/2));pos=items.map((_,i)=>{const r=n>3?(i<cols?1:0):0,j=n>3?i%cols:i;return [x0+j*gap-ox,-(R0*.8+r*(2*nr+30))];});}
-    else{const y0=Math.max(nr+6,Math.min(H-nr-24-h,oy-h/2));pos=items.map((_,i)=>{const k=(i-c)/(c||1);return [R0*.95-R0*.25*k*k,y0+i*gap-oy];});}}
+    else{let cols=1;while(cols<3&&(Math.ceil(n/cols)-1)*gap>H-2*nr-30)cols++;   // si no caben en una columna (ventana baja o modo sol), van en dos o tres
+      const per=Math.ceil(n/cols),h2=(per-1)*gap,c2=(per-1)/2,y0=Math.max(nr+6,Math.min(H-nr-24-h2,oy-h2/2));
+      pos=items.map((_,i)=>{const col=Math.floor(i/per),j=i%per,k=(j-c2)/(c2||1);return [R0*.95-R0*.25*k*k+col*(2*nr+96),y0+j*gap-oy];});}}
   items.forEach(([m,lab,t],i)=>{const x=Math.round(pos[i][0]),y=Math.round(pos[i][1]);
     lines+=`<line x1="0" y1="0" x2="${x}" y2="${y}"/>`;
     btns+=`<button class="zn${mode===m?' on':''}${m==='esp'?' sm':''}" data-zmode="${m}" title="${t}" style="left:${x}px;top:${y}px;transition-delay:${i*22}ms">${M.icons[m]}<span class="zl">${lab}</span></button>`;});
