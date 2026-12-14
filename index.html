@@ -2777,6 +2777,7 @@ function darkLabel(g,lines,cx,top,fs){
   rr(g,cx-w/2,top,w,h,fs*.3);g.fillStyle='rgba(17,17,17,.9)';g.fill();
   lines.forEach((t,i)=>centerText(g,t,cx,top+fs*.25+fs*1.15*(i+.5),FONT(i?600:700,fs),'#fff'));
 }
+let SNAP_PLAIN=false;   // imagen para formularios: vista general, sin letreros de función
 function drawUnitSnap(g,u,x,y){
   const t=typeOf(u.code),tok=settings.tok,fs=19*tok,ret=u.status==='retirado',pill=u.status==='retirandose';
   g.font=FONT(800,fs);const tw=g.measureText(u.code).width;
@@ -2793,7 +2794,7 @@ function drawUnitSnap(g,u,x,y){
   g.restore();
     const badge=[u.status==='retirandose'?'Se retira':(u.status==='nocumple'?'No cumple':''),u.fn].filter(Boolean).join(' · ').toUpperCase();
   const lines=[badge,u.note||''].filter(Boolean);
-  if(lines.length){if(hasFn(u,'RIT')&&fnList(u).length===1&&!u.note&&badge==='RIT'){g.font=FONT(700,fs*.56);const bw=g.measureText('RIT').width+fs*.9;rr(g,x-bw/2,y0+h+fs*.3,bw,fs*.56*1.6,fs*.3);g.fillStyle='#ff9f1c';g.fill();centerText(g,'RIT',x,y0+h+fs*.3+fs*.56*.8,FONT(700,fs*.56),'#111');}
+  if(lines.length&&!SNAP_PLAIN){if(hasFn(u,'RIT')&&fnList(u).length===1&&!u.note&&badge==='RIT'){g.font=FONT(700,fs*.56);const bw=g.measureText('RIT').width+fs*.9;rr(g,x-bw/2,y0+h+fs*.3,bw,fs*.56*1.6,fs*.3);g.fillStyle='#ff9f1c';g.fill();centerText(g,'RIT',x,y0+h+fs*.3+fs*.56*.8,FONT(700,fs*.56),'#111');}
     else darkLabel(g,lines,x,y0+h+fs*.3,fs*.56);}
 }
 const FLAME_P=['M12 1.8c.9 3.7 5.8 5.9 5.8 11.4A5.8 5.8 0 0 1 12 19a5.8 5.8 0 0 1-5.8-5.8c0-2.7 1.7-4 2-6.1 1.3 1 2 2.5 2 4 1.5-1.7 2.4-5.1 1.8-9.3z','M12 19c-1.9 0-3.1-1.3-3.1-3.1 0-2 1.7-2.7 2.2-4.4 1.5 1.1 4 2.4 4 4.6 0 1.7-1.3 2.9-3.1 2.9z'];
@@ -2885,7 +2886,7 @@ async function renderSnapshot(scale,opt){
   const order=['lado','texto','grifo','piscina','humo','fuego','vent','piton','victima'];
   for(const k of order)for(const m of state.marks.filter(m=>m.kind===k))drawM(m);
   const boxAt=(sp,w,h)=>{const [x,y]=sp.p,t=settings.tok;switch(sp.a){case 'b':return [x-w/2,y-7-h];case 'tl':return [x+6,y+6];case 'l':return [x+9,y-h/2];case 'bb':return [x-w/2,y-11-21*t-h];case 't':return [x-w/2,y+12*t];default:return [x-w/2,y-h/2];}};
-  for(const s of state.shapes){const lt=shapeText(s,vw);if(!lt||!s.coords||s.coords.length<2)continue;if(vw==='terr'&&(scaleOf(s.kind)==='estr'||s.kind==='ataque'))continue;const sp=labelSpot(s,P);if(!inView(sp.p))continue;
+  for(const s of state.shapes){const lt=shapeText(s,vw);if(!lt||!s.coords||s.coords.length<2)continue;if(SNAP_PLAIN&&s.kind==='zhumo')continue;if(vw==='terr'&&(scaleOf(s.kind)==='estr'||s.kind==='ataque'))continue;const sp=labelSpot(s,P);if(!inView(sp.p))continue;
     g.save();if(vw==='estr'&&scaleOf(s.kind)==='terr')g.globalAlpha=.38;if(isDim(s))g.globalAlpha=.16;
     if(sp.zrm){const fs=24*settings.tok;g.font=FONT(800,fs);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.22;g.strokeStyle='#fff';g.strokeText(lt,sp.p[0],sp.p[1]);g.fillStyle='#ff1f1f';g.fillText(lt,sp.p[0],sp.p[1]);g.restore();continue;}
     const fs=(sp.z?13:16)*settings.tok,fw=sp.z?600:700,bar=sp.z?4:0;g.font=FONT(fw,fs);const w=g.measureText(lt).width+fs*.9+bar,h=fs*1.3;const [bx,by]=boxAt(sp,w,h);
@@ -3402,6 +3403,8 @@ async function sciMapImage(){
     if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility','none');
     if(map.getLayer('labels'))map.setLayoutProperty('labels','visibility','none');
     if(map.getLayer('streets'))map.setLayoutProperty('streets','visibility','visible');
+    for(const id of ['zhumo-fill','zhumo-line','zhumo-arrow'])if(map.getLayer(id)){lay.push([id,vis(id)||'visible']);map.setLayoutProperty(id,'visibility','none');}   // vista general: sin zona de humo
+    SNAP_PLAIN=true;
     if(main){const g=clusterOf(main),b=new maplibregl.LngLatBounds(main.coords[0],main.coords[0]);g.forEach(x=>x.coords.forEach(c=>b.extend(c)));
       // alrededor de la estructura, con calles suficientes para ubicarse (al menos ~180 m de lado)
       const c=b.getCenter(),P=localProj([c.lng,c.lat]),half=Math.max(90,1.8*Math.max(...g.flatMap(x=>x.coords).map(q=>Math.max(...P.to(q).map(Math.abs)))));
@@ -3411,6 +3414,7 @@ async function sciMapImage(){
     renderMapOnly();
     return await renderSnapshot(2,{form:true});
   }finally{
+    SNAP_PLAIN=false;
     for(const [id,v] of lay)if(v&&map.getLayer(id))map.setLayoutProperty(id,'visibility',v);
     if(view!=='terr'){settings.view=view;floorSel=fs;applyView();}
     selected=selSave;map.jumpTo(cam);render();

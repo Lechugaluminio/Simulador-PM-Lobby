@@ -244,7 +244,7 @@ La pestaña **SCI** del panel lateral reúne los formularios del **Sistema de Co
 | 4. Aislamiento | ZRM, calles cortadas y zonas de colapso |
 | 7. Tácticas | Qué hace cada carro y en qué lado, agrupado por función |
 | 8–9. PC y área de espera | Dirección donde están los íconos del PC y de la zona de espera (ej: *Matucana 100*), más su detalle |
-| 15. Mapa situacional | Vista de calles a escala territorial, centrada en la estructura, con norte y barra de escala |
+| 15. Mapa situacional | Vista general de calles a escala territorial, centrada en la estructura, con norte y barra de escala (sin letreros de función ni zona de humo) |
 | 16–17. Resumen de acciones | La bitácora en orden (20 por hoja; si hay más, se agregan hojas) |
 
 En blanco: naturaleza del incidente, objetivos, estrategias, rutas, mensaje de seguridad, canales, organigrama (aún no está normado) y nombre y firma del CI. La dirección del PC y de la zona de espera se busca en OpenStreetMap (Nominatim) solo con la ubicación del ícono; sin conexión quedan las coordenadas.
