@@ -296,7 +296,7 @@ Queda en blanco el nombre y código del oficial de Comandancia que completó el 
 | **Exportar croquis (.json)** | Respaldo completo del incidente |
 | **Modo sol** (`S`) | Alto contraste para uso al exterior: piezas más grandes, líneas más gruesas y mapa con más contraste |
 
-En celulares y tablets verticales, la lista de carros se abre como panel deslizable y las herramientas quedan en una barra inferior.
+En celulares y tablets verticales, la lista de carros se abre como panel deslizable y las herramientas quedan en una barra inferior. Junto a *Compartir* aparece un **candado deslizable** que bloquea la pantalla: mientras está cerrado no se puede mover, tocar ni hacer zoom sobre el croquis (sirve para llevar el teléfono en la mano o el bolsillo sin pasar a llevar nada); los cambios que lleguen de otros siguen viéndose. Se abre deslizándolo de nuevo. En el computador no aparece.
 
 ---
 

@@ -492,7 +492,7 @@ body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .for
 @media (max-width:900px){
   #top{flex-wrap:wrap;gap:6px;padding:6px 8px;min-height:0}
   #btnSide{order:0}
-  #title{order:1;flex:1 1 calc(100% - 110px);font-size:20px!important;padding:0 4px}
+  #title{order:1;flex:1 1 calc(100% - 160px);font-size:20px!important;padding:0 4px}
   #btnMenu{order:2}
   .clock,#forkInfo{order:3}
   #btnChanges,#btnShareView{order:4}
@@ -543,6 +543,21 @@ body.present #exitPresent{display:inline-flex!important}
 #wind .ws small{font-size:13px;font-weight:700}
 #wind .wd{font-size:13px;font-weight:700;color:var(--muted);line-height:1.2}
 #wind .wh{font-size:12px;font-weight:800;color:var(--ink);margin-top:2px}
+/* Bloqueo de pantalla (solo celular) */
+#btnLock{display:none;position:relative;align-self:center;margin-left:5px;width:44px;height:26px;flex:none;border-radius:13px;border:1.5px solid var(--line);background:#e4e6ea;padding:0;cursor:pointer;transition:background .18s,border-color .18s}
+#btnLock .lk-k{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;transition:transform .18s ease}
+#btnLock svg{width:13px;height:13px;fill:none;stroke:#555;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#btnLock rect{fill:#555;stroke:#555}
+#btnLock .lk-sh{transform-origin:16px 11px;transform:rotate(28deg) translate(1px,-1.5px);transition:transform .18s ease}
+body.locked #btnLock{background:#c62828;border-color:#8e1b1b}
+body.locked #btnLock .lk-k{transform:translateX(18px)}
+body.locked #btnLock svg{stroke:#c62828}body.locked #btnLock rect{fill:#c62828;stroke:#c62828}
+body.locked #btnLock .lk-sh{transform:none}
+#lockShield{display:none;position:fixed;inset:0;z-index:29;touch-action:none;box-shadow:inset 0 0 0 3px rgba(198,40,40,.55)}
+body.locked #lockShield{display:block}
+body.locked #top *{pointer-events:none}body.locked #top #btnLock,body.locked #top #btnLock *{pointer-events:auto}
+body.locked #top>*:not(#shareWrap):not(#lobbyPill),body.locked #btnShare{opacity:.75}
+@media (max-width:900px){#btnLock{display:inline-block}}
 /* Compartir: en el computador no aparece "Pasar al computador" y en el teléfono no aparece "Recibir desde un teléfono" */
 @media (min-width:901px){#shareMenu [data-share=qrsend]{display:none}}
 @media (max-width:900px){#shareMenu [data-share=qrrecv]{display:none}}
@@ -575,6 +590,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
 </head>
 <body data-theme="light">
 
+<div id="lockShield"></div>
 <header id="top">
   <button id="btnSide" class="tbtn hide-present" title="Mostrar/ocultar lista de carros"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <input id="title" type="text" placeholder="Incidente (ej: 3ª Alarma · Enredaderas / Vivaceta)" autocomplete="off">
@@ -589,7 +605,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
   <span id="forkInfo" title="Copia de terreno: los cambios quedan solo en este celular"><small>Copia de terreno</small><b>tomada <span id="forkAt">--:--</span></b></span>
   <button id="btnChanges" class="tbtn" style="display:none" title="Ver qué cambió respecto del croquis del puesto de comando">Cambios <b id="nChanges">0</b></button>
   <button id="btnShareView" class="tbtn pri" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>Compartir imagen</button>
-  <div id="shareWrap" style="position:relative;display:flex"><button id="btnShare" class="tbtn" title="Compartir: enlace para seguir editando, copia para celular o imagen del croquis"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg><span class="lb">Compartir</span><span class="chev">▾</span></button><div id="shareMenu" class="ddmenu"><button data-share="phone" class="master-only"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span><b>Copia para celular</b><small>Código QR para llevar el croquis a terreno</small></span></button><button data-share="link"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span><b>Enlace para seguir editando</b><small>Escenario completo para enviar a otra persona</small></span></button><button data-share="qrsend"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 7.5h2v2h-2zM12.5 7.5h2v2h-2zM9.5 10.5h2v2h-2zM12.5 12.5h2v2h-2z" fill="currentColor" stroke="none"/></svg><span><b>Pasar al computador (QR)</b><small>Llegó el puesto de mando: este escenario a su pantalla, con la hora del fuego</small></span></button><button data-share="qrrecv"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V4h4M21 8V4h-4M3 16v4h4M21 16v4h-4"/><circle cx="12" cy="12" r="3.5"/></svg><span><b>Recibir desde un teléfono</b><small>Leer con la cámara el QR del teléfono que trae el croquis</small></span></button><button data-share="snap"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span><b>Imagen del croquis</b><small>Alta resolución: copiar o descargar</small></span></button></div></div>
+  <div id="shareWrap" style="position:relative;display:flex"><button id="btnShare" class="tbtn" title="Compartir: enlace para seguir editando, copia para celular o imagen del croquis"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg><span class="lb">Compartir</span><span class="chev">▾</span></button><button id="btnLock" role="switch" aria-checked="false" title="Bloquear la pantalla para no mover nada por accidente"><span class="lk-k"><svg viewBox="0 0 24 24"><path class="lk-sh" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><rect x="5.5" y="11" width="13" height="9.5" rx="2"/></svg></span></button><div id="shareMenu" class="ddmenu"><button data-share="phone" class="master-only"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span><b>Copia para celular</b><small>Código QR para llevar el croquis a terreno</small></span></button><button data-share="link"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span><b>Enlace para seguir editando</b><small>Escenario completo para enviar a otra persona</small></span></button><button data-share="qrsend"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 7.5h2v2h-2zM12.5 7.5h2v2h-2zM9.5 10.5h2v2h-2zM12.5 12.5h2v2h-2z" fill="currentColor" stroke="none"/></svg><span><b>Pasar al computador (QR)</b><small>Llegó el puesto de mando: este escenario a su pantalla, con la hora del fuego</small></span></button><button data-share="qrrecv"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V4h4M21 8V4h-4M3 16v4h4M21 16v4h-4"/><circle cx="12" cy="12" r="3.5"/></svg><span><b>Recibir desde un teléfono</b><small>Leer con la cámara el QR del teléfono que trae el croquis</small></span></button><button data-share="snap"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span><b>Imagen del croquis</b><small>Alta resolución: copiar o descargar</small></span></button></div></div>
   <button id="btnStreet" class="tbtn hide-present" title="Abrir Street View (del elemento seleccionado o del centro del mapa)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M9 21l1-7-2-1 1-4h6l1 4-2 1 1 7"/></svg></button>
   <button id="exitPresent" class="tbtn" style="display:none" title="Salir del modo presentación (P)">Salir (P)</button>
   <button id="btnSun" class="tbtn" title="Modo sol: alto contraste para usar al exterior (S)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="lb">Sol</span></button>
@@ -3871,6 +3887,17 @@ function bindUI(){
   $('#btnShare').onclick=e=>{e.stopPropagation();$('#menu').classList.remove('open');shareMenu.classList.toggle('open');};
   shareMenu.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(!b)return;shareMenu.classList.remove('open');if(b.dataset.share==='phone')openPhoneQR();else if(b.dataset.share==='link')openShareLink();else if(b.dataset.share==='qrsend')openQRSend();else if(b.dataset.share==='qrrecv')openQRRecv();else openExport();});
   $('#btnSun').onclick=toggleSun;
+  // Bloqueo de pantalla (celular): un escudo sobre el mapa y las barras impide mover algo por accidente
+  (function(){
+    const b=$('#btnLock'),sh=$('#lockShield');let lastT=0;
+    const set=on=>{document.body.classList.toggle('locked',on);b.setAttribute('aria-checked',on?'true':'false');
+      b.title=on?'Pantalla bloqueada: toca para desbloquear':'Bloquear la pantalla para no mover nada por accidente';
+      try{const m=window.__croquis&&window.__croquis.map;if(m){['dragPan','scrollZoom','touchZoomRotate','doubleClickZoom','dragRotate','keyboard','boxZoom','touchPitch'].forEach(k=>m[k]&&m[k][on?'disable':'enable']&&m[k][on?'disable':'enable']());}}catch(e){}};
+    b.onclick=()=>{const on=!document.body.classList.contains('locked');set(on);toast(on?'Pantalla bloqueada':'Pantalla desbloqueada');};
+    const nag=e=>{e.preventDefault();e.stopPropagation();const t=Date.now();if(t-lastT>2500){lastT=t;toast('Pantalla bloqueada · desliza el candado para editar');}};
+    ['pointerdown','touchstart','mousedown','wheel','contextmenu'].forEach(ev=>sh.addEventListener(ev,nag,{passive:false}));
+    window.matchMedia('(max-width:900px)').addEventListener('change',e=>{if(!e.matches&&document.body.classList.contains('locked'))set(false);});
+  })();
   $('#btnShareView').onclick=shareFromViewer;
   $('#btnChanges').onclick=openChanges;
   $('#scrim').onclick=()=>document.body.classList.remove('drawer');
