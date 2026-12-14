@@ -67,14 +67,17 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
 | `Q` | Porta escala | amarillo |
 | `M` | Escala mecánica | café |
 | `R` / `RX` | Rescate / rescate especializado | azul / celeste |
+| `QR` | Porta escala y rescate | dorado |
 | `H` | Hazmat | verde |
+| `UD` | Unidad de descontaminación masiva | verde claro |
 | `Z` | Camión cisterna | turquesa |
-| `K` / `K-3` | Comandancia / puesto de mando móvil | morado / amarillo |
+| `K` / `K-3` / `J` | Comandancia / puesto de mando móvil / comandancia | morado / amarillo / violeta |
 | `X` | Telecomunicaciones, logística e investigación de incendios | gris |
 | `S` | Ambulancia | blanco |
 
 - **Carros de apoyo de otros cuerpos:** se aceptan con sufijo (`Z-3Ñ` = 3ª Cía. de Ñuñoa, `B-4QN` = Quinta Normal).
 - **Salida:** cada pieza indica si llegó en el **despacho inicial**, en la **1ª a 6ª alarma** o **sin alarma** (salida individual); se cambia con un clic en su etiqueta en la lista de carros.
+- **Panel del carro:** estado, una o varias funciones, quién está **a cargo** y la **dotación** al inicio y al final (bomberos en el carro). Estos datos alimentan los formularios SCI-211 y la Planilla A del DPOCI.
 - **Colores y funciones:** se editan en *Ajustes*.
 
 ### 3.2 Estados
@@ -133,7 +136,7 @@ La barra lateral va en tres secciones, de arriba abajo: **zonas, trazo, texto y 
 | Accesos | — | ambas (el botón está en Territorio) | Flecha cuyo cuerpo es una escala, con la punta verde, del carro (Q, M, BM) o de la base de la escala hasta donde llega: escala de mano a una ventana, escala telescópica al techo o brazo con ascensor para evacuar (se detalla en el rótulo si hace falta). Queda unida al carro (lo sigue si se mueve). Parte *Sin piso*; con piso asignado aparece en la columna de pisos y, en Estructura, se ve al seleccionar ese piso |
 | Pitones (en Territorio) / Equipos → Pitones (en Estructura) | `L` | ambas | Del carro al pitón. La punta es el pitón: flecha llena (manual), doble (monitor) o hueca (espuma). Diámetro de 38, 45, 52 o 70 mm y color a elegir |
 | Foco | `1` | ambas | Llama en el punto de origen. Al marcarlo *extinto* queda como un ícono chico de mecha recién apagada |
-| Víctima | `X` | Estructura | Víctima confirmada con cantidad; al marcarla *rescatada* queda como un punto verde chico |
+| Víctima | `X` | Estructura | Víctima confirmada con cantidad; al marcarla *rescatada* queda como un punto verde chico. Su panel registra para el SCI-207 nombre, sexo, edad, clasificación por color (rojo, amarillo, verde, negro), traslado y hora del traslado (automática), por cada víctima del marcador |
 | MAYDAY | `5` | Estructura | Pastilla roja de MAYDAY en el lugar del bombero. Al marcarlo *resuelto* (bombero fuera) queda como una pastilla verde chica `✓ MAYDAY`, sin pulso |
 | Equipos → RIT | `6` | Estructura | Pastilla verde con la compañía a cargo (se escribe) y piso |
 | Equipos → Escalas | — | Estructura | Escala negra sobre fondo gris donde está apoyada; lleva compañía o carro y piso |
@@ -308,6 +311,9 @@ En celulares y tablets verticales, la lista de carros se abre como panel desliza
 | Búsqueda de direcciones y cruces, mapa sin conexión | © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim, Overpass) | Datos ODbL |
 | Grifos | Aguas Andinas · [Ubicación de grifos](https://www.aguasandinas.cl/web/aguasandinas/ubicacion-de-grifos) | Mapa público de la empresa |
 | Viento | [Open-Meteo](https://open-meteo.com/) | Datos CC BY 4.0, API gratuita para uso no comercial |
+| PDF de los formularios | [pdf-lib](https://pdf-lib.js.org/) 1.17.1 | Licencia MIT |
+| Planillas de formularios | SCI-201, SCI-207 y SCI-211 del Sistema de Comando de Incidentes; planillas A, B y C del DPOCI (CBS) | Se rellenan sin modificar su diseño (el SCI-207 se imprime al 90 % para agregar la columna *Notas*) |
+| Dirección del PC, zona de espera y carros en los formularios | © colaboradores de OpenStreetMap ([Nominatim](https://nominatim.org/), [Photon](https://photon.komoot.io/)) | Búsqueda inversa con la sola ubicación del ícono |
 | Íconos y símbolos (piezas, llama, PC, E, ACV, PAP, PAS, RIT, MAYDAY) | Dibujados con código (SVG y canvas) | Símbolos según el estándar SCI |
 
 ---
