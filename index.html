@@ -495,7 +495,7 @@ body.ro #tools,body.ro #flyZonas,body.ro #flyInst,body.ro #panel,body.ro #sideCa
 body.ro #menu [data-menu=icbs],body.ro #menu [data-menu=grifos],body.ro #menu [data-menu=localupd],body.ro #viewbar [data-act=undo],body.ro #sideTabs [data-st=sci]{display:none!important}
 body.ro #tray,body.ro #sceneList,body.ro #outList,body.ro #title{pointer-events:none}
 body.ro #sideCarros .help{display:none}
-body.lv1 #viewTabs [data-view=estr],body.lv1 #sideTabs [data-st=log],body.lv1 #lobbyChat{display:none!important}
+body.lv1 #viewTabs [data-view=estr],body.lv1 #sideTabs [data-st=log],body.lv1 #lobbyChat,body.lv1 #side,body.lv1 #btnSide{display:none!important}
 body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .fork-only{display:inline-flex!important}
 #btnChanges b{background:#7c3aed;color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
 .tw.ruta{cursor:pointer}.tw.ruta>.tok{opacity:.6;outline:2.5px dashed #111!important;outline-offset:3px}
@@ -2385,7 +2385,7 @@ function setReadOnly(lv){RO=+lv||0;const b=document.body.classList;b.toggle('ro'
   if(RO){selected=null;editingId=null;setMode('select');
     if(RO===1&&settings.view==='estr'){settings.view='terr';applyView();}
     if(RO===1||document.body.classList.contains('side-sci')){const t=document.querySelector('#sideTabs [data-st="'+(RO===1?'carros':'log')+'"]');if(t)t.click();}}
-  render();}
+  render();setTimeout(()=>{try{map&&map.resize();}catch(e){}},50);}
 function setMode(m){
   if(RO&&m!=='select')return;
   closeGrifoMenu();setTimeout(cursorGhost,0);
@@ -4316,7 +4316,7 @@ window.__croquis={
   replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
     lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
   toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),
-  setReadOnly:l=>setReadOnly(l),get readOnly(){return RO;},parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
+  setReadOnly:l=>setReadOnly(l),setMode:m=>setMode(m),get readOnly(){return RO;},parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
 })();
 </script>
 <script>/* lobby.js siempre de la misma publicación que esta página (evita la copia vieja del caché) */

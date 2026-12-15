@@ -30,11 +30,11 @@ App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
 
   | Nivel | Para quién | Qué ve y hace |
   |---|---|---|
-  | 1 · Voluntario | Cualquier miembro de la institución | Solo el mapa en escala territorial y la lista de carros. Sin chat, bitácora ni formularios. No edita |
+  | 1 · Voluntario | Cualquier miembro de la institución | Solo el mapa en escala territorial, sin barra lateral. Sin chat, bitácora ni formularios. No edita |
   | 2 · Capitán u oficial a cargo | Oficiales a cargo de compañías | Mapa territorial y estructural, bitácora (solo lectura) y chat. No edita el croquis |
   | 3 · Puesto de mando | DPOCI y Telecomunicaciones | Todas las funciones de Croquis PM |
 
-- **Chat del lobby.** El botón *Chat*, junto a la píldora *En vivo*, abre un chat para todos los conectados. Cada mensaje lleva el **nombre y cargo con que la persona entró al lobby** (lo pone el host, así nadie puede firmar con otro nombre) y la hora. Con 📍 se adjunta el punto que está al centro del mapa, y *Ver en el mapa* lleva a ese punto. *→ Bitácora* copia el mensaje a la bitácora del incidente. Los mensajes van cifrados igual que el croquis; quien entra tarde recibe los últimos 100 y, con el chat cerrado, los nuevos se avisan con un número en el botón.
+- **Chat del lobby.** El botón *Chat*, junto a la píldora *En vivo*, abre un chat para todos los conectados. Cada mensaje lleva el **nombre y cargo con que la persona entró al lobby** (lo pone el host, así nadie puede firmar con otro nombre) y la hora. Con 📍 el chat se esconde y se **toca el mapa** donde se quiere marcar el punto (se puede arrastrar después o quitar); al enviar, el mensaje lo lleva y *Ver en el mapa* lleva a ese punto. *→ Bitácora* copia el mensaje a la bitácora del incidente. Los mensajes van cifrados igual que el croquis; quien entra tarde recibe los últimos 100 y, con el chat cerrado, los nuevos se avisan con un número en el botón.
 - **Rastro de cambios (30 s).** Cuando otra persona mueve o borra un carro, una instalación o una zona, el lugar anterior queda **transparente**, con el nombre de quién lo cambió, y unido por una **línea punteada** a la nueva posición. Dura 30 segundos y se desvanece al final. Si el cambio no tiene sentido, basta con arrastrar la pieza de vuelta (o volver a dibujarla): el rastro desaparece solo cuando vuelve a su lugar. Los cambios propios no dejan rastro en la propia pantalla.
 - **Diagnóstico.** En el panel del lobby: demora de ida y vuelta al host, demora con que llegan los cambios ajenos, mensajes y datos enviados/recibidos, reconexiones y si el croquis coincide con el del host.
 

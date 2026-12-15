@@ -307,7 +307,12 @@ body.lobby-live #top{box-shadow:inset 0 -3px 0 #16a34a}
 #lbChat .lc-pin{display:flex;align-items:center;gap:2px;font-size:16px;cursor:pointer}#lbChat .lc-hint{font-size:11px;color:var(--muted,#666);padding:0 10px 6px}
 #lbChat .lc-empty{font-size:13px;color:var(--muted,#666);text-align:center;margin:30px 10px}
 .lc-ping{width:26px;height:26px;border-radius:50%;border:4px solid #1d6fe8;box-shadow:0 0 0 4px rgba(255,255,255,.9);animation:lbPulse 1s infinite}
-body.lc-aim #map::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #1d6fe8;border-radius:50%;box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:5}
+#lbChat .lc-pin{border:1.5px solid var(--line,#ccc);background:none;border-radius:8px;padding:4px 7px;cursor:pointer}#lbChat .lc-pin.on{border-color:#1d6fe8;background:rgba(29,111,232,.15)}
+#lbChat .lc-hint a{color:#1d6fe8;font-weight:700}
+.lc-mine{animation:none;background:rgba(29,111,232,.25);cursor:grab}
+body.lc-picking .maplibregl-canvas-container canvas{cursor:crosshair!important}
+#lcPickBar{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:75;display:flex;gap:10px;align-items:center;background:#1d6fe8;color:#fff;font:700 14px/1.2 var(--fb,system-ui);padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:calc(100vw - 20px)}
+#lcPickBar button{background:#fff;color:#1d6fe8;border:0;border-radius:6px;padding:5px 10px;font-weight:800;cursor:pointer}
 @media (max-width:900px){#lbChat{left:0;right:0;width:auto;top:auto;bottom:0;height:62vh;border-radius:14px 14px 0 0}#lobbyChat{padding:4px 8px}}
 `;document.head.appendChild(s);}
 function pill(){let p=$('#lobbyPill');if(!p){const ref=document.querySelector('#top .clock');if(!ref)return null;p=document.createElement('button');p.id='lobbyPill';p.title='Lobby en vivo';p.onclick=()=>openPanel();ref.parentNode.insertBefore(p,ref);}return p;}
@@ -345,24 +350,37 @@ function chatSend(text,at){text=String(text||'').trim();if(!text||!S)return fals
   return true;}
 function chatBtn(){let b=$('#lobbyChat');if(!b){const p=$('#lobbyPill');if(!p)return null;b=document.createElement('button');b.id='lobbyChat';b.title='Chat del lobby';b.onclick=()=>chatToggle();p.parentNode.insertBefore(b,p.nextSibling);}return b;}
 function chatToggle(open){chatOpen=open==null?!chatOpen:open;let el=$('#lbChat');
-  if(!chatOpen){if(el)el.remove();document.body.classList.remove('lc-aim');ui();return;}
+  if(!chatOpen){if(el)el.remove();pinCancel();pinClear();ui();return;}
   unread=0;ui();
   if(!el){el=document.createElement('div');el.id='lbChat';el.innerHTML=`<div class="lc-h"><b>Chat del lobby</b><span id="lcN"></span><button class="lc-x" title="Cerrar">✕</button></div><div class="lc-list" id="lcList"></div>
-    <div class="lc-in"><label class="lc-pin" title="Adjuntar el punto al centro del mapa"><input type="checkbox" id="lcPin">📍</label><input id="lcTxt" type="text" maxlength="500" autocomplete="off" placeholder="Mensaje para todos…"><button id="lcGo" class="pri">Enviar</button></div>
+    <div class="lc-in"><button class="lc-pin" id="lcPin" title="Marcar un punto en el mapa para adjuntarlo">📍</button><input id="lcTxt" type="text" maxlength="500" autocomplete="off" placeholder="Mensaje para todos…"><button id="lcGo" class="pri">Enviar</button></div>
     <div class="lc-hint" id="lcHint"></div>`;document.body.appendChild(el);
     el.querySelector('.lc-x').onclick=()=>chatToggle(false);
-    const go=()=>{const t=$('#lcTxt');let at=null;if($('#lcPin').checked){const c=C().map.getCenter();at=[+c.lng.toFixed(6),+c.lat.toFixed(6)];}
-      if(chatSend(t.value,at)){t.value='';$('#lcPin').checked=false;$('#lcHint').textContent='';}};
+    const go=()=>{const t=$('#lcTxt');if(chatSend(t.value,chatAt)){t.value='';pinClear();}};
     $('#lcGo').onclick=go;$('#lcTxt').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();});
-    $('#lcPin').onchange=e=>{$('#lcHint').textContent=e.target.checked?'Se adjunta el punto que está al centro del mapa.':'';document.body.classList.toggle('lc-aim',e.target.checked);};
+    $('#lcPin').onclick=()=>pinPick();
+    $('#lcHint').onclick=e=>{if(e.target.closest('a'))e.preventDefault();if(e.target.closest('[data-pin=x]'))pinClear();if(e.target.closest('[data-pin=go]')&&chatAt)chatFly(chatAt,true);};
     $('#lcList').onclick=e=>{const b=e.target.closest('[data-lc]');if(!b)return;const msg=S&&S.chat.find(x=>x.id===b.dataset.id);if(!msg)return;
       if(b.dataset.lc==='map'&&msg.at)chatFly(msg.at);
       if(b.dataset.lc==='log'){const st=C().state,L=st.log||(st.log=[]);if(L.some(x=>x.chat===msg.id)){C().toast('Ya está en la bitácora');return;}
         L.push({id:'c'+rid(8),t:msg.tm,t0:Date.now(),c:'man',x:'Chat · '+msg.name+(msg.cargo?' ('+msg.cargo+')':'')+': '+msg.x,m:1,chat:msg.id,...(msg.at?{p:msg.at}:{})});C().commit();C().toast('Anotado en la bitácora');}};
     if(!matchMedia('(max-width:900px)').matches)setTimeout(()=>$('#lcTxt')&&$('#lcTxt').focus(),50);}
   chatRender();}
+/* 📍 marcar un punto: se esconde el chat, se toca el mapa y vuelve con el punto adjunto */
+let chatAt=null,pinMk=null,pinOn=null;
+function pinMarker(at){const m=C().map;if(pinMk)pinMk.setLngLat(at);else{const d=document.createElement('div');d.className='lc-ping lc-mine';d.title='Punto que se adjuntará al mensaje (puedes arrastrarlo)';
+  pinMk=new maplibregl.Marker({element:d,draggable:true}).setLngLat(at).addTo(m);pinMk.on('dragend',()=>{const l=pinMk.getLngLat();chatAt=[+l.lng.toFixed(6),+l.lat.toFixed(6)];});}}
+function pinHint(){const h=$('#lcHint');if(!h)return;h.innerHTML=chatAt?'📍 Punto marcado en el mapa · <a href="#" data-pin="go">ver</a> · <a href="#" data-pin="x">quitar</a>':'';const b=$('#lcPin');if(b)b.classList.toggle('on',!!chatAt);}
+function pinClear(){chatAt=null;if(pinMk){pinMk.remove();pinMk=null;}pinHint();}
+function pinCancel(){if(!pinOn)return;try{C().map.off('click',pinOn);}catch(e){}pinOn=null;document.body.classList.remove('lc-picking');const b=$('#lcPickBar');if(b)b.remove();const c=$('#lbChat');if(c)c.style.display='';}
+function pinPick(){const m=C().map;pinCancel();try{C().setMode&&C().setMode('select');}catch(e){}
+  const c=$('#lbChat');if(c)c.style.display='none';document.body.classList.add('lc-picking');
+  const bar=document.createElement('div');bar.id='lcPickBar';bar.innerHTML='<span>📍 Toca el mapa donde quieres marcar el punto</span><button>Cancelar</button>';document.body.appendChild(bar);
+  bar.querySelector('button').onclick=()=>pinCancel();
+  pinOn=e=>{const at=[+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)];pinCancel();chatAt=at;pinMarker(at);pinHint();const t=$('#lcTxt');if(t&&!matchMedia('(max-width:900px)').matches)t.focus();};
+  m.once('click',pinOn);}
 let chatMk=null;
-function chatFly(at){const m=C().map;m.flyTo({center:at,zoom:Math.max(m.getZoom(),18)});
+function chatFly(at,keep){const m=C().map;m.flyTo({center:at,zoom:Math.max(m.getZoom(),18)});if(keep)return;
   try{if(chatMk)chatMk.remove();const d=document.createElement('div');d.className='lc-ping';chatMk=new maplibregl.Marker({element:d}).setLngLat(at).addTo(m);setTimeout(()=>{if(chatMk){chatMk.remove();chatMk=null;}},8000);}catch(e){}
   if(matchMedia('(max-width:900px)').matches)chatToggle(false);}
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
