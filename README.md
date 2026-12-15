@@ -203,7 +203,8 @@ Todo lo que queda unido por mangueras, del grifo al pitón, es un **tren de abas
 | Lectura | De izquierda a derecha: a la izquierda los **pitones** (con su diámetro, o *Monitor* / *Espuma*), luego el carro que los alimenta, el que alimenta a ese, y así hasta la fuente (BT, PAP/PAS, piscina, Z) |
 | Ramas | El tronco sale de la derecha y se ramifica en cada manifold, gemelo o trifurcación; el grosor de cada tramo sigue el diámetro (110, 75, 52 mm) |
 | Pastilla **G** | El carro está conectado a un grifo; gris y tachada si el grifo está *sin agua* |
-| Pastilla **PAP** / **PAS** | El carro tiene un PAP o PAS al lado |
+| Pastilla **PAP** / **PAS** | Va solo en el carro que administra el PAP o PAS (el que tiene esa función o, si no, el más cercano que no sea Z) |
+| Z *alimenta* | Los Z que descargan en ese carro aparecen anotados debajo de él con *alimenta*, no como pasos anteriores del tren (en la Planilla B: *Z-22 alim.*) |
 | Encabezado del tren | Fuente del tren (grifos, cuántos sin agua, piscina) y resumen de pitones |
 
 - **Clic** en un carro del esquema lo selecciona; **doble clic** centra el mapa en él. Clic en el resto del tren lo resalta en el mapa y atenúa los demás.

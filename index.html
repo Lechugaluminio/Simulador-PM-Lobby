@@ -437,6 +437,7 @@ body:has(#curGhost[style*="block"]) #map canvas{cursor:crosshair}
 #trenes .tn.tc{width:58px;text-align:center;box-sizing:border-box;padding:3px 0;cursor:pointer;overflow:visible}
 #trenes .tg{position:absolute;right:-7px;top:-9px;font:900 9.5px/1 var(--fb,Arial);padding:2px 3px;border-radius:4px;background:#ffd60a;color:#111;border:1.5px solid #111}
 #trenes .tg.seco{background:#adb5bd;color:#495057;background-image:linear-gradient(135deg,transparent 44%,#e03131 44%,#e03131 58%,transparent 58%)}
+#trenes .tn.tfd{transform:translate(-50%,-50%) scale(.82)}#trenes .tfl{position:absolute;transform:translateY(-50%);font:700 10px/1 var(--fb,Arial);color:var(--muted);white-space:nowrap}
 #trenes .tpp{position:absolute;left:-9px;top:-10px;font:900 9px/1 var(--fb,Arial);padding:2px 3px;border-radius:7px;background:#ffd60a;color:#111;border:1.5px solid #111}
 #trenes .tm2 .dv{display:block;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #111;box-sizing:border-box;box-shadow:inset 0 0 0 2.5px #fff,inset 0 0 0 8px #111}
 #trenes .tm2 .pz{display:block;width:26px;height:16px;border-radius:4px;background:#0b84d8;color:#fff;font:900 13px/16px Arial;text-align:center;border:1.5px solid #000;margin-left:-5px}
@@ -1830,6 +1831,15 @@ function toggleTrenes(v){settings.trenes=v==null?!settings.trenes:v;trenFocus=nu
    El tronco sale de la derecha (PAP/PAS, BT, piscina, Z) y se ramifica hacia la izquierda en cada manifold, gemelo o trifurcación.
    Los grifos no son nodos: van como pastilla junto al carro (o divisor) que conectan. */
 const PIT_SVG='<svg viewBox="0 0 24 12"><path d="M1 6h14" stroke="#1c7ed6" stroke-width="3" stroke-linecap="round"/><path d="M13 1.5l9 4.5-9 4.5z" fill="#1c7ed6" stroke="#000" stroke-width="1"/></svg>';
+/* PAP/PAS de cada carro: la pastilla va solo junto al carro que lo administra
+   (el que tiene la función PAP/PAS, o el más cercano que no sea Z) */
+const isZcode=c=>/^Z\b|^Z-/i.test(String(c||''));
+function papOwners(units,N){const own=new Map();
+  for(const m of state.marks){if((m.kind!=='pap'&&m.kind!=='pas')||!m.pos||(N&&N.has('m:'+m.id)))continue;const K=m.kind.toUpperCase();
+    const near=units.filter(u=>u.pos&&distM(m.pos,u.pos)<40).sort((a,b)=>distM(m.pos,a.pos)-distM(m.pos,b.pos));if(!near.length)continue;
+    const best=near.find(u=>hasFn(u,K))||near.find(u=>!isZcode(u.code)&&distM(m.pos,u.pos)<25)||(distM(m.pos,near[0].pos)<25?near[0]:null);if(!best)continue;
+    if(!own.has(best.id))own.set(best.id,[]);if(!own.get(best.id).includes(K))own.get(best.id).push(K);}
+  return own;}
 function trenGraph(c){
   const N=new Map(),E=[];
   const node=(k,o)=>{if(!N.has(k))N.set(k,Object.assign({k,ch:[],pa:[],grifo:0},o));return N.get(k);};
@@ -1839,7 +1849,13 @@ function trenGraph(c){
     for(let i=0;i<seq.length-1;i++){let a=seq[i],b=seq[i+1];
       if(a.isG){if(!b.isG){b.grifo++;if(a.o.seco)b.seco=(b.seco||0)+1;}continue;}if(b.isG){a.grifo++;if(b.o.seco)a.seco=(a.seco||0)+1;continue;}   // grifo en medio o al final: se marca en el carro
       if(a===b)continue;E.push({a,b,mm,kind:x.kind});a.ch.push(b);b.pa.push(a);}}
-  const nodes=[...N.values()].filter(v=>v.ch.length||v.pa.length||v.t==='u');
+  // los Z que alimentan al carro del PAP/PAS van anotados bajo ese carro, no como pasos anteriores del tren
+  const own=papOwners([...N.values()].filter(v=>v.t==='u').map(v=>v.o),N);
+  for(const v of N.values()){if(v.t!=='u'||!own.has(v.o.id))continue;v.pp=own.get(v.o.id);
+    for(const a of v.pa.slice()){if(a.t!=='u'||!isZcode(a.o.code)||a.pa.length||a.ch.some(w=>w!==v))continue;
+      v.pa=v.pa.filter(x=>x!==a);a.ch=[];a.folded=true;(v.feed=v.feed||[]).push(a);
+      for(let i=E.length-1;i>=0;i--)if(E[i].a===a&&E[i].b===v)E.splice(i,1);}}
+  const nodes=[...N.values()].filter(v=>!v.folded&&(v.ch.length||v.pa.length||v.t==='u'));
   if(!nodes.length)return null;
   // columna = largo del camino más largo hacia un pitón (los pitones a la izquierda)
   const col=new Map(),vis=new Set();const H=v=>{if(col.has(v))return col.get(v);if(vis.has(v))return 0;vis.add(v);let h=0;for(const w of v.ch)h=Math.max(h,H(w)+1);col.set(v,h);return h;};
@@ -1854,7 +1870,9 @@ function trenGraph(c){
   // separa nodos de una misma columna que quedaron encima
   const byCol={};nodes.forEach(v=>(byCol[col.get(v)]=byCol[col.get(v)]||[]).push(v));
   for(const vs of Object.values(byCol)){vs.sort((a,b)=>row.get(a)-row.get(b));for(let i=1;i<vs.length;i++)if(row.get(vs[i])<row.get(vs[i-1])+1)row.set(vs[i],row.get(vs[i-1])+1);}
-  const maxC=Math.max(...nodes.map(v=>col.get(v))),maxR=Math.max(...nodes.map(v=>row.get(v)));
+  // espacio bajo cada carro con Z que lo alimentan
+  for(const v of [...nodes].filter(v=>v.feed).sort((a,b)=>row.get(a)-row.get(b))){const r=row.get(v),add=v.feed.length*.9;for(const w of nodes)if(row.get(w)>r+1e-6)row.set(w,row.get(w)+add);}
+  const maxC=Math.max(...nodes.map(v=>col.get(v))),maxR=Math.max(...nodes.map(v=>row.get(v)+(v.feed?v.feed.length*.9:0)));
   return {N,nodes,E,col,row,maxC,maxR};
 }
 function trenTree(c){
@@ -1866,13 +1884,16 @@ function trenTree(c){
   for(const e of E){const x1=X(e.a)-W[e.a.t]/2,y1=YY(e.a),x2=X(e.b)+W[e.b.t]/2,y2=YY(e.b),bx=x1-10;
     svg+=`<path d="M${x1} ${y1}H${bx}V${y2}H${x2}" fill="none" stroke="#000" stroke-width="${sw(e.mm)+2.4}" stroke-linejoin="round"/><path d="M${x1} ${y1}H${bx}V${y2}H${x2}" fill="none" stroke="var(--tc)" stroke-width="${sw(e.mm)}" stroke-linejoin="round"/>`;
     if(e.mm&&e.b.t!=='pit')svg+=`<text x="${(bx+x2)/2}" y="${y2-5}" text-anchor="middle" class="mmt">${e.mm}</text>`;}
-  for(const v of nodes){const x=X(v),y=YY(v),g=(v.grifo?(v.seco>=v.grifo?`<span class="tg seco" title="Grifo sin agua">G</span>`:`<span class="tg" title="Conectado a grifo${v.seco?' (uno sin agua)':''}">G</span>`):'')+(v.t==='u'&&v.o.pos?state.marks.filter(m=>(m.kind==='pap'||m.kind==='pas')&&!N.has('m:'+m.id)&&distM(m.pos,v.o.pos)<25).map(m=>`<span class="tpp" title="${m.kind==='pap'?'Puesto de abastecimiento primario':'Puesto de abastecimiento secundario'} junto al carro">${m.kind.toUpperCase()}</span>`).slice(0,1).join(''):'');
+  for(const v of nodes){const x=X(v),y=YY(v),g=(v.grifo?(v.seco>=v.grifo?`<span class="tg seco" title="Grifo sin agua">G</span>`:`<span class="tg" title="Conectado a grifo${v.seco?' (uno sin agua)':''}">G</span>`):'')+(v.pp||[]).slice(0,1).map(k=>`<span class="tpp" title="${k==='PAP'?'Puesto de abastecimiento primario':'Puesto de abastecimiento secundario'} a cargo de este carro">${k}</span>`).join('');
+    if(v.feed)v.feed.forEach((f,i)=>{const fy=y+RH*.9*(i+1),t=typeOf(f.o.code),fgG=f.grifo?`<span class="tg${f.seco>=f.grifo?' seco':''}">G</span>`:'';
+      svg+=`<path d="M${x} ${y+11}V${fy-8}" stroke="var(--tc)" stroke-width="2" stroke-dasharray="3 2" fill="none"/>`;
+      html+=`<span class="tn tc tfd" data-u="${f.o.id}" title="${esc(f.o.code)} alimenta a ${esc(v.o.code)}" style="left:${x}px;top:${fy}px;--c:${t.color};--fg:${fg(t.color)}">${esc(f.o.code)}${fgG}</span><span class="tfl" style="left:${x+31}px;top:${fy}px">alimenta</span>`;});
     if(v.t==='u'){const t=typeOf(v.o.code);html+=`<span class="tn tc" data-u="${v.o.id}" title="${esc(v.o.code)} · ${esc(STATUS_LABEL[v.o.status]||'')}${v.o.fn?' · '+esc(v.o.fn):''}" style="left:${x}px;top:${y}px;--c:${t.color};--fg:${fg(t.color)}">${esc(v.o.code)}${g}</span>`;}
     else if(v.t==='m'){const k=v.o.kind;const inner=k==='div'?'<span class="dv"></span>':k==='piscina'?'<span class="pz">≈</span>':`<span class="pp">${k.toUpperCase()}</span>`;
       html+=`<span class="tn tm2 k-${k}" style="left:${x}px;top:${y}px" title="${esc(refName({t:'m',id:v.o.id}))}">${inner}<span class="nl">${esc(k==='div'?divLabel(v.o):k==='piscina'?'Piscina':'')}</span>${g}</span>`;}
     else if(v.t==='pit')html+=`<span class="tn tp" style="left:${x}px;top:${y}px" title="Pitón${v.x.pt==='monitor'?' monitor':v.x.pt==='espuma'?' de espuma':''}${v.mm?' '+v.mm+' mm':''}${v.x.piso?' · '+floorTag(v.x.piso):''}">${PIT_SVG}<span class="nl">${v.x.pt==='monitor'?'Monitor':v.x.pt==='espuma'?'Espuma':v.mm||''}</span></span>`;
     else html+=`<span class="tn tfree" style="left:${x}px;top:${y}px" title="Punta sin conectar"></span>`;}
-  const w=PX*2+maxC*CW+58,h=PY*2+maxR*RH+6;
+  const w=PX*2+maxC*CW+58+(nodes.some(v=>v.feed&&col.get(v)===maxC)?52:0),h=PY*2+maxR*RH+6;
   return `<div class="tree" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}">${svg}</svg>${html}</div>`;}
 function renderTrenes(){const el=$('#trenes');if(!el)return;$$('#viewbar [data-act="trenes"]').forEach(b=>b.classList.toggle('on',trenOn()));
   document.body.classList.toggle('trenes',trenOn());
@@ -3610,7 +3631,7 @@ async function sciDPOCI(tpl){
         if(e.mm)K.line(pg,e.mm>=125?'LDH':e.mm+'',(bx+x2)/2-6,y2-3,30,6.5);}
       for(const v of vis){const x=X(v),yc=Yc(v),w=W(v),h=Hh(v);
         pg.drawRectangle({x:x-w/2,y:H-yc-h/2,width:w,height:h,borderColor:K.ink,borderWidth:v.t==='u'?1.2:.8,color:rgb(1,1,1)});
-        if(v.t==='u'){const np=pit(v),g=v.grifo?(v.seco>=v.grifo?'G seco':'G'):'',pp=v.o.pos?state.marks.filter(m=>(m.kind==='pap'||m.kind==='pas')&&!G.N.has('m:'+m.id)&&distM(m.pos,v.o.pos)<25).map(m=>m.kind.toUpperCase()):[];
+        if(v.t==='u'){const np=pit(v),g=v.grifo?(v.seco>=v.grifo?'G seco':'G'):'',pp=(v.pp||[]).concat((v.feed||[]).map(f=>f.o.code+' alim.'));
           const sub=[[np?np+'P':'',g].filter(Boolean).join('/'),...pp].filter(Boolean).join(' · ');
           K.box(pg,v.o.code,x-w/2,x+w/2,yc-h/2,sub?yc+1:yc+h/2,9.5,{font:K.FB,min:7});if(sub)K.box(pg,sub,x-w/2,x+w/2,yc,yc+h/2,7,{min:5});}
         else{const k=v.o.kind;K.box(pg,k==='div'?divLabel(v.o):k==='piscina'?'Piscina':k.toUpperCase(),x-w/2,x+w/2,yc-h/2,yc+h/2,7.5,{font:K.FB,min:5});}}
