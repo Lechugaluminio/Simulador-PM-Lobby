@@ -19,7 +19,7 @@ const BROKER='wss://broker.emqx.io:8084/mqtt';
 const MQTT_URLS=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'];
 const K_SESS='croquisPM.lobby.v1', K_ME='croquisPM.lobbyMe.v1', K_BACKUP='croquisPM.lobbyBackup.v1';
 const COLS=['units','shapes','marks','log'], SCAL=['title','address','startedAt','center','alarm','icbs','efea'];
-const HB_MS=4000, PING_MS=10000, LITE_MS=60000, HOST_LOST_MS=15000, GUEST_GONE_MS=35000, LITE_GONE_MS=150000, HIST_MAX=3000;
+const HB_MS=4000, PING_MS=10000, LITE_MS=60000, LV2_MS=30000, LV2_GONE_MS=95000, HOST_LOST_MS=15000, GUEST_GONE_MS=35000, LITE_GONE_MS=150000, HIST_MAX=3000;
 /* nivel 1 = modo liviano: no pregunta por el host cada 10 s (solo avisa que sigue cada 60 s), no recibe el chat y no figura uno por uno en la lista */
 const C=()=>window.__croquis;
 const $=s=>document.querySelector(s);
@@ -117,7 +117,7 @@ async function start(role,keyStr,opts){
   cl.on('connect',()=>{if(!S||S.cl!==cl)return;
     cl.subscribe(role==='host'?[S.tHost]:[S.tAll,S.tMe].concat(S.lv>=2?[S.tChat]:[]),{qos:1},err=>{if(err){stats.lastErr='suscripción: '+err.message;return;}
       S.status='en vivo';ui();
-      if(role==='host')send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:Date.now()});
+      if(role==='host')send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,l2:1,tm:Date.now()});
       else send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,lv:S.lv,have:synced?S.seq:-1,v:LOBBY_VER});});});
   cl.on('reconnect',()=>{if(!S)return;stats.reconnects++;S.status='reconectando';ui();});
   cl.on('offline',()=>{if(!S)return;S.status='sin conexión';ui();});
@@ -128,14 +128,14 @@ async function start(role,keyStr,opts){
   const T=(f,ms)=>S.timers.push(setInterval(f,ms));
   if(role==='host'){
     T(()=>{if(S.status!=='en vivo')return;const now=Date.now();let ch=false;
-      for(const [cid,r] of S.roster)if(cid!==S.cid&&now-r.last>GUEST_GONE_MS){S.roster.delete(cid);ch=true;}
+      for(const [cid,r] of S.roster)if(cid!==S.cid&&now-r.last>(lvOf(r)===2?LV2_GONE_MS:GUEST_GONE_MS)){S.roster.delete(cid);ch=true;}
       for(const [cid,r] of S.viewers)if(now-r.last>LITE_GONE_MS){S.viewers.delete(cid);ch=true;}
       if(ch)sendRoster();
-      send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:now});ui();},HB_MS);
+      send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,l2:1,tm:now});ui();},HB_MS);
   }else{
     let lastPing=0;
     T(()=>{const now=Date.now();
-      if(S.joined&&S.status==='en vivo')for(const p of S.pending)if(now-p.tm>8000&&(!p.rs||now-p.rs>8000)){p.rs=now;send('h',{t:'op',cid:S.cid,n:p.n,op:p.op});}if((S.status==='en vivo'||S.status==='sin señal del host')&&now-lastPing>=(S.lv<2?LITE_MS:PING_MS)-500){lastPing=now;send('h',S.lv<2?{t:'ping',cid:S.cid,lite:1}:{t:'ping',cid:S.cid,tm:now,seq:S.seq});}
+      if(S.joined&&S.status==='en vivo')for(const p of S.pending)if(now-p.tm>8000&&(!p.rs||now-p.rs>8000)){p.rs=now;send('h',{t:'op',cid:S.cid,n:p.n,op:p.op});}if((S.status==='en vivo'||S.status==='sin señal del host')&&now-lastPing>=(S.lv<2?LITE_MS:lite2()?LV2_MS:PING_MS)-500){lastPing=now;send('h',S.lv<2||lite2()?{t:'ping',cid:S.cid,lite:1}:{t:'ping',cid:S.cid,tm:now,seq:S.seq});}
       if(S.joined&&stats.lastHb&&Date.now()-stats.lastHb>HOST_LOST_MS&&S.status==='en vivo'){S.status='sin señal del host';ui();}},PING_MS);
   }
   T(()=>{if(S&&synced)flush();},1500);   // red de seguridad: cambios que no pasaron por commit
@@ -149,9 +149,10 @@ function stop(silent){
 /* ---------- envío (en orden) ---------- */
 function send(dir,msg){if(!S||!S.cl)return;const cl=S.cl,topic=dir==='h'?S.tHost:dir==='c'?S.tChat:dir.startsWith('u:')?S.base+'/u/'+dir.slice(2):S.tAll,key=S.key;
   S.outQ=S.outQ.then(()=>seal(key,msg)).then(u=>{stats.sent++;stats.bytesOut+=u.length;cl.publish(topic,u,{qos:1,retain:false});}).catch(e=>{stats.lastErr='envío: '+(e.message||e);});}
+const lite2=()=>S&&S.lv===2&&S.hostL2;   // nivel 2: presencia liviana (el host nuevo lo anuncia en su latido)
 function lvCounts(){if(!S||S.role!=='host')return S&&S.counts||null;const c=[S.viewers.size,0,0];for(const r of S.roster.values()){const l=lvOf(r);if(l>=2)c[l-1]++;}return c;}
 let rosterT=null;
-function sendRoster(){clearTimeout(rosterT);rosterT=setTimeout(()=>{if(S&&S.role==='host')send('a',{t:'roster',list:[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r)})),nl:lvCounts()});},400);}   // agrupa entradas seguidas
+function sendRoster(){clearTimeout(rosterT);rosterT=setTimeout(()=>{if(S&&S.role==='host')send('a',{t:'roster',list:[...S.roster].filter(([,r])=>lvOf(r)>=3).map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r)})),nl:lvCounts()});},400);}   // agrupa entradas seguidas
 
 /* ---------- cambios locales ---------- */
 function stampLog(op){   // la bitácora registra quién hizo cada cambio
@@ -215,7 +216,7 @@ function hostHandle(m){
     if(m.have>=0&&S.hist.length&&m.have>=S.hist[0].s-1&&m.have<=S.seq)send('u:'+m.cid,{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.have),s:S.seq});
     else send('u:'+m.cid,{t:'welcome',to:m.cid,s:S.seq,st:syncPart(C().state),host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,role:'visor'});
     if(isNew)sendRoster();ui();return;}
-  if(m.t==='ping'&&m.lite){const v=S.viewers.get(m.cid);if(v)v.last=Date.now();else send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}
+  if(m.t==='ping'&&m.lite){if(r)return;const v=S.viewers.get(m.cid);if(v)v.last=Date.now();else send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}
   if(m.t==='hello'){
     const isNew=!S.roster.has(m.cid);S.viewers.delete(m.cid);
     S.roster.set(m.cid,{name:m.name||'Sin nombre',cargo:m.cargo||'',role:'editor',lv:Math.min(3,Math.max(1,+m.lv||3)),last:Date.now()});
@@ -265,7 +266,7 @@ function guestHandle(m){
     S.needAt=0;
     if(ops.length)applyStep(ops);S.status='en vivo';
     const pend=S.pending.filter(p=>!p.sentAfter);for(const p of pend)send('h',{t:'op',cid:S.cid,n:p.n,op:p.op});ui();return;}
-  if(m.t==='hb'){stats.lastHb=Date.now();S.hostInfo=m.host;S.hostN=m.n;if(m.nl)S.counts=m.nl;S.title=m.title;if(S.status==='sin señal del host')S.status='en vivo';
+  if(m.t==='hb'){stats.lastHb=Date.now();S.hostL2=!!m.l2;S.hostInfo=m.host;S.hostN=m.n;if(m.nl)S.counts=m.nl;S.title=m.title;if(S.status==='sin señal del host')S.status='en vivo';
     if(m.s===S.seq&&!S.pending.length){const ok=stateHash(C().state)===m.h;stats.hashOk=ok;
       if(!ok){stats.mismatch++;if(stats.mismatch>=2){stats.mismatch=0;S.needAt=0;askNeed(-1);}}else stats.mismatch=0;}
     else if(m.s>S.seq&&!S.pending.length)askNeed(S.seq);
@@ -497,7 +498,7 @@ function renderPanel(force){
   const nl=lvCounts();
   $('#lbStat').innerHTML+=nl?`<span>Conectados</span><b>${nl[0]+nl[1]+nl[2]} · <span class="lb-lvc">nivel 1: ${nl[0]}</span> <span class="lb-lvc">nivel 2: ${nl[1]}</span> <span class="lb-lvc">nivel 3: ${nl[2]}</span></b>`:'';
   const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r),last:r.last})):(S.rosterList||[]);
-  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing?` <button class="lb-ho" data-ho="${esc(r.cid)}">Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')||'<li class="lb-note">Nadie más aún</li>';
+  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing?` <button class="lb-ho" data-ho="${esc(r.cid)}">Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')+(S.role!=='host'&&nl&&nl[1]?`<li class="lb-note">${nl[1]} de nivel 2${S.lv===2?' (contándote a ti)':''} · la lista con nombres la ve el host</li>`:'')||'<li class="lb-note">Nadie más aún</li>';
   $('#lbRoster').onclick=e=>{const b=e.target.closest('[data-ho]');if(!b||!S)return;const r=S.roster.get(b.dataset.ho);if(!r)return;
     C().openModal('Pasar el host',`<p style="margin-top:0">El croquis verdadero pasará al aparato de <b>${esc(r.name)}</b>${r.cargo?' · '+esc(r.cargo):''}. Nadie se desconecta: este aparato sigue en el lobby como nivel 3.</p><p class="lb-note">Úsalo, por ejemplo, para pasar el lobby de un computador personal al del puesto de mando.</p>`,
       [{label:'Cancelar'},{label:'Pasar host',cls:'pri',fn:()=>{transferHost(b.dataset.ho);}}]);};
