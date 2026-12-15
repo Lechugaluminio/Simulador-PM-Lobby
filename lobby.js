@@ -102,7 +102,7 @@ async function start(role,keyStr,opts){
   S={role,keyStr,key,base,tHost:base+'/h',tAll:base+'/a',tChat:base+'/c',tMe:base+'/u/'+m.cid,viewers:new Map(),counts:null,cid:m.cid,name:m.name||'',cargo:m.cargo||'',
      seq:opts.seq||0,hist:[],roster:new Map(),pending:[],n:0,lastN:new Map(),inQ:Promise.resolve(),outQ:Promise.resolve(),
      status:'conectando',created:opts.created||Date.now(),hostInfo:null,joined:role==='host',timers:[],closed:false,title:opts.title||'',
-     lv:role==='host'?3:(+m.level||1)};
+     lv:role==='host'?3:(+opts.lv||+m.level||1)};
   try{C().setReadOnly(S.lv<3?S.lv:0);}catch(e){}
   Object.assign(stats,{sent:0,recv:0,bytesOut:0,bytesIn:0,reconnects:0,rtt:null,rttAvg:null,opsOut:0,opsIn:0,hashOk:null,lastHb:0,lastErr:'',started:Date.now(),mismatch:0,lat:[]});
   chatLoad();
@@ -134,7 +134,8 @@ async function start(role,keyStr,opts){
       send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:now});ui();},HB_MS);
   }else{
     let lastPing=0;
-    T(()=>{const now=Date.now();if((S.status==='en vivo'||S.status==='sin señal del host')&&now-lastPing>=(S.lv<2?LITE_MS:PING_MS)-500){lastPing=now;send('h',S.lv<2?{t:'ping',cid:S.cid,lite:1}:{t:'ping',cid:S.cid,tm:now,seq:S.seq});}
+    T(()=>{const now=Date.now();
+      if(S.joined&&S.status==='en vivo')for(const p of S.pending)if(now-p.tm>8000&&(!p.rs||now-p.rs>8000)){p.rs=now;send('h',{t:'op',cid:S.cid,n:p.n,op:p.op});}if((S.status==='en vivo'||S.status==='sin señal del host')&&now-lastPing>=(S.lv<2?LITE_MS:PING_MS)-500){lastPing=now;send('h',S.lv<2?{t:'ping',cid:S.cid,lite:1}:{t:'ping',cid:S.cid,tm:now,seq:S.seq});}
       if(S.joined&&stats.lastHb&&Date.now()-stats.lastHb>HOST_LOST_MS&&S.status==='en vivo'){S.status='sin señal del host';ui();}},PING_MS);
   }
   T(()=>{if(S&&synced)flush();},1500);   // red de seguridad: cambios que no pasaron por commit
@@ -158,7 +159,8 @@ function stampLog(op){   // la bitácora registra quién hizo cada cambio
   for(const e of L)if(!e.by){e.by=who;const x=(st.log||[]).find(y=>y&&String(y.id)===String(e.id));if(x)x.by=who;}
   if(synced)for(const e of L){synced.cols.log.set(String(e.id),JSON.stringify((st.log||[]).find(y=>y&&String(y.id)===String(e.id))||e));}}
 function flush(){
-  if(!S||!synced)return;const op=diff(C().state);if(!op)return;stampLog(op);stats.opsOut++;
+  if(!S||!synced||S.handing)return;   // durante el traspaso no se numera nada: lo hecho se envía después al nuevo host
+  const op=diff(C().state);if(!op)return;stampLog(op);stats.opsOut++;
   if(S.role==='host'){const s=++S.seq;push({s,by:S.cid,n:0,op});send('a',{t:'seq',s,by:S.cid,n:0,op,tm:Date.now()});saveSess();}
   else{const n=++S.n;S.pending.push({n,op,tm:Date.now()});if(S.joined&&S.status!=='reconectando'&&S.status!=='sin conexión')send('h',{t:'op',cid:S.cid,n,op});}
   ui();}
@@ -199,6 +201,10 @@ function handle(m){
   return guestHandle(m);
 }
 function hostHandle(m){
+  if(m.t==='handoff_ok'){if(S.handing&&m.from===S.handing.to){clearTimeout(S.handT);const key=S.keyStr,nm=m.host&&m.host.name||'';
+    const op=synced&&diff(C().state);   // lo que cambié durante el traspaso
+    stop(true);
+    start('guest',key,{lv:3}).then(()=>{if(S&&op){S.pending.push({n:++S.n,op,tm:Date.now()});}C().toast('Le pasaste el host a '+nm+'. Sigues conectado como nivel 3.',null,6000);});}return;}
   const r=m.cid&&S.roster.get(m.cid);if(r)r.last=Date.now();
   if(m.t==='chat'){if(!r){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}if(lvOf(r)<2)return;
     const msg=Object.assign({},m.m,{cid:m.cid,name:r.name||'Sin nombre',cargo:r.cargo||''});delete msg.pend;   // el nombre lo pone el host (el que usó al entrar)
@@ -245,6 +251,8 @@ function guestHandle(m){
     S.status='en vivo';saveSess();ui();
     if(m.v!==LOBBY_VER)C().toast('El host usa otra versión del lobby; actualicen ambos la página.');
     else C().toast('Conectado al lobby'+(m.host&&m.host.name?' de '+m.host.name:''));return;}
+  if(m.t==='handoff'){takeOver(m);return;}
+  if(m.t==='newhost'){if(S.hostInfo&&S.hostInfo.name===m.host.name)return;S.hostInfo=m.host;stats.lastHb=Date.now();C().toast('Nuevo host del lobby: '+(m.host.name||'')+(m.host.cargo?' · '+m.host.cargo:''),null,5000);ui();return;}
   if(m.t==='chat'){chatAdd(m.m);return;}
   if(m.t==='chatlog'){(m.list||[]).forEach(x=>chatAdd(x,true));return;}
   if(!S.joined)return;
@@ -278,6 +286,38 @@ function applyStep(list){
   const pre=ghostPre(list.filter(e=>e.by!==S.cid).map(e=>({op:e.op,by:e.by})));
   applyRemote(ops);ghostPost(pre);saveSess();ui();
 }
+/* ---------- traspaso del host (p. ej. del computador personal al del K-3) sin que nadie se desconecte ----------
+   El host deja de numerar y le pasa al elegido el croquis numerado, la lista de conectados y el chat. Los demás siguen
+   enviando al mismo canal: ahora lo escucha el nuevo host. Lo que se envió justo en el cambio se reenvía solo. */
+function transferHost(cid){
+  if(!S||S.role!=='host'||S.handing)return;const r=S.roster.get(cid);if(!r||lvOf(r)<3){C().toast('Solo se puede pasar el host a alguien de nivel 3');return;}
+  flush();S.handing={to:cid,at:Date.now()};
+  S.cl.unsubscribe(S.tHost);S.cl.subscribe(S.tMe,{qos:1});
+  send('u:'+cid,{t:'handoff',to:cid,from:S.cid,s:S.seq,hist:S.hist.slice(-500),created:S.created,title:C().state.title||'',
+    roster:[...S.roster].filter(([c])=>c!==cid).map(([c,x])=>[c,{name:x.name,cargo:x.cargo,lv:lvOf(x)}]),viewers:[...S.viewers].map(([c,x])=>[c,{name:x.name,cargo:x.cargo}]),
+    lastN:[...S.lastN],chat:(S.chat||[]).slice(-150)});
+  C().toast('Pasando el host a '+r.name+'…');ui();
+  S.handT=setTimeout(()=>{if(S&&S.handing){S.handing=null;S.cl.subscribe(S.tHost,{qos:1});C().toast('No hubo respuesta: sigues siendo el host');ui();}},10000);
+}
+async function takeOver(m){
+  if(!S||S.role==='host')return;
+  if(m.s>S.seq){const miss=(m.hist||[]).filter(e=>e.s>S.seq).sort((a,b)=>a.s-b.s);if(miss.length&&miss[0].s===S.seq+1)applyStep(miss);}
+  if(S.seq!==m.s){C().toast('No se pudo tomar el host: el croquis no estaba al día');return;}
+  flushPendingLocal();const pend=S.pending.slice(),key=S.keyStr,from=m.from;
+  stop(true);
+  await start('host',key,{seq:m.s,created:m.created,title:m.title});
+  if(!S)return;
+  S.hist=(m.hist||[]).slice();S.lastN=new Map(m.lastN||[]);
+  for(const [c,x] of m.roster||[])S.roster.set(c,{name:x.name,cargo:x.cargo,role:'editor',lv:x.lv,last:Date.now()});
+  S.roster.set(from,Object.assign(S.roster.get(from)||{name:'',cargo:''},{role:'editor',lv:3,last:Date.now()}));
+  for(const [c,x] of m.viewers||[])S.viewers.set(c,{name:x.name,cargo:x.cargo,last:Date.now()});
+  for(const x of m.chat||[])chatAdd(x,true);
+  for(const p of pend){const s=++S.seq;push({s,by:S.cid,n:0,op:p.op});send('a',{t:'seq',s,by:S.cid,n:0,op:p.op,tm:Date.now()});}   // lo mío que aún no tenía número
+  synced=snapshot(C().state);
+  send('u:'+from,{t:'handoff_ok',from:S.cid,host:{name:S.name,cargo:S.cargo}});
+  send('a',{t:'newhost',cid:S.cid,host:{name:S.name,cargo:S.cargo}});
+  sendRoster();saveSess();ui();C().toast('Ahora eres el host del lobby',null,5000);
+}
 function askNeed(from){const t=Date.now();if(S.needAt&&t-S.needAt<3000)return;S.needAt=t;send('h',{t:'need',cid:S.cid,from});}
 function flushPendingLocal(){if(synced)flush();}
 
@@ -303,6 +343,7 @@ body.lobby-on #shareMenu [data-share=phone],body.lobby-on #shareMenu [data-share
 .lb-lv{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.lb-lv label{display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:7px 9px;cursor:pointer}
 .lb-lv label:has(input:checked){border-color:#1d6fe8;background:rgba(29,111,232,.08)}.lb-lv input{margin-top:3px}.lb-lv b{display:block;font-size:13px}.lb-lv small{display:block;font-size:12px;opacity:.8}
 .lb-lvc{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:3px;background:rgba(128,128,128,.15)}
+.lb-ho{font-size:11px;padding:2px 7px;margin-left:6px;border-radius:6px;cursor:pointer}
 .lb-lvd summary{cursor:pointer;font-size:13px;font-weight:700;margin:4px 0}
 .lb-ok{color:#15803d;font-weight:800}.lb-bad{color:#b91c1c;font-weight:800}
 #lobbyChat{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line,#ccc);border-radius:8px;padding:4px 10px;font:800 12px/1.1 var(--fb,system-ui);cursor:pointer;background:var(--panel,#fff);color:var(--ink,#111);margin-left:6px}
@@ -456,7 +497,10 @@ function renderPanel(force){
   const nl=lvCounts();
   $('#lbStat').innerHTML+=nl?`<span>Conectados</span><b>${nl[0]+nl[1]+nl[2]} · <span class="lb-lvc">nivel 1: ${nl[0]}</span> <span class="lb-lvc">nivel 2: ${nl[1]}</span> <span class="lb-lvc">nivel 3: ${nl[2]}</span></b>`:'';
   const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r),last:r.last})):(S.rosterList||[]);
-  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')||'<li class="lb-note">Nadie más aún</li>';
+  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing?` <button class="lb-ho" data-ho="${esc(r.cid)}">Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')||'<li class="lb-note">Nadie más aún</li>';
+  $('#lbRoster').onclick=e=>{const b=e.target.closest('[data-ho]');if(!b||!S)return;const r=S.roster.get(b.dataset.ho);if(!r)return;
+    C().openModal('Pasar el host',`<p style="margin-top:0">El croquis verdadero pasará al aparato de <b>${esc(r.name)}</b>${r.cargo?' · '+esc(r.cargo):''}. Nadie se desconecta: este aparato sigue en el lobby como nivel 3.</p><p class="lb-note">Úsalo, por ejemplo, para pasar el lobby de un computador personal al del puesto de mando.</p>`,
+      [{label:'Cancelar'},{label:'Pasar host',cls:'pri',fn:()=>{transferHost(b.dataset.ho);}}]);};
   $('#lbDiag').innerHTML=`<span>Servidor</span><b>${esc((window.__LOBBY_BROKER||BROKER).replace('wss://',''))}</b>
     <span>Cambios en orden</span><b>n° ${S.seq}</b>
     ${S.role!=='host'?`<span>Ida y vuelta al host</span><b>${stats.rtt==null?'—':stats.rtt+' ms'}${stats.rttAvg!=null?' (prom. '+stats.rttAvg+' ms)':''}</b>
