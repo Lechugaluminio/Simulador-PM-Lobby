@@ -4319,6 +4319,7 @@ window.__croquis={
   setReadOnly:l=>setReadOnly(l),get readOnly(){return RO;},parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
 })();
 </script>
-<script src="lobby.js"></script>
+<script>/* lobby.js siempre de la misma publicación que esta página (evita la copia vieja del caché) */
+(function(){var s=document.createElement('script');s.src='lobby.js?v='+encodeURIComponent(Date.parse(document.lastModified)||Date.now());document.body.appendChild(s);})();</script>
 </body>
 </html>
