@@ -14,12 +14,13 @@
      SharePoint es reemplazar esta pieza, no la app.
    ========================================================================= */
 (()=>{'use strict';
-const LOBBY_VER=1;
+const LOBBY_VER=2;
 const BROKER='wss://broker.emqx.io:8084/mqtt';
 const MQTT_URLS=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'];
 const K_SESS='croquisPM.lobby.v1', K_ME='croquisPM.lobbyMe.v1', K_BACKUP='croquisPM.lobbyBackup.v1';
 const COLS=['units','shapes','marks','log'], SCAL=['title','address','startedAt','center'];
-const HB_MS=4000, PING_MS=5000, HOST_LOST_MS=15000, GUEST_GONE_MS=20000, HIST_MAX=3000;
+const HB_MS=4000, PING_MS=10000, LITE_MS=60000, HOST_LOST_MS=15000, GUEST_GONE_MS=35000, LITE_GONE_MS=150000, HIST_MAX=3000;
+/* nivel 1 = modo liviano: no pregunta por el host cada 10 s (solo avisa que sigue cada 60 s), no recibe el chat y no figura uno por uno en la lista */
 const C=()=>window.__croquis;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -98,7 +99,7 @@ async function start(role,keyStr,opts){
   const m=me();
   const key=await importKey(b64u.dec(keyStr));
   const base='cpm1/'+(await sha256hex('croquis-pm:'+keyStr)).slice(0,40);
-  S={role,keyStr,key,base,tHost:base+'/h',tAll:base+'/a',cid:m.cid,name:m.name||'',cargo:m.cargo||'',
+  S={role,keyStr,key,base,tHost:base+'/h',tAll:base+'/a',tChat:base+'/c',tMe:base+'/u/'+m.cid,viewers:new Map(),counts:null,cid:m.cid,name:m.name||'',cargo:m.cargo||'',
      seq:opts.seq||0,hist:[],roster:new Map(),pending:[],n:0,lastN:new Map(),inQ:Promise.resolve(),outQ:Promise.resolve(),
      status:'conectando',created:opts.created||Date.now(),hostInfo:null,joined:role==='host',timers:[],closed:false,title:opts.title||'',
      lv:role==='host'?3:(+m.level||1)};
@@ -114,9 +115,9 @@ async function start(role,keyStr,opts){
   const cl=window.mqtt.connect(opts.broker||window.__LOBBY_BROKER||BROKER,{clientId:'cpm_'+S.cid+'_'+rid(3),clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:9000,protocolVersion:4});
   S.cl=cl;
   cl.on('connect',()=>{if(!S||S.cl!==cl)return;
-    cl.subscribe(role==='host'?S.tHost:S.tAll,{qos:1},err=>{if(err){stats.lastErr='suscripción: '+err.message;return;}
+    cl.subscribe(role==='host'?[S.tHost]:[S.tAll,S.tMe].concat(S.lv>=2?[S.tChat]:[]),{qos:1},err=>{if(err){stats.lastErr='suscripción: '+err.message;return;}
       S.status='en vivo';ui();
-      if(role==='host')send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:S.roster.size,title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:Date.now()});
+      if(role==='host')send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:Date.now()});
       else send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,lv:S.lv,have:synced?S.seq:-1,v:LOBBY_VER});});});
   cl.on('reconnect',()=>{if(!S)return;stats.reconnects++;S.status='reconectando';ui();});
   cl.on('offline',()=>{if(!S)return;S.status='sin conexión';ui();});
@@ -128,10 +129,12 @@ async function start(role,keyStr,opts){
   if(role==='host'){
     T(()=>{if(S.status!=='en vivo')return;const now=Date.now();let ch=false;
       for(const [cid,r] of S.roster)if(cid!==S.cid&&now-r.last>GUEST_GONE_MS){S.roster.delete(cid);ch=true;}
+      for(const [cid,r] of S.viewers)if(now-r.last>LITE_GONE_MS){S.viewers.delete(cid);ch=true;}
       if(ch)sendRoster();
-      send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:S.roster.size,title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:now});ui();},HB_MS);
+      send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:nOnline(),nl:lvCounts(),title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:now});ui();},HB_MS);
   }else{
-    T(()=>{if(S.status==='en vivo'||S.status==='sin señal del host')send('h',{t:'ping',cid:S.cid,tm:Date.now(),seq:S.seq});
+    let lastPing=0;
+    T(()=>{const now=Date.now();if((S.status==='en vivo'||S.status==='sin señal del host')&&now-lastPing>=(S.lv<2?LITE_MS:PING_MS)-500){lastPing=now;send('h',S.lv<2?{t:'ping',cid:S.cid,lite:1}:{t:'ping',cid:S.cid,tm:now,seq:S.seq});}
       if(S.joined&&stats.lastHb&&Date.now()-stats.lastHb>HOST_LOST_MS&&S.status==='en vivo'){S.status='sin señal del host';ui();}},PING_MS);
   }
   T(()=>{if(S&&synced)flush();},1500);   // red de seguridad: cambios que no pasaron por commit
@@ -143,9 +146,11 @@ function stop(silent){
 }
 
 /* ---------- envío (en orden) ---------- */
-function send(dir,msg){if(!S||!S.cl)return;const cl=S.cl,topic=dir==='h'?S.tHost:S.tAll,key=S.key;
+function send(dir,msg){if(!S||!S.cl)return;const cl=S.cl,topic=dir==='h'?S.tHost:dir==='c'?S.tChat:dir.startsWith('u:')?S.base+'/u/'+dir.slice(2):S.tAll,key=S.key;
   S.outQ=S.outQ.then(()=>seal(key,msg)).then(u=>{stats.sent++;stats.bytesOut+=u.length;cl.publish(topic,u,{qos:1,retain:false});}).catch(e=>{stats.lastErr='envío: '+(e.message||e);});}
-function sendRoster(){send('a',{t:'roster',list:[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r)}))});}
+function lvCounts(){if(!S||S.role!=='host')return S&&S.counts||null;const c=[S.viewers.size,0,0];for(const r of S.roster.values()){const l=lvOf(r);if(l>=2)c[l-1]++;}return c;}
+let rosterT=null;
+function sendRoster(){clearTimeout(rosterT);rosterT=setTimeout(()=>{if(S&&S.role==='host')send('a',{t:'roster',list:[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r)})),nl:lvCounts()});},400);}   // agrupa entradas seguidas
 
 /* ---------- cambios locales ---------- */
 function stampLog(op){   // la bitácora registra quién hizo cada cambio
@@ -195,19 +200,26 @@ function handle(m){
 }
 function hostHandle(m){
   const r=m.cid&&S.roster.get(m.cid);if(r)r.last=Date.now();
-  if(m.t==='chat'){if(!r){send('a',{t:'rejoin',to:m.cid});return;}if(lvOf(r)<2)return;
+  if(m.t==='chat'){if(!r){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}if(lvOf(r)<2)return;
     const msg=Object.assign({},m.m,{cid:m.cid,name:r.name||'Sin nombre',cargo:r.cargo||''});delete msg.pend;   // el nombre lo pone el host (el que usó al entrar)
-    chatAdd(msg);send('a',{t:'chat',m:msg});return;}
+    chatAdd(msg);send('c',{t:'chat',m:msg});return;}
+  if(m.t==='hello'&&(+m.lv||3)<2){   // nivel 1: solo ve
+    const isNew=!S.viewers.has(m.cid);S.viewers.set(m.cid,{name:m.name||'Sin nombre',cargo:m.cargo||'',last:Date.now()});S.roster.delete(m.cid);
+    flush();
+    if(m.have>=0&&S.hist.length&&m.have>=S.hist[0].s-1&&m.have<=S.seq)send('u:'+m.cid,{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.have),s:S.seq});
+    else send('u:'+m.cid,{t:'welcome',to:m.cid,s:S.seq,st:syncPart(C().state),host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,role:'visor'});
+    if(isNew)sendRoster();ui();return;}
+  if(m.t==='ping'&&m.lite){const v=S.viewers.get(m.cid);if(v)v.last=Date.now();else send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}
   if(m.t==='hello'){
-    const isNew=!S.roster.has(m.cid);
+    const isNew=!S.roster.has(m.cid);S.viewers.delete(m.cid);
     S.roster.set(m.cid,{name:m.name||'Sin nombre',cargo:m.cargo||'',role:'editor',lv:Math.min(3,Math.max(1,+m.lv||3)),last:Date.now()});
     flush();   // que el estado del host esté al día antes de mandarlo
-    if(S.chat.length)setTimeout(()=>{if(S)send('a',{t:'chatlog',to:m.cid,list:S.chat.slice(-100)});},300);
-    if(m.have>=0&&S.hist.length&&m.have>=S.hist[0].s-1&&m.have<=S.seq)send('a',{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.have),s:S.seq});
-    else send('a',{t:'welcome',to:m.cid,s:S.seq,st:syncPart(C().state),host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,role:'editor'});
+    if(S.chat.length)setTimeout(()=>{if(S)send('u:'+m.cid,{t:'chatlog',to:m.cid,list:S.chat.slice(-100)});},300);
+    if(m.have>=0&&S.hist.length&&m.have>=S.hist[0].s-1&&m.have<=S.seq)send('u:'+m.cid,{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.have),s:S.seq});
+    else send('u:'+m.cid,{t:'welcome',to:m.cid,s:S.seq,st:syncPart(C().state),host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,role:'editor'});
     sendRoster();if(isNew)C().toast('Se unió '+(m.name||'alguien')+(m.cargo?' · '+m.cargo:''));ui();return;}
   if(m.t==='op'){
-    if(!S.roster.has(m.cid)){send('a',{t:'rejoin',to:m.cid});return;}   // el host se reinició: que vuelva a saludar
+    if(!S.roster.has(m.cid)){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}   // el host se reinició: que vuelva a saludar
     if(lvOf(S.roster.get(m.cid))<3)return;   // niveles 1 y 2 solo ven
     const last=S.lastN.get(m.cid)||0;if(m.n<=last)return;S.lastN.set(m.cid,m.n);
     flush();
@@ -216,10 +228,10 @@ function hostHandle(m){
     send('a',{t:'seq',s,by:m.cid,n:m.n,op:m.op,tm:Date.now()});saveSess();ui();return;}
   if(m.t==='need'){
     flush();
-    if(m.from>=0&&S.hist.length&&m.from>=S.hist[0].s-1)send('a',{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.from),s:S.seq});
-    else send('a',{t:'welcome',to:m.cid,s:S.seq,st:syncPart(C().state),host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,role:'editor'});return;}
-  if(m.t==='ping'){if(!r){send('a',{t:'rejoin',to:m.cid});return;}send('a',{t:'pong',to:m.cid,tm:m.tm});return;}
-  if(m.t==='bye'){if(S.roster.delete(m.cid)){sendRoster();C().toast('Salió '+(m.name||'alguien'));ui();}return;}
+    if(m.from>=0&&S.hist.length&&m.from>=S.hist[0].s-1)send('u:'+m.cid,{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.from),s:S.seq});
+    else send('u:'+m.cid,{t:'welcome',to:m.cid,s:S.seq,st:syncPart(C().state),host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,role:'editor'});return;}
+  if(m.t==='ping'){if(!r){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}send('u:'+m.cid,{t:'pong',to:m.cid,tm:m.tm});return;}
+  if(m.t==='bye'){if(S.roster.delete(m.cid)|S.viewers.delete(m.cid)){sendRoster();C().toast('Salió '+(m.name||'alguien'));ui();}return;}
 }
 function guestHandle(m){
   if(m.to&&m.to!==S.cid)return;
@@ -245,13 +257,13 @@ function guestHandle(m){
     S.needAt=0;
     if(ops.length)applyStep(ops);S.status='en vivo';
     const pend=S.pending.filter(p=>!p.sentAfter);for(const p of pend)send('h',{t:'op',cid:S.cid,n:p.n,op:p.op});ui();return;}
-  if(m.t==='hb'){stats.lastHb=Date.now();S.hostInfo=m.host;S.hostN=m.n;S.title=m.title;if(S.status==='sin señal del host')S.status='en vivo';
+  if(m.t==='hb'){stats.lastHb=Date.now();S.hostInfo=m.host;S.hostN=m.n;if(m.nl)S.counts=m.nl;S.title=m.title;if(S.status==='sin señal del host')S.status='en vivo';
     if(m.s===S.seq&&!S.pending.length){const ok=stateHash(C().state)===m.h;stats.hashOk=ok;
       if(!ok){stats.mismatch++;if(stats.mismatch>=2){stats.mismatch=0;S.needAt=0;askNeed(-1);}}else stats.mismatch=0;}
     else if(m.s>S.seq&&!S.pending.length)askNeed(S.seq);
     ui();return;}
   if(m.t==='pong'){const rtt=Date.now()-m.tm;stats.rtt=rtt;stats.rttAvg=stats.rttAvg==null?rtt:Math.round(stats.rttAvg*.7+rtt*.3);ui();return;}
-  if(m.t==='roster'){S.rosterList=m.list;ui();return;}
+  if(m.t==='roster'){S.rosterList=m.list;if(m.nl)S.counts=m.nl;ui();return;}
   if(m.t==='rejoin'){send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,lv:S.lv,have:S.seq,v:LOBBY_VER});return;}
   if(m.t==='close'){const t=C().state.title;stop(true);C().toast('El host cerró el lobby. Tu copia del croquis queda en este aparato'+(t?' ('+t+')':'')+'.',null,8000);return;}
 }
@@ -290,6 +302,7 @@ body.lobby-on #shareMenu [data-share=phone],body.lobby-on #shareMenu [data-share
 .lb-note{font-size:12px;opacity:.8}
 .lb-lv{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.lb-lv label{display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:7px 9px;cursor:pointer}
 .lb-lv label:has(input:checked){border-color:#1d6fe8;background:rgba(29,111,232,.08)}.lb-lv input{margin-top:3px}.lb-lv b{display:block;font-size:13px}.lb-lv small{display:block;font-size:12px;opacity:.8}
+.lb-lvc{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:3px;background:rgba(128,128,128,.15)}
 .lb-lvd summary{cursor:pointer;font-size:13px;font-weight:700;margin:4px 0}
 .lb-ok{color:#15803d;font-weight:800}.lb-bad{color:#b91c1c;font-weight:800}
 #lobbyChat{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line,#ccc);border-radius:8px;padding:4px 10px;font:800 12px/1.1 var(--fb,system-ui);cursor:pointer;background:var(--panel,#fff);color:var(--ink,#111);margin-left:6px}
@@ -316,7 +329,7 @@ body.lc-picking .maplibregl-canvas-container canvas{cursor:crosshair!important}
 @media (max-width:900px){#lbChat{left:0;right:0;width:auto;top:auto;bottom:0;height:62vh;border-radius:14px 14px 0 0}#lobbyChat{padding:4px 8px}}
 `;document.head.appendChild(s);}
 function pill(){let p=$('#lobbyPill');if(!p){const ref=document.querySelector('#top .clock');if(!ref)return null;p=document.createElement('button');p.id='lobbyPill';p.title='Lobby en vivo';p.onclick=()=>openPanel();ref.parentNode.insertBefore(p,ref);}return p;}
-function nOnline(){return S?(S.role==='host'?S.roster.size:(S.rosterList?S.rosterList.length:S.hostN||1)):0;}
+function nOnline(){if(!S)return 0;if(S.role==='host')return S.roster.size+S.viewers.size;const c=S.counts;return c?c[0]+c[1]+c[2]:(S.hostN||(S.rosterList?S.rosterList.length:1));}
 function ui(){css();const p=pill();if(!p)return;
   let cls='',txt;
   if(!S)txt='<span class="dot"></span>Práctica <small>· sin conexión</small>';
@@ -345,7 +358,7 @@ function chatAdd(msg,quiet){if(!S||!msg||!msg.id||!msg.x)return;
   chatSave();chatRender();ui();}
 function chatSend(text,at){text=String(text||'').trim();if(!text||!S)return false;
   const msg={id:S.cid+'-'+Date.now().toString(36)+rid(2),cid:S.cid,name:S.name||'Sin nombre',cargo:S.cargo||'',x:text.slice(0,500),tm:Date.now()};if(at)msg.at=at;
-  if(S.role==='host'){chatAdd(msg);send('a',{t:'chat',m:msg});}
+  if(S.role==='host'){chatAdd(msg);send('c',{t:'chat',m:msg});}
   else{chatAdd(Object.assign({pend:true},msg));send('h',{t:'chat',cid:S.cid,m:msg});}
   return true;}
 function chatBtn(){let b=$('#lobbyChat');if(!b){const p=$('#lobbyPill');if(!p)return null;b=document.createElement('button');b.id='lobbyChat';b.title='Chat del lobby';b.onclick=()=>chatToggle();p.parentNode.insertBefore(b,p.nextSibling);}return b;}
@@ -426,7 +439,7 @@ function renderPanel(force){
       <div class="lb-grid" id="lbStat"></div>
       ${S.role==='host'?`<p class="lb-note" style="margin:10px 0 2px">Link para unirse (quien lo tenga puede entrar: compártelo solo con tu equipo)</p>
       <div class="lb-link"><input id="lbLink" readonly value="${esc(link)}"><button id="lbCopy">Copiar</button></div>`:''}
-      <div style="font-weight:800;margin-top:10px">Conectados</div><ul class="lb-roster" id="lbRoster"></ul>
+      <div style="font-weight:800;margin-top:10px">Niveles 2 y 3</div><ul class="lb-roster" id="lbRoster"></ul>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">Diagnóstico</summary><div class="lb-grid" id="lbDiag" style="margin-top:6px"></div></details>
       </div>${S.role==='host'?'<div id="lbQR" style="width:200px"></div>':''}</div>
       <div class="lb-row" style="margin-top:12px">${S.role==='host'?'<button class="danger" id="lbEnd">Cerrar lobby para todos</button>':'<button id="lbLeave">Salir del lobby</button>'}${S.role!=='host'&&LSget(K_BACKUP)?'<button id="lbRestore" title="Vuelve al croquis que tenías antes de unirte">Recuperar mi croquis anterior</button>':''}</div>`;
@@ -440,7 +453,9 @@ function renderPanel(force){
     <span>Rol</span><b>${S.role==='host'?'Host (este aparato tiene el croquis verdadero)':'Invitado'}</b>
     ${S.role!=='host'?`<span>Host</span><b>${esc(S.hostInfo?(S.hostInfo.name||'')+(S.hostInfo.cargo?' · '+S.hostInfo.cargo:''):'—')}</b>`:''}
     <span>Tú</span><b>${esc(S.name)}${S.cargo?' · '+esc(S.cargo):''}</b>`;
-  const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,last:r.last})):(S.rosterList||[]);
+  const nl=lvCounts();
+  $('#lbStat').innerHTML+=nl?`<span>Conectados</span><b>${nl[0]+nl[1]+nl[2]} · <span class="lb-lvc">nivel 1: ${nl[0]}</span> <span class="lb-lvc">nivel 2: ${nl[1]}</span> <span class="lb-lvc">nivel 3: ${nl[2]}</span></b>`:'';
+  const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r),last:r.last})):(S.rosterList||[]);
   $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')||'<li class="lb-note">Nadie más aún</li>';
   $('#lbDiag').innerHTML=`<span>Servidor</span><b>${esc((window.__LOBBY_BROKER||BROKER).replace('wss://',''))}</b>
     <span>Cambios en orden</span><b>n° ${S.seq}</b>
