@@ -1226,6 +1226,12 @@ function parseDispatch(txt){
       else note=ann.charAt(0).toUpperCase()+ann.slice(1).toLowerCase();}
     units.push({code,fn,note});}
   if(!units.length)return null;
+  // "B-9 (Alimenta Mecánica)": es la función del carro; se resuelve a qué carro alimenta (la M del mismo despacho)
+  const TIPO_W={MECANICA:'M',BOMBA:'B',CISTERNA:'Z',TANKER:'BT',ESCALA:'Q','PORTA ESCALA':'Q',RESCATE:'R',HAZMAT:'H','HAZ-MAT':'H',BX:'BX'};
+  for(const u of units){const am=u.note.match(/^alimenta\s+(?:a\s+(?:la|el)\s+)?(.+)$/i);if(!am)continue;
+    const w=dispNorm(am[1]),c=parseCodes(am[1])[0];let tgt=c||'';
+    if(!tgt&&TIPO_W[w]){const cand=units.filter(x=>x!==u&&(x.code.match(/^[A-Z]+/)||[''])[0]===TIPO_W[w]);if(cand.length===1)tgt=cand[0].code;}
+    u.fn='Alimenta '+(tgt||am[1].trim().toLowerCase());u.note='';}
   if(!tipo&&clave)tipo=claveDesc(clave);else tipo=titleCase(tipo);
   return {tipo,clave,addr:titleCase(addr),wave,units,isDispatch:!!(tm||clave||(addr&&units.length>=2))};
 }
