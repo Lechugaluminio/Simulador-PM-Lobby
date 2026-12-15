@@ -513,7 +513,8 @@ body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .for
 .lgh.fade>*{opacity:.12}.lgh.fade>.lgc{opacity:.3}
 .lgh .lgc{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;font:700 11px/1.2 var(--fc);color:#111;background:#fff;border:1.5px dashed #111;border-radius:4px;padding:1px 5px;white-space:nowrap}
 .dsp label{display:block;font-weight:700;margin:0 0 8px}.dsp label input[type=text]{display:block;width:100%;margin-top:4px;font-size:16px}
-.dsp .dsp-ck{display:flex;gap:8px;align-items:baseline;font-weight:600}.dsp .dsp-ck small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.dsp .dsp-ck{display:flex;gap:8px;align-items:baseline;font-weight:600}
+#panel .dsp-ck{display:flex;gap:8px;align-items:baseline;font-weight:600;font-size:13px;margin:5px 0;cursor:pointer}#panel .dsp-ck small{color:#15803d;font-weight:700;margin-left:6px}.dsp .dsp-ck small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 .dsp-t{font:800 18px/1.2 var(--fc);margin-bottom:10px}
 .dsp-w{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;margin:6px 0 10px}
 .dsp-h{font-weight:600;margin:4px 0 6px;color:var(--muted)}.dsp-h b{color:var(--ink)}
@@ -963,7 +964,7 @@ const DEFAULT_SETTINGS={
     {prefix:'X',name:'Telecomunicaciones, logística e investigación de incendios',color:'#64748b'},
     {prefix:'S',name:'Ambulancia',color:'#f8fafc'}
   ],
-  fnV:6,functions:['Ataque','Corte de propagación','Red seca','Abastecimiento','PAP','PAS','ByR','Evacuación','Ventilación','Acceso','Escalas / altura','Iluminación','Puesto de aire','RIT','Hazmat','Atendiendo','Comunicaciones','Transporte','Logística']
+  fnV:7,functions:['Ataque','Respaldo','Corte de propagación','Red seca','Abastecimiento','PAP','PAS','ByR','iRIT','Rescate exterior','Evacuación','Ventilación','Control de lobby','Acceso','Escalas / altura','Iluminación','Puesto de aire','RIT','Hazmat','Puesto médico','Atendiendo','Comunicaciones','Transporte','Logística']
 };
 const FLAME_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.7 5.8 5.9 5.8 11.4A5.8 5.8 0 0 1 12 19a5.8 5.8 0 0 1-5.8-5.8c0-2.7 1.7-4 2-6.1 1.3 1 2 2.5 2 4 1.5-1.7 2.4-5.1 1.8-9.3z" fill="#ff3b1f" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 19c-1.9 0-3.1-1.3-3.1-3.1 0-2 1.7-2.7 2.2-4.4 1.5 1.1 4 2.4 4 4.6 0 1.7-1.3 2.9-3.1 2.9z" fill="#ffd166"/></svg>';
 
@@ -1000,7 +1001,7 @@ function shapeLog(x){const l=x.label?' · '+x.label:'';
     case 'zesp':return [zespName(x)+(x.desc?' · '+x.desc:''),'esc'];
     case 'zhumo':return ['Zona de humo'+l+' · hacia el '+dirName(zhDir(x)),'esc'];case 'corte':return ['Calle cortada'+l,'esc'];case 'humo':return ['Humo'+fT(x)+l,'esc'];default:return null;}}
 /* funciones que solo se ofrecen a ciertos tipos de carro (las demás, a todos) */
-const FN_ONLY={'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J'],'Transporte':['K','J'],'Logística':['K','J']};
+const FN_ONLY={'Respaldo':['B','BX','BM'],'iRIT':['Q','B','BX','BM','R'],'Rescate exterior':['M','MX','BM','Q'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J'],'Transporte':['K','J'],'Logística':['K','J']};
 const FN_EXCL=new Set(['S','K','J']);          // estos carros solo tienen sus funciones propias (no las generales como Ventilación)
 const FN_ALIAS={UD:'H'};                        // la UD (descontaminación masiva) se trata como H
 const FN_MULTI={QR:['Q','R']};                  // la QR reúne las funciones de la Q y de la R
@@ -1142,6 +1143,40 @@ function syncSaac(){
     const h=(l.d>PAP_MAX?'⚠ ':'')+kmTxt(l.d)+(l.d>PAP_MAX?' · +1 cisterna':'');if(r.el._h!==h){r.el.textContent=h;r.el._h=h;r.el.classList.toggle('far',l.d>PAP_MAX);}}
   for(const [k,r] of mkSaac)if(!seen.has(k)){r.mk.remove();mkSaac.delete(k);}
 }
+/* ---- POE-EFEA (edificios de altura, 4 o más pisos): funciones pre-asignadas por orden de llegada ----
+   Se activa con un despacho 10-0-2 o con una estructura de 4 o más pisos; en el panel de la estructura se puede apagar. */
+const EFEA_G={B:'B',BX:'B',Q:'Q',QR:'Q',M:'M',MX:'M',R:'R',RX:'R',Z:'Z',BT:'Z'};
+const EFEA_N={B:'Bomba',Q:'Carro porta escalas',M:'Mecánica',R:'Carro de rescate',Z:'Carro cisterna'};
+const EFEA_FN={   // [funciones, a quién alimenta]
+  B1:[['Red seca','Ataque']],B2:[['Respaldo'],'B1'],B3:[['Control de lobby','Ventilación'],'M1'],B4:[['Corte de propagación']],B5:[['Respaldo'],'B4'],
+  Q1:[['ByR','iRIT']],Q2:[['Iluminación','Puesto médico']],M1:[['Rescate exterior']],M2:[['Rescate exterior']],R1:[['RIT']],Z1:[['Abastecimiento']]};
+const EFEA_TXT={B1:'alimenta la red seca y sube al ataque desde el piso de espera (F−2)',B2:'se arma a grifo, alimenta a la 1ª bomba y lleva la línea de respaldo al F−2',
+  B3:'se arma a grifo, alimenta a la mecánica y toma el control del lobby y la ventilación',B4:'alimenta una armada alternativa y trabaja en el control de la propagación',
+  B5:'se arma a grifo, alimenta a la 4ª bomba y lleva su línea de respaldo',Q1:'búsqueda, rescate y evacuación inicial; conforma el iRIT',
+  Q2:'red inerte e iluminación, apoyo a la ventilación y puesto médico',M1:'rescate exterior y vía de escape, frente al lado más comprometido',
+  M2:'rescate exterior, en el lado adyacente a la 1ª mecánica',R1:'puesto RIT: reemplaza al iRIT',Z1:'alimenta a la 2ª, 3ª o 5ª bomba según disponga el CI'};
+const efeaAuto=()=>state.shapes.some(x=>x.kind==='estructura'&&(+x.pisos||0)>=4);
+const efeaOn=()=>state.efea!=null?!!state.efea:efeaAuto();
+function efeaFix(){
+  if(!efeaOn())return;
+  const arr=state.units.filter(u=>u.arrivedAt&&EFEA_G[unitPrefix(u)]).sort((a,b)=>a.arrivedAt-b.arrivedAt||a.addedAt-b.addedAt);
+  const cnt={},byK={};for(const u of arr)if(u.efea)byK[u.efea]=u;
+  for(const u of arr)if(u.efea){const g=u.efea[0];cnt[g]=Math.max(cnt[g]||0,+u.efea.slice(1));}
+  for(const u of arr){if(u.efea)continue;const g=EFEA_G[unitPrefix(u)],n=(cnt[g]||0)+1;cnt[g]=n;const k=g+n;u.efea=k;byK[k]=u;
+    const P=EFEA_FN[k];if(!P)continue;
+    if(!u.fn){const tg=P[1]?byK[P[1]]:null;u.fn=[...(P[1]?['Alimenta '+(tg?tg.code:(P[1][0]==='M'?'mecánica':P[1][1]+'ª bomba'))]:[]),...P[0]].join(' · ');
+      if(u.status==='lugar')u.status='trabajando';}
+    addLog({c:'carro',x:`POE-EFEA: ${u.code} es ${(g==='B'||g==='M')?n+'ª':(n===1?'1er':n===3?'3er':n+'º')} ${EFEA_N[g].toLowerCase()} · ${EFEA_TXT[k]}`,p:u.pos||undefined});}
+  // "Alimenta mecánica" / "Alimenta 1ª bomba": se completa cuando llega ese carro
+  for(const u of arr){const P=EFEA_FN[u.efea];if(!P||!P[1]||!byK[P[1]])continue;const ph='Alimenta '+(P[1][0]==='M'?'mecánica':P[1][1]+'ª bomba');
+    if(fnList(u).includes(ph))u.fn=fnList(u).map(f=>f===ph?'Alimenta '+byK[P[1]].code:f).join(' · ');}
+}
+/* chequeo del lobby (POE-EFEA, CI): queda en la estructura y en la bitácora */
+const LOBBY_CK=[['sala','Sala de control (detección, CCTV, citófonos)'],['asc','Ascensores bloqueados en el 1er piso y sin personas'],['sum','Suministros controlados (luz, gas, ventilación y aire acondicionado)'],
+  ['cont','Contabilidad del personal que ingresa'],['rs','Red seca alimentada (con gemelo invertido)'],['vent','Ventilación positiva de la caja de escaleras']];
+const ALTO_TXT='Más de 30 pisos: alimentar la red seca a más de 17 bar (250 psi), despejar 30 m alrededor de la línea de alimentación, amarrar la manguera a la cañería de la red seca y sacar la línea por el lado contrario al operador del cuerpo bomba (POE-EFEA 13e).';
+function altoFix(){for(const x of state.shapes){if(x.kind!=='estructura')continue;const hi=(+x.pisos||0)>30;
+  if(hi&&!x.p30){x.p30=1;addLog({c:'crit',x:(x.label?x.label+': ':'')+ALTO_TXT});setTimeout(()=>toast(ALTO_TXT,null,10000),50);}else if(!hi&&x.p30)delete x.p30;}}
 function alarmTitle(){   // al sumar carros de una alarma mayor, el título pasa a "2ª Alarma · dirección"
   let mx=0;for(const u of state.units){const w=+u.wave;if(w>=1&&w<=6&&w>mx)mx=w;}
   if(mx<=(+state.alarm||0))return;state.alarm=mx;
@@ -1152,7 +1187,7 @@ function alarmTitle(){   // al sumar carros de una alarma mayor, el título pasa
   state.title=ORD_TXT[mx]+' Alarma'+(addr?' · '+addr:'');const t=$('#title');if(t&&document.activeElement!==t)t.value=state.title;
 }
 function commit(opts){
-  alarmTitle();saacFix();syncAtt();try{refreshSides();}catch(e){console.warn('lados',e);}
+  alarmTitle();saacFix();if(!icbsGuest())try{efeaFix();altoFix();}catch(e){console.warn('efea',e);}syncAtt();try{refreshSides();}catch(e){console.warn('lados',e);}
   let s=JSON.stringify(state);
   const sk=skipLog;skipLog=false;
   if(s!==lastSaved){if(!sk)try{logDiff(JSON.parse(lastSaved),state);s=JSON.stringify(state);}catch(e){console.warn('bitácora',e);}
@@ -1303,6 +1338,7 @@ function openDispatch(d,raw){
         state.units.push({id:uid(),code:x.code,status:'lugar',fn:x.fn||'',side:'',note:x.note||'',pos:null,arrivedAt:null,addedAt:now+i,wave});added.push(x.code);});
       if(added.length)addLog({c:'esc',x:'Despacho'+(d.tipo?' ('+d.tipo+')':'')+': '+added.join(', ')});
       if($('#dspTitle').checked){state.title=[d.clave,d.tipo,addr].filter(Boolean).join(' · ');$('#title').value=state.title;}
+      if(/^10-0-2\b/.test(d.clave||'')&&state.efea==null){state.efea=true;addLog({c:'esc',x:'10-0-2: se aplica el POE-EFEA (funciones pre-asignadas por orden de llegada)'});}
       if(wave!==state.addWave)state.addWave=wave;
       commit();toast(added.length?'Agregados: '+added.join(', '):'Todos los carros ya estaban');
       if(addr&&$('#dspGo').checked){$('#addr').value=addr;doSearch();}}}]);
@@ -2703,6 +2739,10 @@ function renderPanel(){
       <div class="meta">Zona de resguardo: <b>${fmtM(s.h*1.5)} m</b> hacia afuera (1,5 × altura) y 45° hacia los costados. El material mayor y sus estabilizadores quedan fuera de la ZRM (ODD 093/2021, POE PMMA).</div>
       <div class="acts" style="margin-top:6px"><button data-act="zrmside">Cambiar de lado</button></div>`;}
     if(s.kind==='estructura')h+=`<div style="display:flex;gap:22px;flex-wrap:wrap"><div><label class="l">Pisos</label><div class="cnt"><button data-act="pisos" data-v="-1">−</button><b>${s.pisos||1}</b><button data-act="pisos" data-v="1">+</button></div></div><div><label class="l">Subterráneos</label><div class="cnt"><button data-act="subt" data-v="-1">−</button><b>${s.subt||0}</b><button data-act="subt" data-v="1">+</button></div></div></div>`;
+    if(s.kind==='estructura'&&((+s.pisos||0)>=4||state.efea)){const ck=s.lck||{},on=efeaOn();
+      h+=`<label class="l">Edificio de altura (POE-EFEA)</label><label class="dsp-ck"><input type="checkbox" data-act="efea" ${on?'checked':''}> Funciones pre-asignadas por orden de llegada</label>`;
+      if((+s.pisos||0)>30)h+=`<div class="meta" style="color:#b91c1c"><b>⚠ ${esc(ALTO_TXT)}</b></div>`;
+      h+=`<label class="l">Control del lobby</label><div class="lck">${LOBBY_CK.map(([k,t])=>`<label class="dsp-ck"><input type="checkbox" data-act="lck" data-v="${k}" ${ck[k]?'checked':''}> <span>${esc(t)}${ck[k]?`<small>${hhmm(ck[k])}</small>`:''}</span></label>`).join('')}</div>`;}
     if(s.kind==='estructura'&&s.coords.length>=3)h+=`<div class="acts" style="margin-top:8px"><button data-act="earth" data-v="A" title="Abre Google Earth en 3D mirando la fachada del lado A${s.azA!=null?'':' (sin frente elegido: mirando al norte)'}">Ver en 3D (Google Earth)</button></div>`;
     h+=`<div class="meta">${poly?'Superficie aprox.: <b>'+Math.round(areaM2(s.coords)).toLocaleString('es-CL')+' m²</b>':'Largo aprox.: <b>'+Math.round(lengthM(s.coords))+' m</b>'}</div><div class="acts">
       ${s.kind==='zrm'?'':`<button data-act="verts" class="${editingId===s.id?'pri':''}">${editingId===s.id?'Terminar edición':'Editar puntos'}</button>`}
@@ -2747,6 +2787,9 @@ function onPanelClick(ev){
     case 'vt':{const a=o.vt||'iny';if(a!==v&&a!=='exu'&&v!=='exu')o.rot=((+o.rot||0)+180)%360;o.vt=v;lastVent=v;commit();break;}
     case 'piso':if(v)o.piso=v;else delete o.piso;commit();break;
     case 'pisoStep':{const sid=sidAt(posOf(o)),st=sid&&getShape(sid);const fl=(st?floorsOf(st):['T','3','2','1']).slice().reverse();let i=fl.indexOf(o.piso||'1');if(i<0)i=fl.indexOf('1');i=Math.max(0,Math.min(fl.length-1,i+(o.piso?+v:0)));o.piso=fl[i];commit();break;}
+    case 'efea':{state.efea=!efeaOn();if(state.efea===efeaAuto())delete state.efea;addLog({c:'esc',x:'POE-EFEA '+(efeaOn()?'activado':'desactivado')+' (funciones pre-asignadas)'});commit();break;}
+    case 'lck':{const ck=o.lck=o.lck||{},t=(LOBBY_CK.find(x=>x[0]===v)||[])[1];if(ck[v])delete ck[v];else ck[v]=Date.now();if(!Object.keys(ck).length)delete o.lck;
+      addLog({c:'esc',x:'Lobby: '+(ck[v]?'✓ ':'✗ desmarcado: ')+t});commit();break;}
     case 'pisos':{const n=Math.max(1,Math.min(99,(+o.pisos||1)+(+v)));if(n>1)o.pisos=n;else delete o.pisos;commit();break;}
     case 'subt':{const n=Math.max(0,Math.min(20,(+o.subt||0)+(+v)));if(n)o.subt=n;else delete o.subt;commit();break;}
     case 'wave':o.wave=v;commit();break;
@@ -4043,6 +4086,7 @@ function renderEnRuta(){
 }
 function linkLlamado(L,carros){
   const s0=state.startedAt,n0=state.units.length;
+  if(/^10-0-2\b/.test(L.clave||'')&&state.efea==null)state.efea=true;
   state.icbs={id:L.id,clave:L.clave,desc:L.desc,dir:L.dir,comuna:L.comuna,lat:L.lat,lon:L.lon,desp:L.desp};
   if(L.desp&&Date.now()-L.desp<24*3600e3&&(L.desp<state.startedAt||state.startedAt<L.desp-12*3600e3))state.startedAt=L.desp;   // el reloj parte con el despacho
   state.title=[L.clave,claveDesc(L.clave)||L.desc,L.dir].filter(Boolean).join(' · ');$('#title').value=state.title;
@@ -4368,7 +4412,8 @@ function tick(){checkPAR();$('#clock').textContent=new Date().toLocaleTimeString
 window.__croquis={
   /* enganches para el lobby en vivo (lobby.js) */
   applyExternal(){try{syncAtt();}catch(e){}try{refreshSides();}catch(e){}lastSaved=JSON.stringify(state);if(fork)saveFork();else LS.set(KEY_STATE,lastSaved);
-    if(selected&&!getSel())selected=null;if(editingId&&!getShape(editingId))editingId=null;undoStack=[];render();},
+    if(selected&&!getSel())selected=null;if(editingId&&!getShape(editingId))editingId=null;undoStack=[];render();
+    if(!icbsGuest())setTimeout(()=>{const b=JSON.stringify(state);try{efeaFix();altoFix();}catch(e){}if(JSON.stringify(state)!==b){state=JSON.parse(b);efeaFix();altoFix();commit();}},0);},   // el host aplica el POE-EFEA a los carros que ubicó un ayudante
   replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
     lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
   toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),

@@ -55,6 +55,7 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
    | `B-9 (Alimenta Mecánica)` | Función del carro con el carro al que alimenta, tomado del mismo despacho: *Alimenta M-9* |
 | `QR-8 (Q-8)` | Nota del carro (*Como Q-8*) |
    | `B-1 QN` | Carro de otro cuerpo (`B-1QN`), distinto del `B-1` |
+   | `10-0-2` (edificio de 4 o más pisos) | Se aplica el **POE-EFEA** (ver 3.3): funciones pre-asignadas por orden de llegada |
    | 3ª alarma | Se anota en la bitácora que se establece el **SAAC** (POE-SAAC, clave 1-15) y se recuerda unir cada PAP con su PAS |
 | Carros de una alarma mayor (pegados o agregados a mano con la salida 1ª…6ª) | El título pasa a *1ª Alarma · dirección*, *2ª Alarma · dirección*…; nunca baja |
 | Incendio o alarma con la lista acumulada | Solo se agregan los carros nuevos, con la salida de esa publicación: si primero se pegó el 10-0 y luego el incendio, los del 10-0 quedan como despacho inicial y el resto como 1ª alarma |
@@ -132,6 +133,30 @@ El mapa muestra la planta (el techo), así que los pisos se resuelven como en la
 | Ver un piso | Clic en una fila: todo lo que está dentro del perímetro del edificio y no es de ese piso se atenúa, incluidos pitones, mangueras y accesos sin piso (de una línea que entra desde la calle solo se atenúa el tramo de adentro) (lo de afuera y la vista Territorio no cambian; un MAYDAY activo nunca se atenúa) y lo que se agregue dentro del edificio queda en ese piso. *Ver todos* vuelve a mostrar todo |
 
 La copia de terreno por QR, el respaldo `.json` y la imagen exportada incluyen los pisos.
+
+#### Edificios de altura (POE-EFEA)
+
+Con un despacho `10-0-2`, o una estructura de **4 o más pisos**, la app aplica el POE-EFEA (ODD 21-07-16). En el panel de la estructura se puede apagar.
+
+- **Funciones pre-asignadas por orden de llegada.** Cada carro que llega (se ubica en el mapa o informa 6-3) recibe la función del POE si no tenía otra, y queda anotado en la bitácora:
+
+  | Llega | Función |
+  |---|---|
+  | 1ª bomba (B/BX) | Red seca · Ataque |
+  | 2ª bomba | Alimenta a la 1ª · Respaldo |
+  | 3ª bomba | Alimenta a la 1ª mecánica · Control de lobby · Ventilación |
+  | 4ª bomba | Corte de propagación (armada alternativa) |
+  | 5ª bomba | Alimenta a la 4ª · Respaldo |
+  | 1er portaescalas (Q) | ByR · iRIT |
+  | 2º portaescalas | Iluminación (red inerte) · Puesto médico |
+  | 1ª y 2ª mecánica (M/MX) | Rescate exterior |
+  | 1er rescate (R/RX) | RIT (reemplaza al iRIT) |
+  | 1er cisterna (Z/BT) | Abastecimiento (a la 2ª, 3ª o 5ª bomba, según el CI) |
+
+  Si la bomba llega antes que el carro al que alimenta, queda *Alimenta mecánica* y se completa con el código cuando ese carro llega. Las funciones se cambian a mano como siempre. En el lobby las asigna el host.
+- **Control del lobby.** En el panel de la estructura: sala de control, ascensores bloqueados, suministros, contabilidad del personal, red seca alimentada con gemelo invertido y ventilación positiva de la caja de escaleras. Cada casilla guarda la hora y se anota en la bitácora.
+- **Más de 30 pisos.** Aviso en el panel y en la bitácora: alimentar a más de 17 bar (250 psi), despejar 30 m alrededor de la línea, amarrar la manguera a la red seca y sacarla por el lado contrario al operador.
+- El piso de espera (fuego −2) ya se marca solo en la columna de pisos.
 
 ### 3.4 Herramientas del croquis
 
