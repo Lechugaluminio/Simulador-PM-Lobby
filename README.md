@@ -335,6 +335,21 @@ En celulares y tablets verticales, la lista de carros se abre como panel desliza
 
 ---
 
+
+### 3.10 Lobby en vivo
+
+Varios aparatos pueden trabajar **sobre el mismo croquis en vivo**: el computador del puesto de mando crea el lobby (píldora gris **Práctica** de la barra superior → *Crear lobby*) y los demás se unen con el link o el QR desde su celular o computador. Todo viaja cifrado de extremo a extremo; el servidor de mensajes (EMQX público) no puede leer el croquis ni guarda nada.
+
+| Qué trae | Detalle |
+|---|---|
+| Estado en la barra | Píldora *Práctica* (gris), *En vivo* (verde), *Reconectando* (naranjo) o *Sin señal del host* (rojo) |
+| Niveles (sistema de honor) | Cada uno declara el suyo al entrar: **1 · Voluntario** (solo el mapa territorial), **2 · Capitán u oficial a cargo** (mapa territorial y estructural, bitácora y chat), **3 · Puesto de mando** (todo). Quien crea el lobby es nivel 3 y el host no aplica cambios de los niveles 1 y 2 |
+| Chat | Con el nombre y cargo con que cada uno entró; 📍 marca un punto tocando el mapa y *→ Bitácora* copia el mensaje a la bitácora |
+| Rastro de 30 s | Lo que mueve o borra otra persona deja su lugar anterior transparente con línea punteada, para devolverlo a mano si no tiene sentido |
+| Bitácora con autor | Cada entrada registra quién hizo el cambio |
+
+Detalle técnico en **[LOBBY.md](LOBBY.md)**. Las novedades se prueban primero en la [versión de pruebas](https://lechugaluminio.github.io/Simulador-PM-Lobby/).
+
 ## 4. Créditos y autoría
 
 | Elemento | Autor | Licencia / nota |
@@ -401,6 +416,7 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 
 ```
 index.html   ← la aplicación completa (lo que publica GitHub Pages)
+lobby.js     ← lobby en vivo (conexión, chat y niveles); LOBBY.md lo explica
 local/       ← versión sin conexión para Windows (servidor local, mapa y buscador)
 forms/       ← planillas de los formularios SCI (201, 207, 211) y del DPOCI
 docs/        ← capturas y video de este README

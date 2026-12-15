@@ -441,6 +441,10 @@ def update_app():
             with open(os.path.join(DATA, 'app', 'index.html'), 'wb') as f:
                 f.write(b)
             log('App actualizada desde GitHub.')
+        lb = http_get(APP_URL.rsplit('/', 1)[0] + '/lobby.js?v=' + str(int(time.time())), timeout=60)
+        if b'Lobby' in lb and len(lb) > 5000:
+            with open(os.path.join(DATA, 'app', 'lobby.js'), 'wb') as f:
+                f.write(lb)
     except Exception as e:  # noqa
         log(f'  app: {e}')
 
@@ -770,6 +774,13 @@ class H(BaseHTTPRequestHandler):
                 return self.send(e.code, e.read() or b'{}', 'application/json')
             except Exception as e:  # noqa
                 return self.send(502, {'error': str(e)})
+        if p == '/lobby.js':   # lobby en vivo (necesita internet para conectarse)
+            for d in (os.path.join(DATA, 'app'), BUNDLE, os.path.dirname(BASE), BASE):
+                f = os.path.join(d, 'lobby.js')
+                if os.path.isfile(f):
+                    with open(f, 'rb') as fh:
+                        return self.send(200, fh.read(), 'application/javascript; charset=utf-8')
+            return self.send(404, 'no encontrado', 'text/plain')
         if p.startswith('/docs/'):
             return self.file(os.path.join(BUNDLE, 'docs', os.path.basename(p)))
         self.send(404, 'no encontrado', 'text/plain')

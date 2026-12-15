@@ -1,10 +1,11 @@
-# Croquis PM · Lobby en vivo (prueba de concepto)
+# Croquis PM · Lobby en vivo
 
-Versión de prueba de [Croquis PM](https://github.com/Lechugaluminio/Simulador-PM) en la que **varios aparatos trabajan sobre el mismo croquis en vivo**: un computador del puesto de mando es el *host* y unas 5 personas más se unen desde celulares o computadores con un link o un QR.
+En el lobby **varios aparatos trabajan sobre el mismo croquis en vivo**: un computador del puesto de mando es el *host* y unas 5 personas más se unen desde celulares o computadores con un link o un QR. Cada persona entra con su nombre, cargo y nivel, y hay un chat para todos.
 
-Esta prueba corre sobre un servidor de mensajes público (EMQX). Está pensada para **aproximar la futura versión institucional**, que usaría el ecosistema Microsoft 365 del Cuerpo (cuentas institucionales y SharePoint), y para probar todo antes de presentarla.
+Corre sobre un servidor de mensajes público (EMQX), cifrado de extremo a extremo. Es el paso previo a la futura versión institucional, que usaría el ecosistema Microsoft 365 del Cuerpo (cuentas institucionales y SharePoint).
 
-App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
+- App: https://lechugaluminio.github.io/Simulador-PM/
+- Versión de pruebas, que recibe primero las novedades: https://lechugaluminio.github.io/Simulador-PM-Lobby/
 
 ## Cómo se usa
 
@@ -16,7 +17,7 @@ App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
    - **En vivo** (verde, con borde verde bajo la barra): los cambios llegan a todos.
    - **Reconectando / Sin conexión** (naranjo): los cambios quedan guardados y se envían al volver.
    - **Sin señal del host** (rojo): el host no responde hace más de 15 s.
-5. En esta versión el croquis se comparte en vivo, así que el menú **Compartir** ya no trae la *Copia para celular* ni el paso por QR entre teléfono y computador (siguen en Croquis PM).
+5. Mientras se está en un lobby, el croquis ya se comparte en vivo, así que el menú **Compartir** no muestra la *Copia para celular* ni el paso por QR entre teléfono y computador.
 6. El host cierra el lobby con **Cerrar lobby para todos**. Cada uno conserva una copia del croquis en su aparato.
 
 ## Cómo funciona
@@ -45,11 +46,11 @@ App: https://lechugaluminio.github.io/Simulador-PM-Lobby/
 - **El link es la llave.** Quien lo tenga puede entrar: compártelo solo con tu equipo. (La aprobación de cada persona por el host y los roles vienen en la etapa 2.)
 - Lo que el servidor sí puede ver: que hay tráfico, cuánto y desde qué direcciones IP.
 
-## De esta prueba a la versión institucional
+## Del lobby a la versión institucional
 
 Todo lo que habla con el servidor está en un solo archivo, [`lobby.js`](lobby.js). La app no sabe si del otro lado hay EMQX o SharePoint.
 
-| Lo que la app necesita | En esta prueba (EMQX) | Versión institucional (Microsoft 365) |
+| Lo que la app necesita | Hoy (EMQX) | Versión institucional (Microsoft 365) |
 |---|---|---|
 | Identidad | Nombre y cargo escritos al entrar | Cuenta institucional (y cuenta de cargo) |
 | Cambios en orden | El host numera cada cambio | SharePoint numera cada fila de la lista *Cambios* |

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Croquis PM · Lobby en vivo (prueba de concepto sobre MQTT / EMQX)
+   Croquis PM · Lobby en vivo (sobre MQTT / EMQX)
 
    Un computador es el HOST: tiene el croquis verdadero. Los demás se unen
    con un link o QR. Cada cambio viaja al host, el host lo numera y lo
@@ -279,8 +279,8 @@ function css(){if($('#lobbyCss'))return;const s=document.createElement('style');
 #lobbyPill small{font-weight:600;text-transform:none;letter-spacing:0;opacity:.9}
 @keyframes lbPulse{50%{opacity:.35}}
 body.lobby-live #top{box-shadow:inset 0 -3px 0 #16a34a}
-/* en esta versión el croquis se comparte en vivo: no se usan la copia para celular ni el paso por QR */
-#shareMenu [data-share=phone],#shareMenu [data-share=qrrecv],#shareMenu [data-share=qrsend]{display:none!important}
+/* dentro de un lobby el croquis ya se comparte en vivo: no se usan la copia para celular ni el paso por QR */
+body.lobby-on #shareMenu [data-share=phone],body.lobby-on #shareMenu [data-share=qrrecv],body.lobby-on #shareMenu [data-share=qrsend]{display:none!important}
 .lb-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}.lb-grid b{font-weight:700}
 .lb-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .lb-link{display:flex;gap:6px;margin:6px 0}.lb-link input{flex:1;min-width:0;font:12px ui-monospace,monospace}
@@ -406,7 +406,7 @@ function renderPanel(force){
   const el=$('#lbPanel');if(!el)return;const m=me();
   if(!S){
     if(!force&&lastPanelKey==='idle')return;lastPanelKey='idle';
-    el.innerHTML=`<p style="margin-top:0">Prueba de concepto: varios aparatos trabajan sobre <b>el mismo croquis en vivo</b>. Este computador puede ser el <b>host</b> (tiene el croquis verdadero) o unirse al lobby de otro.</p>
+    el.innerHTML=`<p style="margin-top:0">Varios aparatos trabajan sobre <b>el mismo croquis en vivo</b>. Este computador puede ser el <b>host</b> (tiene el croquis verdadero) o unirse al lobby de otro.</p>
     <div class="lb-in"><label for="lbName">Nombre</label><input id="lbName" value="${esc(m.name||'')}" placeholder="ej: J. Pérez">
     <label for="lbCargo">Cargo</label><input id="lbCargo" value="${esc(m.cargo||'')}" placeholder="ej: Capitán 3ª Cía."></div>
     <div class="lb-row"><button class="pri" id="lbCreate">Crear lobby con este croquis</button></div>
