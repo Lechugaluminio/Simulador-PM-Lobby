@@ -494,6 +494,7 @@ body.fork #shareWrap,body.fork #search,body.fork .master-only{display:none!impor
 body.ro #tools,body.ro #flyZonas,body.ro #flyInst,body.ro #panel,body.ro #sideCarros>.sec:first-child,body.ro #sideLog>.sec:first-child,body.ro .master-only,body.ro #shareWrap,body.ro #search,
 body.ro #menu [data-menu=icbs],body.ro #menu [data-menu=grifos],body.ro #menu [data-menu=localupd],body.ro #viewbar [data-act=undo],body.ro #sideTabs [data-st=sci]{display:none!important}
 body.ro #tray,body.ro #sceneList,body.ro #outList,body.ro #title{pointer-events:none}
+body.ro #sideCarros .help{display:none}
 body.lv1 #viewTabs [data-view=estr],body.lv1 #sideTabs [data-st=log],body.lv1 #lobbyChat{display:none!important}
 body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .fork-only{display:inline-flex!important}
 #btnChanges b{background:#7c3aed;color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
@@ -2115,7 +2116,7 @@ function markHTML(m){
 const MARK_Z={poi:30,div:12,lado:3,texto:2,grifo:2,piscina:2,humo:4,fuego:5,vent:6,piton:20,victima:40,rit:30,escala:25,byr:25,evac:25,remocion:25,usar:25,hazmat:25,grimp:25,patrim:25,pm:50,espera:50,acv:50,pap:50,pas:50,mayday:60};
 function draftFromMarker(pos,ref){if(isDrawing()){draft.push(pos);draftAtt[draft.length-1]=isHoseMode()?ref||null:null;updateDraft();return true;}return false;}
 function makeDraggable(kind,id,el,m){
-  RO_MK.add(m);if(RO)m.setDraggable(false);
+  RO_MK.add(m);if(RO&&m.setDraggable)m.setDraggable(false);
   m.on('dragstart',()=>{if(gMenu&&gMenu.markId===id)closeGrifoMenu();el.classList.add('dragging');el._drag=true;document.body.classList.add('dragging-mark');$('#flyInst').classList.remove('open');});
   m.on('drag',()=>{const t=kind==='unit'?'u':'m';if(!hasAttTo(t,id))return;const o=kind==='unit'?getUnit(id):getMark(id);if(!o)return;const ll=m.getLngLat();o.pos=[ll.lng,ll.lat];syncAtt();
     if(!el._raf)el._raf=requestAnimationFrame(()=>{el._raf=0;pushShapes();syncLabels();});});

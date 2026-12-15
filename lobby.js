@@ -76,7 +76,13 @@ const opSize=op=>JSON.stringify(op).length;
 let S=null;        // sesión activa
 const stats={sent:0,recv:0,bytesOut:0,bytesIn:0,reconnects:0,rtt:null,rttAvg:null,opsOut:0,opsIn:0,hashOk:null,lastHb:0,lastErr:'',started:0,mismatch:0,lat:[]};
 function me(){let m=null;try{m=JSON.parse(LSget(K_ME)||'null');}catch(e){}if(!m)m={};if(!m.cid){m.cid='c'+rid(8);LSset(K_ME,JSON.stringify(m));}return m;}
-function saveMe(name,cargo){const m=me();m.name=name;m.cargo=cargo;LSset(K_ME,JSON.stringify(m));return m;}
+function saveMe(name,cargo,lv){const m=me();m.name=name;m.cargo=cargo;if(lv)m.level=lv;LSset(K_ME,JSON.stringify(m));return m;}
+/* niveles (sistema de honor: cada uno declara el suyo al entrar) */
+const LV_TXT={1:'Voluntario',2:'Capitán u oficial a cargo',3:'Puesto de mando (DPOCI / Telecom)'};
+const LV_DESC={1:'Ve el mapa en escala territorial.',2:'Mapa territorial y estructural, bitácora y chat.',3:'Todas las funciones: edita el croquis, formularios.'};
+function lvHTML(cur){cur=+cur||1;return `<div class="lb-lv">${[1,2,3].map(l=>`<label><input type="radio" name="lbLv" value="${l}" ${l===cur?'checked':''}><span><b>Nivel ${l} · ${LV_TXT[l]}</b><small>${LV_DESC[l]}</small></span></label>`).join('')}</div><p class="lb-note">Elige según tu función en este llamado; cada uno responde por lo que declara.</p>`;}
+const lvPick=()=>+((document.querySelector('input[name=lbLv]:checked')||{}).value||1);
+const lvOf=r=>+(r&&r.lv)||3;
 function saveSess(){if(!S)return;LSset(K_SESS,JSON.stringify({role:S.role,key:S.keyStr,seq:S.seq,created:S.created,title:S.title||''}));}
 function linkFor(keyStr){return location.origin+location.pathname+'#lobby='+keyStr;}
 
@@ -94,10 +100,12 @@ async function start(role,keyStr,opts){
   const base='cpm1/'+(await sha256hex('croquis-pm:'+keyStr)).slice(0,40);
   S={role,keyStr,key,base,tHost:base+'/h',tAll:base+'/a',cid:m.cid,name:m.name||'',cargo:m.cargo||'',
      seq:opts.seq||0,hist:[],roster:new Map(),pending:[],n:0,lastN:new Map(),inQ:Promise.resolve(),outQ:Promise.resolve(),
-     status:'conectando',created:opts.created||Date.now(),hostInfo:null,joined:role==='host',timers:[],closed:false,title:opts.title||''};
+     status:'conectando',created:opts.created||Date.now(),hostInfo:null,joined:role==='host',timers:[],closed:false,title:opts.title||'',
+     lv:role==='host'?3:(+m.level||1)};
+  try{C().setReadOnly(S.lv<3?S.lv:0);}catch(e){}
   Object.assign(stats,{sent:0,recv:0,bytesOut:0,bytesIn:0,reconnects:0,rtt:null,rttAvg:null,opsOut:0,opsIn:0,hashOk:null,lastHb:0,lastErr:'',started:Date.now(),mismatch:0,lat:[]});
   chatLoad();
-  if(role==='host'){synced=snapshot(C().state);S.roster.set(S.cid,{name:S.name,cargo:S.cargo,role:'host',last:Date.now()});}
+  if(role==='host'){synced=snapshot(C().state);S.roster.set(S.cid,{name:S.name,cargo:S.cargo,role:'host',lv:3,last:Date.now()});}
   else synced=null;   // el invitado espera el croquis del host
   saveSess();
   document.body.classList.add('lobby-on');ui();
@@ -109,7 +117,7 @@ async function start(role,keyStr,opts){
     cl.subscribe(role==='host'?S.tHost:S.tAll,{qos:1},err=>{if(err){stats.lastErr='suscripción: '+err.message;return;}
       S.status='en vivo';ui();
       if(role==='host')send('a',{t:'hb',s:S.seq,h:stateHash(C().state),n:S.roster.size,title:C().state.title||'',host:{name:S.name,cargo:S.cargo},v:LOBBY_VER,tm:Date.now()});
-      else send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,have:synced?S.seq:-1,v:LOBBY_VER});});});
+      else send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,lv:S.lv,have:synced?S.seq:-1,v:LOBBY_VER});});});
   cl.on('reconnect',()=>{if(!S)return;stats.reconnects++;S.status='reconectando';ui();});
   cl.on('offline',()=>{if(!S)return;S.status='sin conexión';ui();});
   cl.on('close',()=>{if(!S||S.closed)return;if(S.status==='en vivo'){S.status='reconectando';ui();}});
@@ -130,13 +138,14 @@ async function start(role,keyStr,opts){
 }
 function stop(silent){
   if(!S)return;S.closed=true;S.timers.forEach(clearInterval);try{S.cl&&S.cl.end(true);}catch(e){}
+  try{C().setReadOnly(0);}catch(e){}
   S=null;synced=null;LSdel(K_SESS);document.body.classList.remove('lobby-on','lobby-live');chatOpen=false;unread=0;const cp=$('#lbChat');if(cp)cp.remove();ui();
 }
 
 /* ---------- envío (en orden) ---------- */
 function send(dir,msg){if(!S||!S.cl)return;const cl=S.cl,topic=dir==='h'?S.tHost:S.tAll,key=S.key;
   S.outQ=S.outQ.then(()=>seal(key,msg)).then(u=>{stats.sent++;stats.bytesOut+=u.length;cl.publish(topic,u,{qos:1,retain:false});}).catch(e=>{stats.lastErr='envío: '+(e.message||e);});}
-function sendRoster(){send('a',{t:'roster',list:[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role}))});}
+function sendRoster(){send('a',{t:'roster',list:[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r)}))});}
 
 /* ---------- cambios locales ---------- */
 function stampLog(op){   // la bitácora registra quién hizo cada cambio
@@ -186,12 +195,12 @@ function handle(m){
 }
 function hostHandle(m){
   const r=m.cid&&S.roster.get(m.cid);if(r)r.last=Date.now();
-  if(m.t==='chat'){if(!r){send('a',{t:'rejoin',to:m.cid});return;}
+  if(m.t==='chat'){if(!r){send('a',{t:'rejoin',to:m.cid});return;}if(lvOf(r)<2)return;
     const msg=Object.assign({},m.m,{cid:m.cid,name:r.name||'Sin nombre',cargo:r.cargo||''});delete msg.pend;   // el nombre lo pone el host (el que usó al entrar)
     chatAdd(msg);send('a',{t:'chat',m:msg});return;}
   if(m.t==='hello'){
     const isNew=!S.roster.has(m.cid);
-    S.roster.set(m.cid,{name:m.name||'Sin nombre',cargo:m.cargo||'',role:'editor',last:Date.now()});
+    S.roster.set(m.cid,{name:m.name||'Sin nombre',cargo:m.cargo||'',role:'editor',lv:Math.min(3,Math.max(1,+m.lv||3)),last:Date.now()});
     flush();   // que el estado del host esté al día antes de mandarlo
     if(S.chat.length)setTimeout(()=>{if(S)send('a',{t:'chatlog',to:m.cid,list:S.chat.slice(-100)});},300);
     if(m.have>=0&&S.hist.length&&m.have>=S.hist[0].s-1&&m.have<=S.seq)send('a',{t:'batch',to:m.cid,ops:S.hist.filter(e=>e.s>m.have),s:S.seq});
@@ -199,6 +208,7 @@ function hostHandle(m){
     sendRoster();if(isNew)C().toast('Se unió '+(m.name||'alguien')+(m.cargo?' · '+m.cargo:''));ui();return;}
   if(m.t==='op'){
     if(!S.roster.has(m.cid)){send('a',{t:'rejoin',to:m.cid});return;}   // el host se reinició: que vuelva a saludar
+    if(lvOf(S.roster.get(m.cid))<3)return;   // niveles 1 y 2 solo ven
     const last=S.lastN.get(m.cid)||0;if(m.n<=last)return;S.lastN.set(m.cid,m.n);
     flush();
     stats.opsIn++;const s=++S.seq;push({s,by:m.cid,n:m.n,op:m.op});
@@ -242,7 +252,7 @@ function guestHandle(m){
     ui();return;}
   if(m.t==='pong'){const rtt=Date.now()-m.tm;stats.rtt=rtt;stats.rttAvg=stats.rttAvg==null?rtt:Math.round(stats.rttAvg*.7+rtt*.3);ui();return;}
   if(m.t==='roster'){S.rosterList=m.list;ui();return;}
-  if(m.t==='rejoin'){send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,have:S.seq,v:LOBBY_VER});return;}
+  if(m.t==='rejoin'){send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,lv:S.lv,have:S.seq,v:LOBBY_VER});return;}
   if(m.t==='close'){const t=C().state.title;stop(true);C().toast('El host cerró el lobby. Tu copia del croquis queda en este aparato'+(t?' ('+t+')':'')+'.',null,8000);return;}
 }
 function applyStep(list){
@@ -278,6 +288,9 @@ body.lobby-live #top{box-shadow:inset 0 -3px 0 #16a34a}
 .lb-roster .r{font-size:11px;font-weight:800;text-transform:uppercase;opacity:.7;margin-left:6px}
 .lb-in{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin:8px 0}
 .lb-note{font-size:12px;opacity:.8}
+.lb-lv{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.lb-lv label{display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:7px 9px;cursor:pointer}
+.lb-lv label:has(input:checked){border-color:#1d6fe8;background:rgba(29,111,232,.08)}.lb-lv input{margin-top:3px}.lb-lv b{display:block;font-size:13px}.lb-lv small{display:block;font-size:12px;opacity:.8}
+.lb-lvd summary{cursor:pointer;font-size:13px;font-weight:700;margin:4px 0}
 .lb-ok{color:#15803d;font-weight:800}.lb-bad{color:#b91c1c;font-weight:800}
 #lobbyChat{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line,#ccc);border-radius:8px;padding:4px 10px;font:800 12px/1.1 var(--fb,system-ui);cursor:pointer;background:var(--panel,#fff);color:var(--ink,#111);margin-left:6px}
 #lobbyChat b{background:#dc2626;color:#fff;border-radius:9px;padding:1px 6px;font-size:11px}
@@ -322,7 +335,7 @@ function chatAdd(msg,quiet){if(!S||!msg||!msg.id||!msg.x)return;
   const i=S.chat.findIndex(x=>x.id===msg.id);
   if(i>=0)S.chat[i]=Object.assign({},msg,{pend:false});
   else{S.chat.push(msg);S.chat.sort((a,b)=>a.tm-b.tm);
-    if(msg.cid!==S.cid&&!quiet&&!chatOpen){unread++;C().toast('💬 '+(msg.name||'Alguien')+': '+String(msg.x).slice(0,90));}}
+    if(msg.cid!==S.cid&&!quiet&&!chatOpen&&S.lv>=2){unread++;C().toast('💬 '+(msg.name||'Alguien')+': '+String(msg.x).slice(0,90));}}
   if(S.chat.length>CHAT_MAX)S.chat.splice(0,S.chat.length-CHAT_MAX);
   chatSave();chatRender();ui();}
 function chatSend(text,at){text=String(text||'').trim();if(!text||!S)return false;
@@ -358,7 +371,7 @@ function chatRender(){const L=$('#lcList');if(!L||!S)return;const n=nOnline();co
   L.innerHTML=S.chat.length?S.chat.map(x=>{const mine=x.cid===S.cid;return `<div class="lc-m${mine?' me':''}${x.pend?' pend':''}">
     <div class="lc-who">${esc(mine?'Tú':x.name||'Sin nombre')}${x.cargo&&!mine?` <i>${esc(x.cargo)}</i>`:''} <span>${hm(x.tm)}${x.pend?' · enviando…':''}</span></div>
     <div class="lc-x2">${esc(x.x)}</div>
-    <div class="lc-a">${x.at?`<button data-lc="map" data-id="${esc(x.id)}">📍 Ver en el mapa</button>`:''}<button data-lc="log" data-id="${esc(x.id)}" title="Copiar a la bitácora del incidente">→ Bitácora</button></div></div>`;}).join('')
+    <div class="lc-a">${x.at?`<button data-lc="map" data-id="${esc(x.id)}">📍 Ver en el mapa</button>`:''}${S.lv>=3?`<button data-lc="log" data-id="${esc(x.id)}" title="Copiar a la bitácora del incidente">→ Bitácora</button>`:''}</div></div>`;}).join('')
     :'<p class="lc-empty">Todavía no hay mensajes. Lo que escribas lo ven todos los del lobby, con tu nombre.</p>';
   if(atEnd||L._n!==S.chat.length)L.scrollTop=L.scrollHeight;L._n=S.chat.length;}
 
@@ -379,12 +392,13 @@ function renderPanel(force){
     <div class="lb-in"><label for="lbName">Nombre</label><input id="lbName" value="${esc(m.name||'')}" placeholder="ej: J. Pérez">
     <label for="lbCargo">Cargo</label><input id="lbCargo" value="${esc(m.cargo||'')}" placeholder="ej: Capitán 3ª Cía."></div>
     <div class="lb-row"><button class="pri" id="lbCreate">Crear lobby con este croquis</button></div>
-    <p class="lb-note">Para unirte a un lobby abre el link o escanea el QR que muestra el host. También puedes pegar el link aquí:</p>
+    <p class="lb-note">Quien crea el lobby queda como <b>nivel 3 · puesto de mando</b>. Para unirte a un lobby abre el link o escanea el QR que muestra el host. También puedes pegar el link aquí:</p>
+    <details class="lb-lvd"><summary>Tu nivel al unirte</summary>${lvHTML(m.level)}</details>
     <div class="lb-link"><input id="lbJoinUrl" placeholder="https://…#lobby=…"><button id="lbJoin">Unirme</button></div>
     <p class="lb-note">Todo viaja cifrado de extremo a extremo; el servidor de mensajes (EMQX público) no puede leer el croquis y no guarda nada.</p>`;
     const nm=()=>{const n=$('#lbName').value.trim(),c=$('#lbCargo').value.trim();if(!n){C().toast('Escribe tu nombre');$('#lbName').focus();return null;}return saveMe(n,c);};
     $('#lbCreate').onclick=()=>{if(!nm())return;createLobby();};
-    $('#lbJoin').onclick=()=>{if(!nm())return;const v=$('#lbJoinUrl').value.trim(),k=(v.match(/#lobby=([A-Za-z0-9_-]{20,})/)||[])[1]||(/^[A-Za-z0-9_-]{40,}$/.test(v)?v:null);
+    $('#lbJoin').onclick=()=>{if(!nm())return;saveMe($('#lbName').value.trim(),$('#lbCargo').value.trim(),lvPick());const v=$('#lbJoinUrl').value.trim(),k=(v.match(/#lobby=([A-Za-z0-9_-]{20,})/)||[])[1]||(/^[A-Za-z0-9_-]{40,}$/.test(v)?v:null);
       if(!k){C().toast('El link no parece de un lobby');return;}joinLobby(k);};
     return;}
   const link=linkFor(S.keyStr);
@@ -409,7 +423,7 @@ function renderPanel(force){
     ${S.role!=='host'?`<span>Host</span><b>${esc(S.hostInfo?(S.hostInfo.name||'')+(S.hostInfo.cargo?' · '+S.hostInfo.cargo:''):'—')}</b>`:''}
     <span>Tú</span><b>${esc(S.name)}${S.cargo?' · '+esc(S.cargo):''}</b>`;
   const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,last:r.last})):(S.rosterList||[]);
-  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host':'editor'}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')||'<li class="lb-note">Nadie más aún</li>';
+  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')||'<li class="lb-note">Nadie más aún</li>';
   $('#lbDiag').innerHTML=`<span>Servidor</span><b>${esc((window.__LOBBY_BROKER||BROKER).replace('wss://',''))}</b>
     <span>Cambios en orden</span><b>n° ${S.seq}</b>
     ${S.role!=='host'?`<span>Ida y vuelta al host</span><b>${stats.rtt==null?'—':stats.rtt+' ms'}${stats.rttAvg!=null?' (prom. '+stats.rttAvg+' ms)':''}</b>
@@ -439,8 +453,9 @@ function joinFromHash(keyStr){
   C().openModal('Unirse al lobby',`<p style="margin-top:0">Te invitaron a un <b>lobby en vivo</b>. Al unirte verás el croquis del host y tus cambios le llegarán a todos.</p>
     <div class="lb-in"><label for="lbName">Nombre</label><input id="lbName" value="${esc(m.name||'')}" placeholder="ej: J. Pérez">
     <label for="lbCargo">Cargo</label><input id="lbCargo" value="${esc(m.cargo||'')}" placeholder="ej: Teniente 1° 7ª Cía."></div>
+    ${lvHTML(m.level)}
     <p class="lb-note">El croquis que tenías en este aparato se guarda y puedes recuperarlo al salir.</p>`,
-    [{label:'Cancelar'},{label:'Unirme',cls:'pri',fn:()=>{const n=$('#lbName').value.trim();if(!n){C().toast('Escribe tu nombre');return false;}saveMe(n,$('#lbCargo').value.trim());joinLobby(keyStr);}}]);
+    [{label:'Cancelar'},{label:'Unirme',cls:'pri',fn:()=>{const n=$('#lbName').value.trim();if(!n){C().toast('Escribe tu nombre');return false;}saveMe(n,$('#lbCargo').value.trim(),lvPick());joinLobby(keyStr);}}]);
   setTimeout(()=>{const i=$('#lbName');if(i&&!i.value)i.focus();},50);
 }
 
