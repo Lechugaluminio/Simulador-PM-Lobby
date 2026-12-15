@@ -18,7 +18,7 @@ const LOBBY_VER=2;
 const BROKER='wss://broker.emqx.io:8084/mqtt';
 const MQTT_URLS=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'];
 const K_SESS='croquisPM.lobby.v1', K_ME='croquisPM.lobbyMe.v1', K_BACKUP='croquisPM.lobbyBackup.v1';
-const COLS=['units','shapes','marks','log'], SCAL=['title','address','startedAt','center'];
+const COLS=['units','shapes','marks','log'], SCAL=['title','address','startedAt','center','alarm','icbs'];
 const HB_MS=4000, PING_MS=10000, LITE_MS=60000, HOST_LOST_MS=15000, GUEST_GONE_MS=35000, LITE_GONE_MS=150000, HIST_MAX=3000;
 /* nivel 1 = modo liviano: no pregunta por el host cada 10 s (solo avisa que sigue cada 60 s), no recibe el chat y no figura uno por uno en la lista */
 const C=()=>window.__croquis;

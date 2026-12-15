@@ -305,6 +305,8 @@ body.view-terr .lblw.k-ataque{display:none}
 .dimf{opacity:.16!important}
 .pz{position:absolute;left:-9px;top:-11px;z-index:3;background:#111;color:#fff;font-family:var(--fc);font-weight:800;font-size:calc(11px * var(--tok));line-height:1;padding:.2em .34em;border-radius:4px;border:1.5px solid #fff;pointer-events:none;white-space:nowrap}
 body.view-terr .pz{display:none}
+.saac-l{font:800 11px/1.2 var(--fc);background:#fff;color:#111;border:1.5px dashed #111;border-radius:5px;padding:1px 6px;white-space:nowrap;pointer-events:none}.saac-l.far{color:#fff;background:#d00000;border-color:#d00000}
+body.view-estr .saac-l{display:none}
 .fcolw{width:0;height:0}
 body:not(.view-estr) .fcolw{display:none}
 .fcol{position:absolute;left:0;top:0;background:rgba(255,255,255,.97);border:2px solid #111;border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.4);font-family:var(--fc);font-size:calc(13px * var(--tok));min-width:calc(118px * var(--tok));overflow:hidden;cursor:default;color:#111;white-space:nowrap;user-select:none}
@@ -826,7 +828,8 @@ const SC_TERR=new Set(['pm','espera','acv','pap','pas','piscina','grifo','abast'
 const SC_ESTR=new Set(['piton','humo','muro','vent','escala','byr','evac','remocion','usar','hazmat','grimp','patrim']);
 const scaleOf=k=>SC_TERR.has(k)?'terr':SC_ESTR.has(k)?'estr':'both';
 const PITON_TYPES=['38 mm','45 mm','52 mm','70 mm','Monitor','Espuma'];
-const ATAQUE_MM=['38 mm','45 mm','52 mm','70 mm'],ABAST_MM=['75 mm','110 mm'];
+const ATAQUE_MM=['38 mm','45 mm','52 mm','70 mm'],ABAST_MM=['75 mm','110 mm','LDH 125 mm'];   // LDH: manguera de 5" o más (POE-SAAC)
+const isLDH=s=>s&&s.kind==='abast'&&(/\bLDH\b/i.test(s.label||'')||mmOf(s)>=125);
 /* Medidas en milímetros (como en Bomberos de Chile). Los croquis antiguos traían pulgadas: se convierten al abrirlos. */
 const INCH_RE=/(^|[^\d])(1\s?½|1\s1\/2|1\s?¾|1\s3\/4|2\s?½|2\s1\/2|1|2|3|4)\s?(?:"|”|''|pulg(?:adas?|\.)?)|(^|[^\d])(1\s?½|1\s?¾|2\s?½)(?!\d)/g;
 const INCH_MM={'1':'25','1½':'38','11/2':'38','1¾':'45','13/4':'45','2':'52','2½':'70','21/2':'70','3':'75','4':'110'};
@@ -932,7 +935,7 @@ function floorField(o){const sid=sidAt(posOf(o)),st=sid&&getShape(sid);const fl=
   if(fl.length<=9)return `<label class="l">Piso</label>${segBtns('piso',[['','Sin piso'],...fl.map(f=>[f,floorTag(f)])],o.piso||'')}`;
   return `<label class="l">Piso</label><div class="cnt"><button data-act="pisoStep" data-v="-1">−</button><b style="min-width:70px">${o.piso?floorTag(o.piso):'Sin piso'}</b><button data-act="pisoStep" data-v="1">+</button><button data-act="piso" data-v="" style="width:auto;font-size:14px;padding:6px 10px">Sin piso</button></div>`;}
 const shapeText=(x,vw)=>x.kind==='zrm'?['ZRM',x.label||''].filter(Boolean).join(' · '):x.kind==='zesp'?zespName(x):[(vw||settings.view)==='estr'&&FLOOR_SHAPES.has(x.kind)&&x.piso?floorTag(x.piso):'',x.label||''].filter(Boolean).join(' · ');
-function withMM(label,v){label=(label||'').trim();const re=/\b\d{2,3}\s?mm\b/;if(re.test(label))return label.replace(re,v);return label?v+' · '+label:v;}
+function withMM(label,v){label=(label||'').trim().replace(/\bLDH\s*/i,'');const re=/\b\d{2,3}\s?mm\b/;if(re.test(label))return label.replace(re,v);return label?v+' · '+label:v;}
 const DIRS=[['0','↑'],['45','↗'],['90','→'],['135','↘'],['180','↓'],['225','↙'],['270','←'],['315','↖']];
 const ACC_COLOR='#111111';   // accesos: flecha cuyo cuerpo es una escala
 const ACC_TIP='#22c55e';     // punta verde de la escala de acceso
@@ -1118,15 +1121,37 @@ const isCompact=()=>window.matchMedia('(max-width:900px)').matches;
 function saveFork(){LS.set(KEY_FORK,JSON.stringify({fid:forkFid,at:forkAt,base:forkBase,state,view:forkView,types:settings.types}));}
 function saveSettings(){LS.set(KEY_SET,JSON.stringify(settings));}
 const ORD_TXT=['','1ª','2ª','3ª','4ª','5ª','6ª'];
+/* SAAC: cada PAP abastece a un PAS (línea punteada con la distancia; sobre 2 km corresponde una cisterna adicional) */
+const PAP_MAX=2000;
+function saacLinks(){const pas=state.marks.filter(m=>m.kind==='pas'&&m.pos),out=[];
+  for(const m of state.marks){if(m.kind!=='pap'||!m.pos)continue;
+    let t=m.pas?pas.find(x=>x.id===m.pas):null;
+    if(!t&&m.pas===undefined&&pas.length===1)t=pas[0];   // con un solo PAS se une solo
+    if(t)out.push({pap:m,pas:t,d:distM(m.pos,t.pos)});}
+  return out;}
+function saacFix(){const pas=state.marks.filter(m=>m.kind==='pas');if(pas.length!==1)return;for(const m of state.marks)if(m.kind==='pap'&&m.pas===undefined)m.pas=pas[0].id;}   // con un solo PAS, cada PAP nuevo queda unido a él
+const kmTxt=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+const mkSaac=new Map();
+function syncSaac(){
+  if(!mapReady||!map.getSource('saac'))return;const L=saacLinks(),seen=new Set();
+  map.getSource('saac').setData({type:'FeatureCollection',features:L.map(l=>({type:'Feature',properties:{far:l.d>PAP_MAX?1:0},geometry:{type:'LineString',coordinates:[l.pap.pos,l.pas.pos]}}))});
+  for(const l of L){const k=l.pap.id;seen.add(k);let r=mkSaac.get(k);
+    if(!r){const el=document.createElement('div');el.className='saac-l';const mk=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(l.pap.pos).addTo(map);r={mk,el};mkSaac.set(k,r);}
+    r.mk.setLngLat([(l.pap.pos[0]+l.pas.pos[0])/2,(l.pap.pos[1]+l.pas.pos[1])/2]);
+    const h=(l.d>PAP_MAX?'⚠ ':'')+kmTxt(l.d)+(l.d>PAP_MAX?' · +1 cisterna':'');if(r.el._h!==h){r.el.textContent=h;r.el._h=h;r.el.classList.toggle('far',l.d>PAP_MAX);}}
+  for(const [k,r] of mkSaac)if(!seen.has(k)){r.mk.remove();mkSaac.delete(k);}
+}
 function alarmTitle(){   // al sumar carros de una alarma mayor, el título pasa a "2ª Alarma · dirección"
   let mx=0;for(const u of state.units){const w=+u.wave;if(w>=1&&w<=6&&w>mx)mx=w;}
   if(mx<=(+state.alarm||0))return;state.alarm=mx;
+  if(mx>=3&&!(state.log||[]).some(e=>e.k==='saac')){addLog({c:'crit',k:'saac',x:'3ª alarma: se establece el SAAC, sistema de abastecimiento de altos caudales (POE-SAAC) · 1-15'});
+    setTimeout(()=>toast('3ª alarma: se establece el SAAC (POE-SAAC). Une cada PAP con su PAS en el panel del PAP.',null,8000),50);}
   const parts=String(state.title||'').split(' · ').map(x=>x.trim()).filter(Boolean);
   const addr=parts.length>1?parts[parts.length-1]:(String(state.address||'').split(',')[0].trim()||parts[0]||'');
   state.title=ORD_TXT[mx]+' Alarma'+(addr?' · '+addr:'');const t=$('#title');if(t&&document.activeElement!==t)t.value=state.title;
 }
 function commit(opts){
-  alarmTitle();syncAtt();try{refreshSides();}catch(e){console.warn('lados',e);}
+  alarmTitle();saacFix();syncAtt();try{refreshSides();}catch(e){console.warn('lados',e);}
   let s=JSON.stringify(state);
   const sk=skipLog;skipLog=false;
   if(s!==lastSaved){if(!sk)try{logDiff(JSON.parse(lastSaved),state);s=JSON.stringify(state);}catch(e){console.warn('bitácora',e);}
@@ -1529,8 +1554,11 @@ function addShapeLayers(){
   L({id:'fuego-line',type:'line',source:'shapes',filter:K('fuego'),paint:{'line-color':'#ff2020','line-width':3.5,'line-opacity':D(1)},layout:{'line-join':'round'}});
   L({id:'trazo-casing',type:'line',source:'shapes',filter:K('trazo'),paint:{'line-color':'#000','line-width':6,'line-opacity':D(0.5)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'trazo-line',type:'line',source:'shapes',filter:K('trazo'),paint:{'line-color':'#ffffff','line-width':3,'line-dasharray':[2,2],'line-opacity':D(1)},layout:{'line-join':'round'}});
-  L({id:'abast-casing',type:'line',source:'shapes',filter:K('abast'),paint:{'line-color':'#ffffff','line-width':10,'line-opacity':D(.9)},layout:{'line-cap':'round','line-join':'round'}});
-  L({id:'abast-line',type:'line',source:'shapes',filter:K('abast'),paint:{'line-color':ABAST_COLOR,'line-width':6,'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
+  L({id:'abast-casing',type:'line',source:'shapes',filter:K('abast'),paint:{'line-color':'#ffffff','line-width':['case',['==',['get','ldh'],1],15,10],'line-opacity':D(.9)},layout:{'line-cap':'round','line-join':'round'}});
+  map.addSource('saac',{type:'geojson',data:EMPTY});
+  L({id:'saac-casing',type:'line',source:'saac',paint:{'line-color':'#fff','line-width':5,'line-opacity':.85}});
+  L({id:'saac-line',type:'line',source:'saac',paint:{'line-color':['case',['==',['get','far'],1],'#d00000','#111'],'line-width':2.5,'line-dasharray':[2.5,2]}});
+  L({id:'abast-line',type:'line',source:'shapes',filter:K('abast'),paint:{'line-color':ABAST_COLOR,'line-width':['case',['==',['get','ldh'],1],10.5,6],'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'corte-casing',type:'line',source:'shapes',filter:K('corte'),paint:{'line-color':'#000','line-width':12,'line-opacity':.6},layout:{'line-join':'round'}});
   L({id:'corte-line',type:'line',source:'shapes',filter:K('corte'),paint:{'line-color':'#e00000','line-width':9},layout:{'line-join':'round'}});
   L({id:'corte-dash',type:'line',source:'shapes',filter:K('corte'),paint:{'line-color':'#ffffff','line-width':9,'line-dasharray':[0.6,0.6]},layout:{'line-join':'round'}});
@@ -1575,7 +1603,7 @@ const EST_TONES=['#ffb703','#ffc53d','#f5a300','#ffcf5c','#ffad14','#ffbd2e','#f
 function estTones(st){const m=new Map();for(const g of structClusters(st))g.forEach((s,i)=>m.set(s.id,EST_TONES[i%EST_TONES.length]));return m;}
 function shapesGeo(){const fs=[];const ET=estTones();
   for(const s of state.shapes){if(!s.coords||s.coords.length<2)continue;
-    const props=Object.assign({id:s.id,kind:s.kind,color:s.color||LINE_COLORS[0],dim:isDim(s)?1:0},s.kind==='estructura'&&ET.has(s.id)?{ec:ET.get(s.id)}:{},s.kind==='zesp'?{ecolor:zespColor(s)}:{},trenOn()&&TR&&TR.byShape.get(s.id)?{tc:trenColor(TR.byShape.get(s.id))}:{});
+    const props=Object.assign({id:s.id,kind:s.kind,color:s.color||LINE_COLORS[0],dim:isDim(s)?1:0},s.kind==='estructura'&&ET.has(s.id)?{ec:ET.get(s.id)}:{},s.kind==='zesp'?{ecolor:zespColor(s)}:{},isLDH(s)?{ldh:1}:{},trenOn()&&TR&&TR.byShape.get(s.id)?{tc:trenColor(TR.byShape.get(s.id))}:{});
     if(POLY_KINDS.includes(s.kind)&&s.coords.length>=3){fs.push({type:'Feature',properties:props,geometry:{type:'Polygon',coordinates:[[...s.coords,s.coords[0]]]}});continue;}
     // con un piso elegido, de una línea que no es de ese piso solo se atenúa el tramo dentro del edificio
     const st=props.dim&&LINE_SPLIT.has(s.kind)&&floorSel&&getShape(floorSel.sid);
@@ -2521,7 +2549,7 @@ function deleteSelected(){
 function render(){
   TR=computeTrenes();
   if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();}
-  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();renderEnRuta();renderLog();renderTrenes();
+  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();
   const ti=$('#title');if(document.activeElement!==ti)ti.value=state.title||'';
 }
 function renderMapOnly(){TR=computeTrenes();if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();}renderLists();renderSummary();renderLog();}
@@ -2603,6 +2631,10 @@ function renderPanel(){
       if(sidAt(m.pos))h+=`<div class="seg" style="margin-top:6px">${['Red seca rota','Conectado red seca','Ascensor bloqueado'].map(q=>`<button data-act="qtext" data-v="${q}" class="${m.text===q?'on':''}">${q}</button>`).join('')}</div>`;}
     if(m.kind==='mayday')h+=`<label class="l">Estado</label>${segBtns('mstate',[['activo','Activo'],['resuelto','✓ Resuelto (bombero fuera)']],m.mstate||'activo')}`;
     if(m.kind==='mayday')h+=`<label class="l">Rótulo bajo la pastilla (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: piso 2 · lado C">`;
+    if(m.kind==='pap'){const pas=state.marks.filter(x=>x.kind==='pas'&&x.pos),L=saacLinks().find(l=>l.pap.id===m.id);
+      h+=`<label class="l">Abastece al PAS</label>${pas.length?`<div class="seg">${pas.map((x,i)=>`<button data-act="papPas" data-v="${esc(x.id)}" class="${L&&L.pas.id===x.id?'on':''}">PAS ${i+1}${instT(x)?' · '+esc(instT(x)):''}</button>`).join('')}<button data-act="papPas" data-v="" class="${!L?'on':''}">Ninguno</button></div>`:'<p class="help">Aún no hay un PAS en el croquis.</p>'}
+        ${L?`<div class="meta">Distancia al PAS: <b style="color:${L.d>PAP_MAX?'#d00000':'inherit'}">${kmTxt(L.d)}</b>${L.d>PAP_MAX?' · sobre 2 km corresponde una cisterna adicional (POE-SAAC)':''}</div>`:''}`;}
+    if(m.kind==='pas'){const L=saacLinks().filter(l=>l.pas.id===m.id);if(L.length)h+=`<div class="meta">Lo abastece${L.length>1?'n':''} ${L.length} PAP: ${L.map(l=>`<b style="color:${l.d>PAP_MAX?'#d00000':'inherit'}">${kmTxt(l.d)}</b>`).join(' · ')}</div>`;}
     if(INST_K.has(m.kind))h+=`<label class="l">Detalle (opcional)</label><input id="pnText" type="text" value="${esc(instT(m))}" placeholder="${m.kind==='pm'?'ej: K-3 · 2° Comandante':m.kind==='acv'?'ej: a cargo SAMU · S-2':m.kind==='espera'?'ej: a cargo Ayudante 5ª':'ej: a cargo Teniente 3ª · B-3'}">`;
     if(EQ_KINDS.includes(m.kind)){const sc=state.units.filter(u=>u.pos&&u.status!=='retirado').sort((a,b)=>a.code.localeCompare(b.code,'es',{numeric:true}));
       h+=`<label class="l">Compañía / carro (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="${m.kind==='escala'?'ej: Q-7 · escala de 10 m lado B':'ej: 7ª Cía. · piso 2'}">`+
@@ -2700,6 +2732,7 @@ function onPanelClick(ev){
     case 'qtext':o.text=v;commit();break;
     case 'orient':orientA();break;
     case 'quick':o.label=withMM(o.label,v);commit();break;
+    case 'papPas':o.pas=v||null;commit();break;
     case 'color':o.color=v;lastLineColor=v;commit();break;
     case 'zespn':{o.ename=v;const d=ZESP_NAMES.find(x=>x[0]===v);if(d)o.ecolor=d[1];commit();break;}
     case 'zespc':o.ecolor=v;commit();break;
@@ -3572,9 +3605,9 @@ async function sciDPOCI(tpl){
       const X=v=>dcol(v)===0?LX:RX0+(dcol(v)-.5)*CW,Yc=v=>y+12+ri(v)*RH+RH/2,W=v=>v.t==='u'?70:52,Hh=v=>v.t==='u'?24:18;
       pg.drawText('TREN '+b.c.n,{x:RX0-14,y:H-(y+9),size:7.5,font:K.FB,color:K.ink});
       for(const e of G.E){if(!vis.includes(e.a)||!vis.includes(e.b))continue;const x1=X(e.a)-W(e.a)/2,y1=Yc(e.a),x2=X(e.b)+W(e.b)/2,y2=Yc(e.b),bx=x1-10;
-        const th=e.mm>=100?2.6:e.mm>=70?1.9:1.3;
+        const th=e.mm>=125?3.4:e.mm>=100?2.6:e.mm>=70?1.9:1.3;
         pg.drawLine({start:{x:x1,y:H-y1},end:{x:bx,y:H-y1},thickness:th,color:K.ink});pg.drawLine({start:{x:bx,y:H-y1},end:{x:bx,y:H-y2},thickness:th,color:K.ink});pg.drawLine({start:{x:bx,y:H-y2},end:{x:x2,y:H-y2},thickness:th,color:K.ink});
-        if(e.mm)K.line(pg,e.mm+'',(bx+x2)/2-6,y2-3,30,6.5);}
+        if(e.mm)K.line(pg,e.mm>=125?'LDH':e.mm+'',(bx+x2)/2-6,y2-3,30,6.5);}
       for(const v of vis){const x=X(v),yc=Yc(v),w=W(v),h=Hh(v);
         pg.drawRectangle({x:x-w/2,y:H-yc-h/2,width:w,height:h,borderColor:K.ink,borderWidth:v.t==='u'?1.2:.8,color:rgb(1,1,1)});
         if(v.t==='u'){const np=pit(v),g=v.grifo?(v.seco>=v.grifo?'G seco':'G'):'',pp=v.o.pos?state.marks.filter(m=>(m.kind==='pap'||m.kind==='pas')&&!G.N.has('m:'+m.id)&&distM(m.pos,v.o.pos)<25).map(m=>m.kind.toUpperCase()):[];

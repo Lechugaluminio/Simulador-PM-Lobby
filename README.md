@@ -55,7 +55,8 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
    | `B-9 (Alimenta Mecánica)` | Función del carro con el carro al que alimenta, tomado del mismo despacho: *Alimenta M-9* |
 | `QR-8 (Q-8)` | Nota del carro (*Como Q-8*) |
    | `B-1 QN` | Carro de otro cuerpo (`B-1QN`), distinto del `B-1` |
-   | Carros de una alarma mayor (pegados o agregados a mano con la salida 1ª…6ª) | El título pasa a *1ª Alarma · dirección*, *2ª Alarma · dirección*…; nunca baja |
+   | 3ª alarma | Se anota en la bitácora que se establece el **SAAC** (POE-SAAC, clave 1-15) y se recuerda unir cada PAP con su PAS |
+| Carros de una alarma mayor (pegados o agregados a mano con la salida 1ª…6ª) | El título pasa a *1ª Alarma · dirección*, *2ª Alarma · dirección*…; nunca baja |
 | Incendio o alarma con la lista acumulada | Solo se agregan los carros nuevos, con la salida de esa publicación: si primero se pegó el 10-0 y luego el incendio, los del 10-0 quedan como despacho inicial y el resto como 1ª alarma |
 
    Con un enlace, el texto se pide al servicio público de X para insertar publicaciones (no requiere cuenta ni clave); lo único que se envía es el enlace. En Android, con la app instalada (*Agregar a la pantalla principal* / *Instalar app* en Chrome), **Croquis PM** aparece en el menú *Compartir* de la app de X y la publicación llega directo.
@@ -163,13 +164,14 @@ La barra lateral va en tres secciones, de arriba abajo: **zonas, trazo, texto y 
 | Puesto de Comando | `2` | Territorio | Rectángulo naranja con **PC** (estándar SCI) |
 | Punto de interés | `I` | ambas | Círculo morado con una **i** y un texto de detalle, para marcar algo que no tiene otro ícono (un estanque de gas, un perro suelto, un acceso por pasaje). Lleva piso si está dentro de la estructura |
 | *(todas las instalaciones)* | | | PC, E, ACV, PAP, PAS y piscina llevan un **detalle** opcional bajo el ícono, por ejemplo quién está a cargo; el ícono no cambia |
+| PAP → PAS | | Territorio | En el panel del PAP se elige **a qué PAS abastece** (con un solo PAS se une solo). Una **línea punteada** une ambos con la distancia; sobre **2 km** la línea y el rótulo pasan a rojo con *+1 cisterna* (POE-SAAC). El panel del PAS muestra cuántos PAP lo abastecen |
 | Zona de espera | `7` | Territorio | Círculo amarillo con **E** |
 | ACV | `8` | Territorio | Círculo amarillo: área de concentración de víctimas |
 | PAP | `9` | Territorio | Círculo amarillo: puesto de abastecimiento primario |
 | PAS | `0` | Territorio | Círculo amarillo: puesto de abastecimiento secundario |
 | Piscina | — | Territorio | Rectángulo azul con olas: estanque que alimenta a una BT o a un PAP |
 | Conexión | — | ambas | Se crea sola al sacar una manguera desde la punta de otra: manifold, gemelo, trifurcación o unión (se fija en su panel) |
-| Abastec. (línea de abastecimiento) | `B` | Territorio | Línea azul oscuro gruesa con flecha: grifo → Z, PAP o PAS → bomba; diámetro de 75 o 110 mm; queda conectada a cada grifo, carro o conexión que toca |
+| Abastec. (línea de abastecimiento) | `B` | Territorio | Línea azul oscuro gruesa con flecha: grifo → Z, PAP o PAS → bomba; diámetro de 75 o 110 mm, o **LDH 125 mm** (manguera de 5" o más del POE-SAAC: se dibuja más gruesa y sale rotulada *LDH* en la Planilla B); queda conectada a cada grifo, carro o conexión que toca |
 | Calle cortada | `Q` | Territorio | Franja roja y blanca sobre la calle |
 | Trazo | `K` | ambas | Trazo punteado libre |
 | Texto | `T` | ambas | Rótulo libre |
