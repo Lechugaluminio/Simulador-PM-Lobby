@@ -490,6 +490,11 @@ body.sun #flyZonas .zn{border-width:4px}
 #forkInfo b{font-size:18px;font-weight:800}
 body.fork #top{border-bottom-color:#7c3aed}
 body.fork #shareWrap,body.fork #search,body.fork .master-only{display:none!important}
+/* solo ver (niveles del lobby) */
+body.ro #tools,body.ro #flyZonas,body.ro #flyInst,body.ro #panel,body.ro #sideCarros>.sec:first-child,body.ro #sideLog>.sec:first-child,body.ro .master-only,body.ro #shareWrap,body.ro #search,
+body.ro #menu [data-menu=icbs],body.ro #menu [data-menu=grifos],body.ro #menu [data-menu=localupd],body.ro #viewbar [data-act=undo],body.ro #sideTabs [data-st=sci]{display:none!important}
+body.ro #tray,body.ro #sceneList,body.ro #outList,body.ro #title{pointer-events:none}
+body.lv1 #viewTabs [data-view=estr],body.lv1 #sideTabs [data-st=log],body.lv1 #lobbyChat{display:none!important}
 body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .fork-only{display:inline-flex!important}
 #btnChanges b{background:#7c3aed;color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
 .tw.ruta{cursor:pointer}.tw.ruta>.tok{opacity:.6;outline:2.5px dashed #111!important;outline-offset:3px}
@@ -2110,6 +2115,7 @@ function markHTML(m){
 const MARK_Z={poi:30,div:12,lado:3,texto:2,grifo:2,piscina:2,humo:4,fuego:5,vent:6,piton:20,victima:40,rit:30,escala:25,byr:25,evac:25,remocion:25,usar:25,hazmat:25,grimp:25,patrim:25,pm:50,espera:50,acv:50,pap:50,pas:50,mayday:60};
 function draftFromMarker(pos,ref){if(isDrawing()){draft.push(pos);draftAtt[draft.length-1]=isHoseMode()?ref||null:null;updateDraft();return true;}return false;}
 function makeDraggable(kind,id,el,m){
+  RO_MK.add(m);if(RO)m.setDraggable(false);
   m.on('dragstart',()=>{if(gMenu&&gMenu.markId===id)closeGrifoMenu();el.classList.add('dragging');el._drag=true;document.body.classList.add('dragging-mark');$('#flyInst').classList.remove('open');});
   m.on('drag',()=>{const t=kind==='unit'?'u':'m';if(!hasAttTo(t,id))return;const o=kind==='unit'?getUnit(id):getMark(id);if(!o)return;const ll=m.getLngLat();o.pos=[ll.lng,ll.lat];syncAtt();
     if(!el._raf)el._raf=requestAnimationFrame(()=>{el._raf=0;pushShapes();syncLabels();});});
@@ -2282,6 +2288,7 @@ function applyView(){
   if(INST_MODES.includes(mode)&&v==='estr')setMode('select');else if(sm!=='both'&&sm!==v)setMode('select');
 }
 function setView(v,zoom){
+  if(RO===1&&v==='estr')return;
   if(settings.view===v){return;}
   settings.view=v;saveSettings();applyView();
   if(!zoom||!map)return;
@@ -2369,7 +2376,17 @@ function onHintClick(e){
   if(a==='undo-pt'){if(mode==='zrm'){zrmPts.pop();zrmPreview(null);renderHint();return;}draft.pop();draftAtt.length=draft.length;updateDraft();}
   if(a==='cancel'){if(mode==='pickA')pendingFront=null;setMode('select');}
 }
+/* Modo solo ver (lo usa el lobby para los niveles 1 y 2): sin herramientas, sin panel de edición ni arrastre */
+let RO=0;const RO_MK=new Set();
+function setReadOnly(lv){RO=+lv||0;const b=document.body.classList;b.toggle('ro',!!RO);b.toggle('lv1',RO===1);b.toggle('lv2',RO===2);
+  for(const m of RO_MK)try{m.setDraggable(!RO);}catch(e){}
+  const ti=$('#title');if(ti)ti.readOnly=!!RO;
+  if(RO){selected=null;editingId=null;setMode('select');
+    if(RO===1&&settings.view==='estr'){settings.view='terr';applyView();}
+    if(RO===1||document.body.classList.contains('side-sci')){const t=document.querySelector('#sideTabs [data-st="'+(RO===1?'carros':'log')+'"]');if(t)t.click();}}
+  render();}
 function setMode(m){
+  if(RO&&m!=='select')return;
   closeGrifoMenu();setTimeout(cursorGhost,0);
   // al tomar otra herramienta se cierran el panel de lo seleccionado y los menús abiertos
   if(m!=='select'&&!m.startsWith('place:')&&selected){selected=null;editingId=null;render();}
@@ -2421,6 +2438,7 @@ function pitonGuess(pos){
   if(bd<1)return 0;return Math.round(azimuth(pos,best)/45)*45%360;
 }
 function onMapClick(e){
+  if(RO)return;
   const t=e.originalEvent&&e.originalEvent.target;
   if(t&&t.closest&&t.closest('.maplibregl-marker'))return;
   closeGrifoMenu();
@@ -2480,6 +2498,7 @@ function fitAll(){
   map.fitBounds(b,{padding:narrow?{top:70,bottom:80,left:40,right:40}:{top:80,bottom:80,left:110,right:selected?380:110},maxZoom:19.3,bearing:map.getBearing(),duration:700});
 }
 function select(sel){
+  if(RO&&sel)return;
   if(!sel||!selected||sel.id!==selected.id)vicIdx=0;
   selected=sel;if(!sel||sel.type!=='shape'||sel.id!==editingId)editingId=null;
   render();
@@ -4233,6 +4252,7 @@ function bindUI(){
 function togglePresent(){document.body.classList.toggle('present');setTimeout(()=>map&&map.resize(),60);}
 function onKey(e){
   const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
+  if(RO&&!typing&&!(e.key==='Tab'&&RO>=2)&&e.key!=='Escape')return;
   if(e.key==='Escape'){
     if($('#modal').classList.contains('open')){closeModal();return;}
     if(gMenu){closeGrifoMenu();return;}
@@ -4295,7 +4315,7 @@ window.__croquis={
   replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
     lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
   toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),
-  parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
+  setReadOnly:l=>setReadOnly(l),get readOnly(){return RO;},parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};
 })();
 </script>
 <script src="lobby.js"></script>
