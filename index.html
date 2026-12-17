@@ -63,6 +63,8 @@ body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}
 #btnShare .chev{font-size:11px;opacity:.7}
 #menu{position:absolute;right:12px;top:calc(100% + 4px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;box-shadow:var(--shadow);min-width:250px;padding:6px;display:none;z-index:60}
 #menu.open{display:block}
+body.sv-picking .maplibregl-canvas-container canvas{cursor:crosshair!important}body.sv-picking #btnStreet{background:#1d6fe8;color:#fff}
+#svPickBar{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:75;display:flex;gap:10px;align-items:center;background:#1d6fe8;color:#fff;font:700 14px/1.2 var(--fb,system-ui);padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:calc(100vw - 20px)}#svPickBar button{background:#fff;color:#1d6fe8;border:0;border-radius:6px;padding:5px 10px;font-weight:800;cursor:pointer}
 #modal .set-sys{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 #menu button .mi{width:19px;height:19px;flex:none}
 #menu button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
@@ -669,7 +671,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
   <button id="btnChanges" class="tbtn" style="display:none" title="Ver qué cambió respecto del croquis del puesto de comando">Cambios <b id="nChanges">0</b></button>
   <button id="btnShareView" class="tbtn pri" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>Compartir imagen</button>
   <div id="shareWrap" style="position:relative;display:flex"><button id="btnShare" class="tbtn" title="Compartir: enlace para seguir editando, copia para celular o imagen del croquis"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg><span class="lb">Compartir</span><span class="chev">▾</span></button><button id="btnLock" role="switch" aria-checked="false" title="Bloquear la pantalla para no mover nada por accidente"><span class="lk-k"><svg viewBox="0 0 24 24"><path class="lk-sh" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><rect x="5.5" y="11" width="13" height="9.5" rx="2"/></svg></span></button><div id="shareMenu" class="ddmenu"><button data-share="phone" class="master-only"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span><b>Copia para celular</b><small>Código QR para llevar el croquis a terreno</small></span></button><button data-share="link"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span><b>Enlace para seguir editando</b><small>Escenario completo para enviar a otra persona</small></span></button><button data-share="qrsend"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 7.5h2v2h-2zM12.5 7.5h2v2h-2zM9.5 10.5h2v2h-2zM12.5 12.5h2v2h-2z" fill="currentColor" stroke="none"/></svg><span><b>Pasar al computador (QR)</b><small>Llegó el puesto de mando: este escenario a su pantalla, con la hora del fuego</small></span></button><button data-share="qrrecv"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V4h4M21 8V4h-4M3 16v4h4M21 16v4h-4"/><circle cx="12" cy="12" r="3.5"/></svg><span><b>Recibir desde un teléfono</b><small>Leer con la cámara el QR del teléfono que trae el croquis</small></span></button><button data-share="snap"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span><b>Imagen del croquis</b><small>Alta resolución: copiar o descargar</small></span></button></div></div>
-  <button id="btnStreet" class="tbtn hide-present" title="Abrir Street View (del elemento seleccionado o del centro del mapa)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M9 21l1-7-2-1 1-4h6l1 4-2 1 1 7"/></svg></button>
+  <button id="btnStreet" class="tbtn hide-present" title="Street View: toca el punto del mapa donde quieres la cámara"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M9 21l1-7-2-1 1-4h6l1 4-2 1 1 7"/></svg></button>
   <button id="exitPresent" class="tbtn" style="display:none" title="Salir del modo presentación (P)">Salir (P)</button>
   <button id="btnSun" class="tbtn" title="Modo sol: alto contraste para usar al exterior (S)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="lb">Sol</span></button>
   <button id="btnFull" class="tbtn" title="Pantalla completa"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -2680,7 +2682,15 @@ function pitonGuess(pos){
   if(!tg.length)return 0;let best=tg[0],bd=Infinity;for(const t of tg){const d=distM(pos,t);if(d<bd){bd=d;best=t;}}
   if(bd<1)return 0;return Math.round(azimuth(pos,best)/45)*45%360;
 }
+/* Street View: se elige el punto en el mapa, como en Google Maps */
+let svOn=false;
+function svCancel(){svOn=false;document.body.classList.remove('sv-picking');const b=$('#svPickBar');if(b)b.remove();}
+function svPick(){if(svOn){svCancel();return;}if(!map)return;svOn=true;document.body.classList.add('sv-picking');
+  const bar=document.createElement('div');bar.id='svPickBar';bar.innerHTML='<span>🧍 Toca el mapa donde quieres poner la cámara de Street View</span><button>Cancelar</button>';document.body.appendChild(bar);
+  bar.querySelector('button').onclick=svCancel;}
+function svOpen(ll){svCancel();window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`,'_blank','noopener');}
 function onMapClick(e){
+  if(svOn){svOpen(e.lngLat);return;}
   if(RO)return;
   if(planAlign&&planAlign.stage==='map'){planAlign.pairs.push({p:planAlign.cur,q:[e.lngLat.lng,e.lngLat.lat]});planAlign.cur=null;planAlign.stage='plan';planAlignApply();planAlignUI();return;}
   const t=e.originalEvent&&e.originalEvent.target;
@@ -4652,8 +4662,7 @@ function bindUI(){
   $('#btnShareView').onclick=shareFromViewer;
   $('#btnChanges').onclick=openChanges;
   $('#scrim').onclick=()=>document.body.classList.remove('drawer');
-  $('#btnStreet').onclick=()=>{const o=getSel();const p=o&&o.pos?{lng:o.pos[0],lat:o.pos[1]}:(map?map.getCenter():null);if(!p)return;
-    window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`,'_blank','noopener');};
+  $('#btnStreet').onclick=()=>svPick();
   $('#exitPresent').onclick=togglePresent;
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
@@ -4673,6 +4682,7 @@ function togglePresent(){document.body.classList.toggle('present');setTimeout(()
 function onKey(e){
   const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   if(RO&&!typing&&!(e.key==='Tab'&&RO>=2)&&e.key!=='Escape')return;
+  if(e.key==='Escape'&&svOn){svCancel();return;}
   if(e.key==='Escape'){
     if($('#modal').classList.contains('open')){closeModal();return;}
     if(gMenu){closeGrifoMenu();return;}
