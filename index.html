@@ -50,7 +50,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .clock small{font-family:var(--fb);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:3px}
 .clock b{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums}
 #elapsedBox,#clockBox{cursor:pointer}
-body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}body.simclk .simtag{display:inline;color:#f59e0b}body.simpause #clockBox b,body.simpause #elapsed{opacity:.55}
+body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}body.simclk .simtag{display:inline;color:#f59e0b}body.simpause #clockBox b,body.simpause #elapsed{opacity:.55}body.ended #elapsed{color:#16a34a}body.ended #elapsedBox small::after{content:' · finalizado';color:#16a34a}
 #elapsedBox:hover{background:var(--hover)}
 #summary{font-family:var(--fc);font-size:18px;font-weight:600;white-space:nowrap;padding:0 10px;border-left:2px solid var(--line);border-right:2px solid var(--line);line-height:1.15}
 #summary b{font-weight:800;font-size:22px}
@@ -143,6 +143,11 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #tools button svg{width:23px;height:23px}
 #tools button.on{background:var(--acc);color:var(--accInk)}
 #tools .sep{height:1px;background:var(--line);margin:3px 4px;flex:none}
+#stbar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2px solid #7c3aed;border-radius:12px;box-shadow:var(--shadow);padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:300px}
+#stbar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 12px/1 var(--fb,Arial);padding:7px 9px;border-radius:8px;cursor:pointer}#stbar button small{font-weight:500;opacity:.7}
+#stbar .stv{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}#stbar .stv button{border:0;border-radius:0}#stbar .stv button.on{background:#7c3aed;color:#fff}
+#stbar .stt{font:800 13px/1 var(--fb,Arial);color:#7c3aed}#stbar .stl{font:700 11px/1 var(--fb,Arial);color:var(--muted);text-transform:uppercase}#stbar .stm{font-size:12px}
+body.study-real #stbar{border-color:#dc2626}body.study-real #stbar .stv button.on{background:#dc2626}body.study-real #map::after{content:'VISTA REAL · solo tú la ves';position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#dc2626;color:#fff;font:800 12px/1 var(--fb,Arial);padding:7px 12px;border-radius:9px;z-index:5;pointer-events:none}
 #phbar{position:absolute;left:10px;bottom:62px;z-index:5;background:var(--panel);border:1.5px solid #f59e0b;border-radius:12px;box-shadow:var(--shadow);padding:3px;display:flex;gap:2px;align-items:stretch}
 #phbar button{border:0;background:none;color:var(--fg);font:700 13px/1 var(--fb,Arial);padding:8px 10px;border-radius:9px;cursor:pointer}#phbar button:hover:not(:disabled){background:var(--hover)}#phbar button:disabled{opacity:.3}#phbar .phc b{color:#f59e0b;margin-right:4px}
 body.ro #phbar{display:none!important}
@@ -670,6 +675,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <button data-menu="new" class="master-only">Nuevo incidente…</button>
     <button data-menu="export" class="master-only">Exportar croquis (.json)</button>
     <button data-menu="import" class="master-only">Importar croquis…</button>
+    <button data-menu="study" class="master-only">Modo estudio (capacitación)…</button>
     <button data-menu="phases" class="master-only">Fases del escenario (capacitación)…</button>
     <button data-menu="present" class="master-only">Modo presentación (P)</button>
     <button data-menu="street">Street View</button>
@@ -774,6 +780,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
       <button data-mode="mk:piscina" title="Piscina (estanque) que alimenta a una BT o a un PAP"><span class="ic"><span class="m-pisc"><svg viewBox="0 0 24 14"><path d="M3 5c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span></span>Piscina</button>
     </div>
     <div id="phbar" style="display:none"></div>
+    <div id="stbar" style="display:none"></div>
     <nav id="viewbar">
       <button data-act="orient" title="Girar el mapa para que el lado A quede abajo (A)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/></svg>A abajo</button>
       <div class="pair">
@@ -996,6 +1003,22 @@ const FLAME_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.7 5.8 5.9 5.8 11
 const simOn=()=>!!(state&&state.sim&&state.sim.base);
 const NOW=()=>{const S=state&&state.sim;if(!S||!S.base)return Date.now();return S.p!=null?S.p:S.base+(Date.now()-S.t0);};
 function setSim(base,paused){state.sim={base,t0:Date.now()};if(paused)state.sim.p=base;}
+/* ---- grabación del incidente: cada cambio (carro, zona, marca, bitácora, título/alarma/viento) con la hora del incidente.
+   Permite reconstruir el croquis en cualquier minuto (fases y modo estudio). Se detiene con "Incendio finalizado". */
+const REC_COLS=['units','shapes','marks','log'],REC_SCAL=['title','address','alarm','wind'];
+let recPrev=null;
+function recCur(st){const m=new Map();for(const c of REC_COLS)for(const it of st[c]||[])if(it&&it.id!=null)m.set(c+'|'+it.id,JSON.stringify(it));for(const k of REC_SCAL)m.set('s|'+k,JSON.stringify(st[k]===undefined?null:st[k]));return m;}
+function recBuild(rec,T){const C={units:new Map(),shapes:new Map(),marks:new Map(),log:new Map()},o={};
+  for(const e of rec||[]){if(e.t>T)break;const i=e.k.indexOf('|'),c=e.k.slice(0,i),id=e.k.slice(i+1);
+    if(c==='s'){if(e.d)delete o[id];else o[id]=e.v;}else if(C[c]){if(e.d)C[c].delete(id);else C[c].set(id,e.v);}}
+  for(const c of REC_COLS)o[c]=[...C[c].values()].map(x=>JSON.parse(JSON.stringify(x)));for(const k of REC_SCAL)if(o[k]===null)delete o[k];return o;}
+const recActive=()=>state&&!state.study&&!state.endedAt&&!state.phases;
+function recTick(){try{if(!recActive())return;const R=state.rec||(state.rec=[]);
+  if(!recPrev)recPrev=recCur(recBuild(R,Infinity));
+  const cur=recCur(state),t=NOW();
+  for(const [k,v] of cur)if(recPrev.get(k)!==v)R.push({t,k,v:JSON.parse(v)});
+  for(const k of recPrev.keys())if(!cur.has(k))R.push({t,k,d:1});
+  recPrev=cur;}catch(e){console.warn('grabación',e);}}
 function newState(){return {v:1,title:'',address:'',startedAt:Date.now(),center:null,units:[],shapes:[],marks:[],log:[]};}
 /* =========================================================
    Bitácora: el croquis anota solo lo importante (llegadas, estados, MAYDAY, víctimas, fuego, humo, líneas…) con hora real y T+.
@@ -1216,15 +1239,15 @@ function commit(opts){
   let s=JSON.stringify(state);
   const sk=skipLog;skipLog=false;
   if(s!==lastSaved){if(!sk)try{logDiff(JSON.parse(lastSaved),state);s=JSON.stringify(state);}catch(e){console.warn('bitácora',e);}
-    undoStack.push(lastSaved);if(undoStack.length>100)undoStack.shift();lastSaved=s;if(fork)saveFork();else if(!LS.set(KEY_STATE,s))console.warn('No se pudo guardar en este navegador');}
+    recTick();s=JSON.stringify(state);undoStack.push(lastSaved);if(undoStack.length>100)undoStack.shift();lastSaved=s;if(fork)saveFork();else if(!LS.set(KEY_STATE,s))console.warn('No se pudo guardar en este navegador');}
   render(opts);
   if(window.Lobby)try{Lobby.onCommit();}catch(e){console.warn('lobby',e);}
 }
 function undo(){
   if(window.Lobby&&Lobby.active){toast('Deshacer no está disponible en el lobby en vivo (los cambios ya llegaron a los demás)');return;}
   if(!undoStack.length){toast('Nada que deshacer');return;}
-  const prev=undoStack.pop();const cur=state.log||[];state=JSON.parse(prev);const old=new Map((state.log||[]).map(e=>[e.id,e]));
-  state.log=cur.map(e=>old.get(e.id)||Object.assign({},e,{u:1}));const sv=JSON.stringify(state);lastSaved=sv;if(fork)saveFork();else LS.set(KEY_STATE,sv);
+  const prev=undoStack.pop();const cur=state.log||[],curRec=state.rec;state=JSON.parse(prev);if(curRec)state.rec=curRec;const old=new Map((state.log||[]).map(e=>[e.id,e]));
+  state.log=cur.map(e=>old.get(e.id)||Object.assign({},e,{u:1}));recTick();const sv=JSON.stringify(state);lastSaved=sv;if(fork)saveFork();else LS.set(KEY_STATE,sv);
   if(selected&&!getSel())selected=null;
   if(editingId&&!getShape(editingId))editingId=null;
   render();toast('Deshecho');
@@ -2652,22 +2675,88 @@ function phaseSnap(){const o={};for(const k of PH_KEYS)if(state[k]!==undefined)o
 function phaseGo(i){const P=phases()[i];if(!P)return;const keep={phases:state.phases,startedAt:state.startedAt,center:state.center};
   for(const k of PH_KEYS)delete state[k];Object.assign(state,JSON.parse(JSON.stringify(P.s)),keep);state.phase=P.id;
   setSim(P.t,true);selected=null;editingId=null;skipLog=true;commit();try{tick();}catch(e){}toast(`Fase ${i+1}/${phases().length} · ${hhmm(P.t)}${P.n?' · '+P.n:''}`,null,3500);}
+/* momentos clave de la grabación: cambios de alarma o título, entradas críticas, 7-0, confinado, extinto, fin; cada 15 min como mínimo */
+function recPhases(){const R=state.rec||[];if(!R.length)return [];const t0=R[0].t,tEnd=state.endedAt||R[R.length-1].t,c=[];
+  for(const e of R){if(e.d)continue;if(e.k==='s|alarm'||e.k==='s|title')c.push([e.t+30000,typeof e.v==='string'?e.v:'Alarma '+e.v]);
+    else if(e.k.startsWith('log|')&&e.v&&(e.v.c==='crit'||/7-0|confinad|extint|controlad|finalizad|alarma/i.test(e.v.x||'')))c.push([e.t+30000,(e.v.x||'').slice(0,70)]);}
+  for(let t=t0+15*60000;t<tEnd;t+=15*60000)c.push([t,'']);c.push([tEnd,'Final']);c.sort((a,b)=>a[0]-b[0]);
+  const out=[];for(const [t,n] of c){const l=out[out.length-1];if(l&&t-l.t<3*60000){if(n&&!l.n)l.n=n;l.t=t;continue;}out.push({t,n});}
+  return out.slice(0,16).map(p=>{const b=recBuild(R,p.t),o={};for(const k of PH_KEYS)if(b[k]!==undefined)o[k]=b[k];return {id:uid(),t:p.t,n:p.n,s:o};});}
 function phaseIdx(){return phases().findIndex(p=>p.id===state.phase);}
 function renderPhaseBar(){const b=$('#phbar');if(!b)return;const L=phases(),i=phaseIdx();b.style.display=L.length?'':'none';if(!L.length)return;
   const P=L[i];b.innerHTML=`<button data-ph="prev" ${i<=0?'disabled':''} title="Fase anterior">◀</button><button data-ph="list" class="phc" title="Fases del escenario">${P?`<b>${i+1}/${L.length}</b> ${hhmm(P.t)}${P.n?' · '+esc(P.n):''}`:`<b>${L.length} fases</b> · fuera de fase`}</button><button data-ph="next" ${i>=L.length-1?'disabled':''} title="Fase siguiente">▶</button>`;}
 function openPhases(){const L=phases(),i=phaseIdx();
   openModal('Fases del escenario',`<p class="meta" style="margin-top:0">Cada fase guarda el croquis completo (carros, zonas, mangueras, bitácora) en un momento del incidente. Al ir a una fase, el reloj de ejercicio queda en esa hora y en pausa.</p>
     <div class="phl">${L.map((p,k)=>`<div class="phr${k===i?' on':''}"><span class="pht">${hhmm(p.t)}</span><input data-phn="${k}" value="${esc(p.n||'')}" placeholder="Nombre de la fase"><button data-phg="${k}">Ir</button><button data-phu="${k}" title="Reemplazar con el croquis actual">↻</button><button data-phd="${k}" title="Borrar" class="danger">✕</button></div>`).join('')||'<div class="meta">Aún no hay fases.</div>'}</div>
+    ${(state.rec||[]).length?`<div class="acts" style="margin-top:10px"><button id="phRec">Proponer fases desde la grabación (${state.rec.length} cambios)</button></div>`:''}
     <label class="l" style="margin-top:12px">Nueva fase con el croquis actual</label>
     <div class="row2"><input id="phT" type="time" step="1" value="${new Date(NOW()).toLocaleTimeString('es-CL',{hour12:false})}" title="Hora del incidente en esta fase"><input id="phN" placeholder="Ej.: 2ª alarma"><button id="phAdd" class="pri">Guardar fase</button></div>`,[{label:'Cerrar'}]);
   const ref=()=>{closeModal();openPhases();};
+  if($('#phRec'))$('#phRec').onclick=()=>{const L=recPhases();if(!L.length){toast('La grabación no tiene momentos clave');return;}
+    const have=new Set(phases().map(p=>Math.round(p.t/60000)));const add=L.filter(p=>!have.has(Math.round(p.t/60000)));
+    state.phases=[...phases(),...add].sort((a,b)=>a.t-b.t);skipLog=true;commit();toast(add.length+' fases propuestas desde la grabación');ref();};
   $('#phAdd').onclick=()=>{const v=$('#phT').value.split(':').map(Number);const d=new Date(NOW());d.setHours(v[0]||0,v[1]||0,v[2]||0,0);let t=d.getTime();if(t<state.startedAt-12*3600e3)t+=864e5;
     const p={id:uid(),t,n:$('#phN').value.trim(),s:phaseSnap()};state.phases=[...phases(),p].sort((a,b)=>a.t-b.t);state.phase=p.id;skipLog=true;commit();ref();};
   document.querySelectorAll('[data-phg]').forEach(b=>b.onclick=()=>{closeModal();phaseGo(+b.dataset.phg);});
   document.querySelectorAll('[data-phu]').forEach(b=>b.onclick=()=>{const p=phases()[+b.dataset.phu];p.s=phaseSnap();state.phase=p.id;skipLog=true;commit();toast('Fase actualizada con el croquis actual');ref();});
   document.querySelectorAll('[data-phd]').forEach(b=>b.onclick=()=>{const p=phases()[+b.dataset.phd];state.phases=phases().filter(x=>x!==p);if(state.phase===p.id)delete state.phase;if(!state.phases.length)delete state.phases;skipLog=true;commit();ref();});
   document.querySelectorAll('[data-phn]').forEach(x=>x.onchange=()=>{phases()[+x.dataset.phn].n=x.value.trim();skipLog=true;commit();});}
+/* ---- MODO ESTUDIO ----
+   El host carga un escenario (con grabación o fases) e inicia el estudio: el croquis compartido (state) pasa a ser la PRÁCTICA,
+   que parte con el mapa, un ícono de fuego en el llamado y el primer despacho por ubicar. El escenario real queda en state.study
+   (no viaja por el lobby). El host hace de Central (despacha cada alarma) y puede ver el REAL en el mismo minuto transcurrido. */
+const W_ORDER=['D','1','2','3','4','5','6','0'],W_NAME={D:'1er despacho','0':'Refuerzos'};
+const wName=w=>W_NAME[w]||w+'ª alarma';
+let studyView='prac',studyCache=null;
+const inStudy=()=>!!(state&&state.study);
+function studyElapsed(){return Math.max(0,Date.now()-state.startedAt);}
+function studyRealAt(el){const R=state.study.real,T=R.startedAt+el,ck=Math.floor(T/3000);if(studyCache&&studyCache.k===ck)return studyCache.st;
+  let b;if((R.rec||[]).length)b=recBuild(R.rec,T);else{const P=(R.phases||[]);const p=[...P].reverse().find(x=>x.t<=T)||P[0];b=p?JSON.parse(JSON.stringify(p.s)):{};}
+  const st=Object.assign(newState(),{title:R.title,address:R.address,center:R.center},b,{startedAt:R.startedAt});studyCache={k:ck,st,T};return st;}
+function studySource(){const R={title:state.title,address:state.address,center:state.center,startedAt:state.startedAt,rec:state.rec||[],phases:state.phases||[]};
+  const fin=(R.rec.length?recBuild(R.rec,Infinity):(R.phases.length?R.phases[R.phases.length-1].s:null))||{units:state.units,shapes:state.shapes,marks:state.marks};
+  R.units=JSON.parse(JSON.stringify(fin.units||[]));const f=[...(fin.marks||[]).filter(m=>m.kind==='fuego'),...(fin.shapes||[]).filter(x=>x.kind==='fuego')][0];
+  R.fire=f?posOf(f):(state.center||null);return R;}
+function studyStart(){const R=studySource();if(!R.units.length){toast('El escenario no tiene carros para el estudio');return;}
+  if(!R.fire){toast('No encontré dónde ubicar el llamado: marca un foco o un área con fuego');return;}
+  const groups=W_ORDER.map(w=>{const us=R.units.filter(u=>(u.wave||'D')===w).sort((a,b)=>(a.addedAt||0)-(b.addedAt||0));return us.length?{w,codes:us.map(u=>u.code),rt:Math.max(0,Math.min(...us.map(u=>u.addedAt||R.startedAt))-R.startedAt)}:null;}).filter(Boolean);
+  const now=Date.now(),first=groups[0];
+  const mk=(u,i)=>({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:u.wave||'D'});
+  const prac=Object.assign(newState(),{title:'',address:R.address||'',startedAt:now,center:R.fire,
+    units:R.units.filter(u=>(u.wave||'D')===first.w).map(mk),
+    marks:[{id:'sfire',kind:'fuego',pos:R.fire,text:'Llamado',at:now}],
+    log:[{id:uid(),t:now,t0:now,c:'esc',x:'Modo estudio · '+wName(first.w)+': '+first.codes.join(', ')+(R.address?' · '+R.address:'')}],
+    study:{real:R,groups,sent:[first.w]}});
+  state=prac;recPrev=null;studyView='prac';studyCache=null;selected=null;editingId=null;undoStack=[];skipLog=true;commit();
+  try{map.flyTo({center:R.fire,zoom:17.3});}catch(e){}tick();toast('Modo estudio iniciado: el reloj parte en cero');}
+function studyDispatch(w){const S=state.study,g=S.groups.find(x=>x.w===w);if(!g||S.sent.includes(w))return;const now=Date.now();
+  S.real.units.filter(u=>(u.wave||'D')===w).forEach((u,i)=>state.units.push({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:w}));
+  S.sent.push(w);addLog({c:'crit',x:'Central: '+wName(w)+' · '+g.codes.join(', ')});skipLog=true;commit();}
+function studySetView(v){studyView=v;studyCache=null;setReadOnly(v==='real'?4:0);selected=null;render();}
+function studyReveal(){const st=studyRealAt(studyElapsed());for(const k of ['units','shapes','marks','log','title','alarm'])state[k]=JSON.parse(JSON.stringify(st[k]===undefined?(k==='title'?'':[]):st[k]));
+  addLog({c:'esc',x:'Se muestra a todos el incendio real en el minuto '+hms(studyElapsed())});studySetView('prac');skipLog=true;commit();}
+function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',`<p>Vuelves a cargar el escenario real en este navegador. Si estás en el lobby, los demás verán el escenario real.</p><p class="meta">Si quieres conservar la práctica de los estudiantes, guárdala antes con Menú → Exportar.</p>`,[{label:'Cancelar'},{label:'Salir del estudio',cls:'pri',fn:()=>{
+  const b=(R.rec||[]).length?recBuild(R.rec,Infinity):{};state=Object.assign(newState(),{title:R.title,address:R.address,center:R.center,startedAt:R.startedAt,units:R.units,rec:R.rec,phases:R.phases},b);
+  if(R.phases&&R.phases.length){const p=R.phases[R.phases.length-1];Object.assign(state,JSON.parse(JSON.stringify(p.s)));state.phase=p.id;}
+  studyView='prac';studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
+function renderStudyBar(){const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on)return;
+  const S=state.study,el=studyElapsed(),pend=S.groups.filter(g=>!S.sent.includes(g.w));
+  b.innerHTML=`<span class="stt">📚 Estudio</span><span class="stv"><button data-st="prac" class="${studyView==='prac'?'on':''}">Práctica</button><button data-st="real" class="${studyView==='real'?'on':''}">Real</button></span>`
+    +(studyView==='real'?`<span class="stm">Real a los <b>${hms(el)}</b> · ${new Date(S.real.startedAt+el).toLocaleTimeString('es-CL',{hour12:false})}</span>`:'')
+    +(pend.length?`<span class="stl">Central:</span>`+pend.map(g=>`<button data-sd="${g.w}" title="${esc(g.codes.join(', '))} · en el real salió al minuto ${Math.round(g.rt/60000)}">${wName(g.w)} <small>(real min ${Math.round(g.rt/60000)})</small></button>`).join(''):'<span class="stl">Todas las alarmas despachadas</span>')
+    +`<button data-st="menu" title="Opciones del estudio">⋯</button>`;}
+function studyMenu(){openModal('Modo estudio',`<p>Tiempo de ejercicio: <b>${hms(studyElapsed())}</b>. Los estudiantes ven solo la práctica; tú puedes ver el real en el mismo minuto con el interruptor Práctica / Real.</p>`,[
+  {label:'Mostrar el real a todos',fn:()=>studyReveal()},{label:'Salir del modo estudio',fn:()=>setTimeout(studyEnd,50)},{label:'Cerrar',cls:'pri'}]);}
+function openStudy(){if(inStudy()){studyMenu();return;}
+  const has=(state.rec||[]).length||(state.phases||[]).length;
+  openModal('Modo estudio',`<p>Convierte el escenario cargado en un ejercicio: los estudiantes que entren al lobby verán solo el mapa, un ícono de fuego en el llamado y los carros del <b>1er despacho</b> por ubicar. Desde ahí arman el croquis, piden alarmas y trabajan.</p>
+    <ul class="meta" style="padding-left:18px;line-height:1.5"><li>Tú haces de Central: despachas cada alarma con los carros reales del escenario.</li><li>El reloj parte en cero.</li><li>Con el interruptor Práctica / Real ves el incendio real en el mismo minuto transcurrido. Los estudiantes nunca lo ven.</li></ul>
+    ${has?'':'<p style="color:#b91c1c"><b>Este croquis no tiene grabación ni fases:</b> el real se verá siempre igual (el croquis final).</p>'}
+    <p class="meta">Inicia el estudio y después crea el lobby (o créalo antes: los que estén conectados verán la práctica).</p>`,[{label:'Cancelar'},{label:'Iniciar modo estudio',cls:'pri',fn:()=>setTimeout(studyStart,50)}]);}
 function render(){
+  if(inStudy()&&studyView==='real'){const p=state;state=studyRealAt(studyElapsed());try{renderCore();}finally{state=p;}renderStudyBar();return;}
+  renderCore();renderStudyBar();}
+function renderCore(){
   TR=computeTrenes();
   if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();}
   renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();renderPhaseBar();
@@ -4007,7 +4096,7 @@ async function openShareLink(){
 function stateIsEmpty(st){return !st.units.length&&!st.shapes.length&&!st.marks.length&&!(st.log&&st.log.length);}
 function clearHash(){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
 function loadScenarioData(o){
-  state=Object.assign(newState(),o.state);
+  state=Object.assign(newState(),o.state);recPrev=null;
   if(Array.isArray(o.types)&&o.types.length)settings.types=o.types;
   if(Array.isArray(o.functions)&&o.functions.length)settings.functions=o.functions;
   saveSettings();
@@ -4084,7 +4173,7 @@ function newIncident(){
     {label:'Exportar y empezar nuevo',fn:()=>{exportJSON();resetState();}},
     {label:'Empezar nuevo sin guardar',cls:'danger',fn:resetState}]);
 }
-function resetState(){state=newState();state.log.push({id:uid(),t:state.startedAt,t0:state.startedAt,c:'esc',x:'Inicio del incidente'});selected=null;editingId=null;pendingFront=null;setMode('select');skipLog=true;commit();undoStack=[];toast('Nuevo incidente iniciado');setTimeout(askDispatch,0);}
+function resetState(){state=newState();recPrev=null;state.log.push({id:uid(),t:state.startedAt,t0:state.startedAt,c:'esc',x:'Inicio del incidente'});selected=null;editingId=null;pendingFront=null;setMode('select');skipLog=true;commit();undoStack=[];toast('Nuevo incidente iniciado');setTimeout(askDispatch,0);}
 /* =========================================================
    Carros iCBS (API de la 14ª Cía.): llamados activos, 6-0, GPS y claves de cada carro.
    El token queda solo en este aparato (ajustes). En el lobby solo consulta el host.
@@ -4203,6 +4292,9 @@ function editStart(){
   const dd=x=>{const t=new Date(x);return pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()+' '+t.toLocaleTimeString('es-CL',{hour12:false});};
   openModal('Inicio y reloj',`<p>El contador “Tiempo” corre desde el inicio del incidente${sim?' (con la hora del ejercicio)':''}.</p>
     <label class="l">Inicio del incidente</label><div class="row2"><input id="mStart" type="time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"><button id="mNow">Ahora</button></div>
+    <label class="l" style="margin-top:14px">Fin del incidente</label>
+    <div class="meta" style="margin-bottom:6px">${state.endedAt?`Finalizado a las <b>${hhmm(state.endedAt)}</b> (duración ${hms(state.endedAt-state.startedAt)}). La grabación quedó guardada en el croquis${(state.rec||[]).length?` (${state.rec.length} cambios)`:''}.`:`Detiene el reloj y sella la grabación del incidente${(state.rec||[]).length?` (${state.rec.length} cambios grabados)`:''}, para usarla después como escenario.`}</div>
+    <div class="seg"><button data-end="${state.endedAt?'reopen':'end'}">${state.endedAt?'Reabrir incidente':'🏁 Incendio finalizado'}</button></div>
     <label class="l" style="margin-top:14px">Reloj de ejercicio</label>
     <div class="meta" style="margin-bottom:6px">${sim?`Activo · hora del ejercicio <b>${dd(NOW())}</b>${state.sim.p!=null?' · <b>en pausa</b>':''}`:'Para capacitación: la hora y el tiempo siguen al incidente simulado y no al reloj real. Lo que anotes queda con la hora del ejercicio.'}</div>
     <div class="seg simseg">
@@ -4211,6 +4303,8 @@ function editStart(){
     </div>`,[
     {label:'Cancelar'},{label:'Guardar inicio',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date(sim?NOW():Date.now());n.setHours(H,M,0,0);if(n.getTime()>NOW()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
   $('#mNow').onclick=()=>{const n=new Date(NOW());$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
+  document.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{if(ro)return;if(b.dataset.end==='end'){recTick();addLog({c:'esc',x:'🏁 Incendio finalizado · duración '+hms(NOW()-state.startedAt)});recTick();state.endedAt=NOW();}else{delete state.endedAt;addLog({c:'esc',x:'Incidente reabierto'});}
+    skipLog=true;commit();closeModal();try{tick();}catch(e){}editStart();});
   document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{if(ro)return;const k=b.dataset.sim,n=NOW();
     if(k==='zero'){setSim(state.startedAt,true);addLog({c:'man',x:'Reloj de ejercicio: parte en cero ('+hhmm(state.startedAt)+')'});}
     else if(k==='pause'){state.sim.p=n;}
@@ -4401,7 +4495,7 @@ function bindUI(){
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;$('#menu').classList.remove('open');
     const k=b.dataset.menu;
     if(k==='lobby'&&window.Lobby)Lobby.open();
-    if(k==='new')newIncident();if(k==='phases')openPhases();if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
+    if(k==='new')newIncident();if(k==='phases')openPhases();if(k==='study')openStudy();if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
     if(k==='settings')openSettings();if(k==='help')openHelp();if(k==='grifos'&&mapReady)initGrifos(true);if(k==='offline')openOffline();if(k==='localupd'){if(localInfo&&localInfo.updating)return;fetch('/local/update',{method:'POST'}).then(()=>{toast('Actualizando mapa y grifos en segundo plano. Puedes seguir trabajando.');refreshLocalInfo().then(watchLocalUpdate);}).catch(()=>toast('El programa local no responde.'));}if(k==='present')togglePresent();if(k==='street')$('#btnStreet').click();if(k==='full')$('#btnFull').click();if(k==='discard')discardFork();
     if(k==='theme'){settings.theme=settings.theme==='light'?'dark':'light';saveSettings();applySettings();}
     if(k==='sun')toggleSun();
@@ -4431,6 +4525,7 @@ function bindUI(){
   $('#exitPresent').onclick=togglePresent;
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
+  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='menu')studyMenu();else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
   $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view,true);});
@@ -4440,7 +4535,7 @@ function bindUI(){
   $('#rngDim').oninput=e=>{settings.dim=+e.target.value;saveSettings();applySettings();};
   $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-mclose]'))closeModal();});
   document.addEventListener('keydown',onKey);
-  window.addEventListener('storage',e=>{if(e.key===KEY_STATE&&e.newValue&&e.newValue!==lastSaved){try{state=JSON.parse(e.newValue);lastSaved=e.newValue;render();}catch(_){}}});
+  window.addEventListener('storage',e=>{if(e.key===KEY_STATE&&e.newValue&&e.newValue!==lastSaved){try{state=JSON.parse(e.newValue);recPrev=null;lastSaved=e.newValue;render();}catch(_){}}});
 }
 function togglePresent(){document.body.classList.toggle('present');setTimeout(()=>map&&map.resize(),60);}
 function onKey(e){
@@ -4474,7 +4569,7 @@ function onKey(e){
   if(k==='?'||k==='h')openHelp();
 }
 
-function tick(){checkPAR();const sim=simOn(),n=NOW();$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Math.max(0,n-state.startedAt));
+function tick(){if(inStudy()&&studyView==='real'&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();const sim=simOn(),n=state.endedAt||NOW();document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Math.max(0,n-state.startedAt));
   document.body.classList.toggle('simclk',sim);document.body.classList.toggle('simpause',sim&&state.sim.p!=null);}
 
 /* =========================================================
@@ -4504,10 +4599,10 @@ function tick(){checkPAR();const sim=simOn(),n=NOW();$('#clock').textContent=new
 })();
 window.__croquis={
   /* enganches para el lobby en vivo (lobby.js) */
-  applyExternal(){try{syncAtt();}catch(e){}try{refreshSides();}catch(e){}lastSaved=JSON.stringify(state);if(fork)saveFork();else LS.set(KEY_STATE,lastSaved);
+  applyExternal(){try{syncAtt();}catch(e){}try{refreshSides();}catch(e){}if(!icbsGuest())recTick();lastSaved=JSON.stringify(state);if(fork)saveFork();else LS.set(KEY_STATE,lastSaved);
     if(selected&&!getSel())selected=null;if(editingId&&!getShape(editingId))editingId=null;undoStack=[];render();
     if(!icbsGuest())setTimeout(()=>{const b=JSON.stringify(state);try{efeaFix();altoFix();}catch(e){}if(JSON.stringify(state)!==b){state=JSON.parse(b);efeaFix();altoFix();commit();}},0);},   // el host aplica el POE-EFEA a los carros que ubicó un ayudante
-  replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));selected=null;editingId=null;pendingFront=null;undoStack=[];
+  replaceState(st){state=normState(Object.assign(newState(),JSON.parse(JSON.stringify(st))));recPrev=null;selected=null;editingId=null;pendingFront=null;undoStack=[];
     lastSaved=JSON.stringify(state);LS.set(KEY_STATE,lastSaved);applySettings();mkUnits.forEach(r=>r.el._h='');render();},
   toast:(...a)=>toast(...a),openModal:(...a)=>openModal(...a),closeModal:()=>closeModal(),loadQRLib:()=>loadQRLib(),drawQR:(t,p)=>drawQR(t,p),
   setReadOnly:l=>setReadOnly(l),setMode:m=>setMode(m),get readOnly(){return RO;},parseDispatch:t=>parseDispatch(t),icbsTick:()=>icbsTick(),commit:()=>commit(),changes:()=>computeChanges(),liveGhosts:l=>addLiveGhosts(l),liveCount:()=>liveG.size,get state(){return state;},get map(){return map;},setMode,select,orientA,snap:()=>renderSnapshot(2).then(cv=>cv.toDataURL('image/jpeg',.92)),pack:()=>packState(),packFull:()=>packFull(),grifoMenu:(p,id)=>openGrifoMenu(p,id),trenes:()=>{const T=computeTrenes();return T.list.map(c=>({n:c.n,color:c.color,units:c.units.map(u=>u.code),marks:c.marks.map(m=>m.kind),hoses:c.hoses.length}));}};

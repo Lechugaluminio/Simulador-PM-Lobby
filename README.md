@@ -138,6 +138,20 @@ La copia de terreno por QR, el respaldo `.json` y la imagen exportada incluyen l
 
 En el panel de la **estructura** aparece *Focos de incendio · propagación*, con cada foco activo (marca Fuego o Área fuego) y su piso. Para cada uno se puede marcar una o varias direcciones: **↓ Hacia abajo** (fall down), **↑ Hacia arriba** (por ejemplo, por la ventana al piso superior o por ductos) y **↔ Mismo piso** (hacia otras piezas). También está **▣ Confinado**, cuando el fuego está contenido y el equipo espera para ingresar. Estas opciones también están en el panel de cada foco. Se ven como flechas o como "CONFINADO" bajo la llama en el mapa, como íconos en la fila del piso en la columna de pisos y como una anotación en la bitácora.
 
+#### Grabación del incidente y modo estudio
+
+- **Grabación automática.** Durante un incidente, Croquis guarda cada cambio con su hora: carros, zonas, marcas, propagación, mangueras, bitácora, título, alarma y viento. Solo guarda lo que cambia, así que pesa poco. Con eso se puede reconstruir el croquis en cualquier minuto. La grabación viaja en el `.json` exportado.
+- **🏁 Incendio finalizado** (clic en *Hora* o *Tiempo*). Detiene el contador, que queda en verde con la duración, y sella la grabación. *Reabrir incidente* la reanuda.
+- **Proponer fases desde la grabación** (Menú → *Fases del escenario*). Crea fases en los momentos clave: cambios de alarma, entradas críticas de la bitácora, 7-0, confinado, extinto, cada 15 min como mínimo y el final.
+- **Modo estudio** (Menú → *Modo estudio*, con un escenario cargado):
+  - El croquis compartido pasa a ser la **práctica**: el mapa, un ícono de fuego en el llamado y los carros del **1er despacho** por ubicar. El reloj parte en cero.
+  - El escenario real queda solo en el aparato del host y no viaja por el lobby.
+  - **Barra de estudio** (arriba a la derecha, solo para el host):
+    - **Central:** botones para despachar cada alarma con los carros reales. Los carros aparecen por ubicar para los estudiantes, y el botón indica en qué minuto salió esa alarma en el incidente real.
+    - **Práctica / Real:** con *Real*, el host ve el incendio real en el mismo minuto transcurrido. Es solo lectura, se ve con borde rojo y la vista avanza sola con el reloj.
+  - **⋯ Opciones del estudio:** *Mostrar el real a todos* (para el cierre y la comparación) o *Salir del modo estudio*, que vuelve a cargar el escenario real.
+  - El real se arma con la grabación del escenario o, si no tiene, con sus fases. Los estudiantes entran al lobby con los niveles de siempre.
+
 #### Capacitación: fases del escenario y reloj de ejercicio
 
 - **Fases del escenario** (Menú → *Fases del escenario*). Cada fase guarda una copia completa del croquis (carros, zonas, mangueras, marcas y bitácora) con la hora del incidente en ese momento. Con la barra ◀ ▶ que aparece sobre la barra inferior, el instructor avanza o retrocede entre fases. En el lobby, todos ven la fase que elige el host. Las fases viajan en el archivo `.json` y en el link del escenario.
