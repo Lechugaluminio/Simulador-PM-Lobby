@@ -305,6 +305,8 @@ Las **opciones de mapa** están en el menú ⋯ (arriba a la derecha): satélite
 
 En la esquina inferior derecha del mapa hay una **rosa de los vientos**: la flecha azul muestra **hacia dónde va el viento** (y el humo), y al lado van la velocidad, de dónde viene y las ráfagas. Si hay un edificio de 8 pisos o más, se agrega el viento a la altura del edificio (80, 120 o 180 m), que suele ser bastante más fuerte. Es un pronóstico de modelos para el sector, no una medición en el lugar: entre edificios el viento cambia. Con clic se ve el detalle y se puede **anotar el viento observado** en el lugar, que pasa a mostrarse en vez del pronóstico (queda en la bitácora). Se puede ocultar en *Ajustes*. Al pasar el mouse por encima se agranda y muestra el viento en altura y, si se anotó el observado, también el pronóstico; con un clic se abre el detalle completo.
 
+**Pluma de humo:** desde cada foco activo (marcador de fuego no extinguido o área de fuego) se dibuja un cono gris punteado hacia donde sopla el viento. Su largo crece con la velocidad (unos 120 m más 30 m por cada km/h, hasta 900 m) y se ajusta al cambiar el viento o al anotar el observado. Es una **zona sugerida** para pensar en evacuación, ventilación y en dónde no poner el puesto de mando ni la zona de espera; no es un modelo de dispersión. Se apaga en *Opciones de mapa → Humo (viento)*.
+
 ### 3.6 Bitácora
 
 La pestaña **Bitácora** (junto a *Carros*, arriba de la columna izquierda) es la línea de tiempo del incidente, con hora real y tiempo desde el inicio (T+). Se llena sola; nadie tiene que escribir más.
@@ -322,9 +324,11 @@ La pestaña **Bitácora** (junto a *Carros*, arriba de la columna izquierda) es 
 - El Puesto de Comando se anota como **7-0** y la Zona de espera como **12-13**; un carro que se retira queda con **(6-9)** y uno en su cuartel con **(6-10)**.
 - El despacho pegado con una clave 10 pone su nombre en el título (`10-0-2` → *Estructural edificio (4 o más pisos)*); un **10-0-6** recuerda las zonas ZTP/ZAP de incendio patrimonial.
 - **Correcciones:** un cambio dentro del primer minuto corrige la misma línea (por ejemplo, elegir el piso justo después de poner el marcador). Lo que se **deshace** queda **tachado**, no se borra.
-- **Filtros:** Todo, Críticos (MAYDAY, víctimas, riesgos), Carros y Notas. Clic en una línea lleva el mapa a ese lugar.
+- **Filtros:** Todo, Críticos (MAYDAY, víctimas, riesgos), Carros, Notas y ★ Lecciones. Clic en una línea lleva el mapa a ese lugar.
+- **Lecciones aprendidas:** la estrella ☆ al pasar sobre una línea la marca como lección, durante el incidente o al revisarlo después. Queda resaltada en ámbar, tiene su propio filtro, va marcada con ★ en el `.txt` y el `.csv`, y el `.txt` agrega al final un resumen *Lecciones aprendidas*. Viaja en el respaldo `.json` y en el escenario.
 - **Exportar:** `.txt` para el parte o informe, o planilla `.csv`. La bitácora también va dentro del respaldo `.json`.
 - **Recordatorio de PAR** (opcional, en *Ajustes*): cada 10, 15, 20 o 30 min aparece un aviso; *PAR realizado* lo anota y reinicia el plazo.
+- **Tiempo con ERA por carro:** en el panel del carro, *🫁 Ingresa con ERA* inicia un contador que se ve sobre la pieza (`🫁 12′30`). A los 2/3 del tiempo elegido en *Ajustes* (20 de 30 min, por defecto) se pone ámbar y anota *preparar relevo*; al cumplirlo se pone rojo, parpadea y anota *debe salir* como crítico. *Salió* lo detiene y anota cuánto estuvo dentro. Complementa el PAR: el PAR cuenta personas y el ERA cuenta aire.
 
 ### 3.7 Formularios SCI
 
@@ -431,6 +435,14 @@ Funciones que necesitan un servidor propio y quedan anotadas para esa etapa:
 - **Planos DXF/DWG** (vectoriales, con capas por piso).
 - **Imágenes en el chat del lobby.**
 - **Relé de iCBS desde el servidor:** consulta continua de llamados, 6-0 y GPS, repartida a todo el lobby sin CORS.
+- **iCBS en el servidor:** llegadas, dotación y contabilidad de personal tomadas del sistema, no tipeadas en el PM.
+- **Biblioteca de escenarios compartida:** los escenarios de capacitación guardados en el servidor, para que cualquier instructor los cargue sin pasar archivos.
+- **Memoria por dirección:** al abrir un incidente en una dirección ya atendida, mostrar incidentes previos, planos, accesos y grifos que fallaron.
+- **Pre-planes de edificios críticos:** planos, accesos, red seca/húmeda y contactos cargados de antemano (información sensible, solo en el servidor institucional).
+- **Grifos con fallas:** mapa acumulado de grifos marcados sin agua, con reporte para Aguas Andinas.
+- **Tablero de Comandancia:** vista con todos los incidentes activos de la ciudad.
+- **Fotos y videos georreferenciados** en el chat y la bitácora.
+- **Mapa de calor y tiempos por sector:** sensible si se usa para evaluar compañías; definir antes quién lo ve.
 
 ## 4. Créditos y autoría
 

@@ -111,6 +111,9 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 .lgf button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 #logList{flex:1;overflow:auto;min-height:120px;margin:0 -14px;border-top:1px solid var(--line)}
 .lg{display:flex;gap:9px;padding:7px 14px 7px 10px;border-bottom:1px solid var(--line);border-left:4px solid transparent;font-size:14px;line-height:1.25;cursor:default}
+.tok .era{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);background:#0b84d8;color:#fff;font:800 11px/1 var(--fb,Arial);padding:3px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}.era.warn{background:#f59e0b!important;color:#111!important}.era.max{background:#dc2626!important;color:#fff!important;animation:blink 1s steps(2) infinite}
+#panel .era-p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#panel .era-p .era{background:#0b84d8;color:#fff;font:800 15px/1 var(--fb,Arial);padding:6px 9px;border-radius:8px}
+.lg .lstar{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0 2px;opacity:0}.lg:hover .lstar,.lg .lstar.on{opacity:1}.lg .lstar.on{color:#f59e0b}.lg:has(.lstar.on){background:rgba(245,158,11,.08)}body.ro .lg .lstar:not(.on){display:none}
 .lg.pos{cursor:pointer}.lg.pos:hover{background:var(--hover)}
 .lg .lt{flex:0 0 auto;font-family:var(--fc);font-weight:800;font-size:15px;min-width:44px}
 .lg .lt small{display:block;font-family:var(--fb);font-weight:600;font-size:11px;color:var(--muted)}
@@ -216,6 +219,7 @@ body.present #viewbar{display:flex!important}
 /* ---------- piezas sobre el mapa ---------- */
 .tw{cursor:grab}
 .tw.dragging{cursor:grabbing}
+@keyframes blink{50%{opacity:.35}}
 .tok{position:relative;display:inline-block;font-family:var(--fc);font-weight:800;font-size:calc(19px * var(--tok));line-height:1;padding:.2em .42em .16em;background:var(--c);color:var(--fg);border:.16em solid #fff;border-radius:.3em;box-shadow:0 0 0 1.5px rgba(0,0,0,.85),0 3px 10px rgba(0,0,0,.45);white-space:nowrap;letter-spacing:.01em}
 .tok .cd,.chip .cd{position:relative;z-index:1}
 .tok .xx,.chip .xx{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);pointer-events:none}
@@ -687,6 +691,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
       <div id="mapctl">
         <div class="seg" id="baseSeg"><button data-base="sat">Satélite</button><button data-base="streets">Calles</button><button data-base="local" style="display:none" title="Mapa guardado en este computador (funciona sin internet)">Sin conexión</button></div>
         <label title="Nombres de calles sobre el satélite"><input type="checkbox" id="chkLabels"> Nombres</label>
+        <label title="Zona aproximada hacia donde va el humo, según el viento observado o pronosticado"><input type="checkbox" id="chkPlume"> Humo (viento)</label>
         <label id="grifosLbl" title="Grifos publicados por Aguas Andinas (visibles al acercar el mapa)"><input type="checkbox" id="chkGrifos"> Grifos <span id="grifosInfo" style="color:var(--muted);font-weight:500"></span></label>
         <label title="Oscurecer el mapa para que las piezas resalten">Atenuar <input type="range" id="rngDim" min="0" max="0.7" step="0.05"></label>
       </div>
@@ -1136,12 +1141,12 @@ function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
 let logFilter='all';const LOG_QUICK=['Fuego controlado','Fuego extinguido','PAR realizado','Se solicita apoyo','Corte de gas','Corte de luz','Ventilación iniciada','Búsqueda primaria terminada'];
 function renderLog(){
   const L=state.log||[];const n=L.filter(e=>!e.u).length;$('#nLog').textContent=n;
-  const f=logFilter,rows=L.filter(e=>f==='all'||(f==='crit'?e.c==='crit':f==='carro'?e.c==='carro':e.c==='man')).slice().sort((p,q)=>q.t-p.t);
-  const key=f+'|'+fnv(L.map(e=>e.id+(e.u?'u':'')+e.x).join('|'));
+  const f=logFilter,rows=L.filter(e=>f==='all'||(f==='les'?e.les:f==='crit'?e.c==='crit':f==='carro'?e.c==='carro':e.c==='man')).slice().sort((p,q)=>q.t-p.t);
+  const key=f+'|'+fnv(L.map(e=>e.id+(e.u?'u':'')+(e.les?'*':'')+e.x).join('|'));
   const lst=$('#logList');if(lst._k===key)return;lst._k=key;
-  $('#logFilter').innerHTML=[['all','Todo'],['crit','Críticos'],['carro','Carros'],['man','Notas']].map(([v,l])=>`<button data-lf="${v}" class="${f===v?'on':''}">${l}</button>`).join('');
+  $('#logFilter').innerHTML=[['all','Todo'],['crit','Críticos'],['carro','Carros'],['man','Notas'],['les','★ Lecciones']].map(([v,l])=>`<button data-lf="${v}" class="${f===v?'on':''}">${l}</button>`).join('');
   lst.innerHTML=rows.length?rows.map(e=>{const d=new Date(e.t),tp=Math.max(0,e.t-state.startedAt);
-    return `<div class="lg c-${e.c}${e.u?' u':''}${e.p?' pos':''}" data-id="${e.id}" title="${e.u?'Deshecho · ':''}${esc(new Date(e.t).toLocaleString('es-CL'))}"><span class="lt">${pad(d.getHours())}:${pad(d.getMinutes())}<small>T+${hms(tp).slice(0,-3)}</small></span><span class="lx">${esc(e.x)}</span></div>`;}).join('')
+    return `<div class="lg c-${e.c}${e.u?' u':''}${e.p?' pos':''}" data-id="${e.id}" title="${e.u?'Deshecho · ':''}${esc(new Date(e.t).toLocaleString('es-CL'))}"><span class="lt">${pad(d.getHours())}:${pad(d.getMinutes())}<small>T+${hms(tp).slice(0,-3)}</small></span><span class="lx">${esc(e.x)}</span><button class="lstar${e.les?' on':''}" data-les="${e.id}" title="${e.les?'Quitar de lecciones aprendidas':'Marcar como lección aprendida'}">${e.les?'★':'☆'}</button></div>`;}).join('')
     :'<div class="lgempty">Aún no hay anotaciones. El croquis anota solo las llegadas, los cambios de estado, MAYDAY, víctimas, fuego, humo y líneas.</div>';
 }
 function logManual(txt){txt=(txt||'').trim();if(!txt)return;{const m=txt.match(/^(\d{1,2}-\d{1,2})\b[\s·:,-]*(.*)$/);const r=m&&claveLogText(m[1],m[2].trim());if(r){addLog({c:r[1],x:r[0],m:1});commit();return;}}addLog({c:'man',x:txt,m:1});commit();if(txt==='PAR realizado')parShown=0;}
@@ -1158,8 +1163,10 @@ function openClaves(){   // se elige la clave, luego (opcional) el detalle, y se
 function exportLog(kind){const L=(state.log||[]).slice().sort((p,q)=>p.t-q.t),d=new Date();
   const tipo={crit:'Crítico',carro:'Carro',esc:'Escena',man:'Nota'};const hh=t=>{const x=new Date(t);return `${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`;};
   const head=`${state.title||'Croquis PM'}${state.address?' — '+state.address:''}\nInicio: ${new Date(state.startedAt).toLocaleString('es-CL')}\n`;
-  const data=kind==='csv'?'\ufeffhora;T+;tipo;evento;deshecho\n'+L.map(e=>[hh(e.t),hms(Math.max(0,e.t-state.startedAt)),tipo[e.c]||e.c,'"'+String(e.x).replace(/"/g,'""')+'"',e.u?'sí':''].join(';')).join('\n')
-    :head+'\n'+L.map(e=>`${hh(e.t)}  T+${hms(Math.max(0,e.t-state.startedAt))}  ${e.u?'[DESHECHO] ':''}${e.x}`).join('\n');
+  const les=L.filter(e=>e.les&&!e.u);
+  const data=kind==='csv'?'\ufeffhora;T+;tipo;evento;deshecho;lección\n'+L.map(e=>[hh(e.t),hms(Math.max(0,e.t-state.startedAt)),tipo[e.c]||e.c,'"'+String(e.x).replace(/"/g,'""')+'"',e.u?'sí':'',e.les?'sí':''].join(';')).join('\n')
+    :head+'\n'+L.map(e=>`${hh(e.t)}  T+${hms(Math.max(0,e.t-state.startedAt))}  ${e.u?'[DESHECHO] ':''}${e.les?'★ ':''}${e.x}`).join('\n')
+      +(les.length?'\n\nLECCIONES APRENDIDAS\n'+les.map(e=>`★ ${hh(e.t)}  ${e.x}`).join('\n'):'');
   const name=`bitacora_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${kind}`;
   try{const blob=new Blob([data],{type:kind==='csv'?'text/csv':'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('Exportado: '+name);}
   catch(e){openModal('Bitácora',`<textarea readonly style="width:100%;height:50vh">${esc(data)}</textarea>`);}}
@@ -1742,9 +1749,12 @@ function addShapeLayers(){
   map.addSource('draft',{type:'geojson',data:EMPTY});
   map.addSource('zharrow',{type:'geojson',data:EMPTY});
   map.addSource('fpv',{type:'geojson',data:EMPTY});
+  map.addSource('plume',{type:'geojson',data:EMPTY});
   const K=k=>['==',['get','kind'],k];
   const L=l=>map.addLayer(l);
   const D=v=>dimP(v);
+  L({id:'plume-fill',type:'fill',source:'plume',paint:{'fill-color':'#6b7280','fill-opacity':['get','o']}});
+  L({id:'plume-line',type:'line',source:'plume',filter:['==',['get','edge'],1],paint:{'line-color':'#4b5563','line-width':1.6,'line-dasharray':[3,2],'line-opacity':.8}});
   L({id:'colapso-fill',type:'fill',source:'shapes',filter:K('colapso'),paint:{'fill-color':'#ffd60a','fill-opacity':D(0.13)}});
   L({id:'zrm-fill',type:'fill',source:'shapes',filter:K('zrm'),paint:{'fill-color':'#ff2a2a','fill-opacity':0.26}});
   L({id:'estructura-fill',type:'fill',source:'shapes',filter:K('estructura'),paint:{'fill-color':['coalesce',['get','ec'],'#ffb703'],'fill-opacity':0.2}});
@@ -1884,12 +1894,23 @@ function fpvGeo(){const fs=[];
       fs.push({type:'Feature',properties:{id:x.id,d},geometry:{type:'MultiLineString',coordinates:[[tail,tip].map(P.from),[L,tip,R].map(P.from)]}});}}
   return {type:'FeatureCollection',features:fs};}
 const pvTxt=x=>pvList(x).map(d=>dirName(d)).join(', ');
+/* pluma de humo: cono desde cada foco activo hacia donde sopla el viento (observado o pronóstico); largo según la velocidad */
+function plumeGeo(){const w=windShown();if(settings.plume===false||!w||!(w.kmh>=1)||w.dir==null)return EMPTY;
+  const src=[...state.marks.filter(m=>m.kind==='fuego'&&m.fstate!=='extinto'&&m.pos).map(m=>m.pos),...state.shapes.filter(x=>x.kind==='fuego'&&x.coords&&x.coords.length>=3).map(x=>polyCenter(x.coords))];
+  if(!src.length)return EMPTY;const to=(w.dir+180)%360,L=Math.min(900,120+30*w.kmh),fs=[];
+  for(const c of src){const P=localProj(c),ray=(deg,r)=>{const t=deg*Math.PI/180;return P.from([Math.sin(t)*r,Math.cos(t)*r]);};
+    for(const [k,a,o] of [[1,22,.16],[0.55,13,.14]]){const pts=[c];for(let d=-a;d<=a;d+=a/6)pts.push(ray(to+d,L*k));pts.push(c);
+      fs.push({type:'Feature',properties:{o,edge:k===1?1:0},geometry:{type:'Polygon',coordinates:[pts]}});
+      if(k===1)fs.push({type:'Feature',properties:{o:0,edge:1},geometry:{type:'LineString',coordinates:pts}});}}
+  return {type:'FeatureCollection',features:fs};}
+function pushPlume(){try{if(map&&map.getSource('plume'))map.getSource('plume').setData(plumeGeo());}catch(e){}}
 function pushShapes(){
   if(!mapReady)return;
   map.getSource('shapes').setData(shapesGeo());
   map.getSource('arrows').setData(arrowsGeo());
   if(map.getSource('zharrow'))map.getSource('zharrow').setData(zhArrowGeo());
   if(map.getSource('fpv'))map.getSource('fpv').setData(fpvGeo());
+  pushPlume();
   map.setFilter('sel',['==',['get','id'],selected&&selected.type==='shape'?selected.id:'__none']);
 }
 
@@ -2352,11 +2373,22 @@ function grifoAction(k){
 
 /* ---- marcadores HTML (carros, marcas, etiquetas) ---- */
 const mkUnits=new Map(),mkMarks=new Map(),mkLabels=new Map();let vHandles=[];
+/* tiempo dentro con ERA: aviso a los 2/3 del tiempo elegido en Ajustes y al cumplirlo */
+const eraMin=()=>+settings.eraMin||30;
+function eraLvl(u){if(!u.inAt)return '';const m=(NOW()-u.inAt)/60000,M=eraMin();return m>=M?'max':m>=M*2/3?'warn':'';}
+const eraTxt=u=>{const s=Math.max(0,Math.floor((NOW()-u.inAt)/1000));return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0');};
+function eraTick(){document.querySelectorAll('[data-era]').forEach(el=>{const u=state.units.find(x=>x.id===el.dataset.era);if(!u||!u.inAt){el.remove();return;}el.textContent='🫁 '+eraTxt(u);el.className='era '+eraLvl(u);});
+  if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;let ch=false;const M=eraMin();
+  for(const u of state.units){if(!u.inAt)continue;const m=(NOW()-u.inAt)/60000;
+    if(m>=M*2/3&&!u.eraW){u.eraW=1;ch=true;addLog({c:'crit',x:`${u.code}: ${Math.round(M*2/3)} min dentro con ERA · preparar relevo`,p:u.pos||undefined});toast(`${u.code}: ${Math.round(M*2/3)} min dentro con ERA`);}
+    if(m>=M&&!u.eraM){u.eraM=1;ch=true;addLog({c:'crit',x:`${u.code}: ${M} min dentro con ERA · debe salir`,p:u.pos||undefined});toast(`${u.code}: ${M} min con ERA · debe salir`,null,15000);}}
+  if(ch){skipLog=true;commit();}}
 function tokenHTML(u,mini){
   const t=typeOf(u.code);
   const badge=[u.status==='retirandose'?'Se retira':(u.status==='nocumple'?'No cumple':''),u.fn].filter(Boolean).join(' · ');
   const bd=(!mini&&(badge||u.note))?`<span class="bd">${esc(badge)}${u.note?`<i>${esc(u.note)}</i>`:''}</span>`:'';
-  return `<div class="tok st-${u.status}${hasFn(u,'RIT')?' rit':''}" style="--c:${t.color};--fg:${fg(t.color)}">${XSTAT.includes(u.status)?XSVG:''}<span class="cd">${esc(u.code)}</span>${bd}</div>`;
+  const era=u.inAt&&!mini?`<span class="era ${eraLvl(u)}" data-era="${u.id}">🫁 ${eraTxt(u)}</span>`:'';
+  return `<div class="tok st-${u.status}${hasFn(u,'RIT')?' rit':''}" style="--c:${t.color};--fg:${fg(t.color)}">${XSTAT.includes(u.status)?XSVG:''}<span class="cd">${esc(u.code)}</span>${bd}${era}</div>`;
 }
 const PITON_SVG='<svg viewBox="0 0 24 24"><path d="M12 2.5l5 7.5h-3.2v11.5h-3.6V10H7z" fill="#fff" stroke="#0a2a66" stroke-width="1" stroke-linejoin="round"/></svg>';
 const VIC_SVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="3" fill="#111"/><path d="M12 9.5v6.5M7 12.5h10M8.5 22l3.5-6 3.5 6" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2994,6 +3026,8 @@ function renderPanel(){
       <label class="l">Nota (se muestra bajo el carro)</label><input id="pnNote" type="text" value="${esc(u.note)}" placeholder="ej: piso 2 · línea 70 mm · techo">
       ${(()=>{const c=TR&&TR.byUnit.get(u.id);return c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> <b>Tren ${c.n}</b> · ${esc(trenSummary(c).src)}${c.units.length>1?' · con '+c.units.filter(x=>x.id!==u.id).map(x=>esc(x.code)).join(', '):''}</div>`:'';})()}
       ${u.vid?`<div class="meta icm">Central: <b>${esc(ESTADO_TXT[u.est]||u.est||'—')}</b>${u.t63?' · 6-3 '+hhmm(u.t63):''}${u.esp?' · '+esc(u.esp):''}${!u.pos&&u.gps&&!u.t63?' · <b>en camino</b> (GPS)':''}</div>`:''}
+      <label class="l">Equipo dentro con ERA</label>${u.inAt?`<div class="era-p"><span class="era ${eraLvl(u)}" data-era="${u.id}">🫁 ${eraTxt(u)}</span><span class="meta">entró ${hhmm(u.inAt)} · aviso a los ${Math.round(eraMin()*2/3)} y ${eraMin()} min</span><button data-act="eraOut">Salió</button></div>`
+        :`<div class="acts" style="margin-top:0"><button data-act="eraIn">🫁 Ingresa con ERA</button></div>`}
       <div class="meta">${u.arrivedAt?'Ubicado en escena: <b>'+hhmm(u.arrivedAt)+'</b>':'Aún no ubicado en el mapa'} · agregado ${hhmm(u.addedAt)}</div>
       <div class="acts">${u.pos?'<button data-act="unplace">Quitar del mapa</button>':`<button class="pri" data-act="placeMode">Ubicar en el mapa</button>${u.gps?'<button data-act="placeGps">Ubicar en su GPS</button>':''}`}<button class="danger" data-act="delete">Eliminar carro</button></div></div>`;
   }else if(selected.type==='mark'){
@@ -3106,6 +3140,8 @@ function onPanelClick(ev){
     case 'hdir':if(v==='')delete o.hdir;else o.hdir=+v;commit();break;
     case 'pv':{const d=+v,pv=pvList(o),on=!pv.includes(d);o.pv=(on?[...pv,d]:pv.filter(x=>x!==d)).sort((a,b)=>a-b);if(!o.pv.length)delete o.pv;
       addLog({c:'esc',k:'pv:'+o.id,x:o.pv?'Propagación del fuego'+(o.label?' ('+o.label+')':'')+' hacia el '+pvTxt(o):'Propagación del fuego'+(o.label?' ('+o.label+')':'')+': sin dirección marcada',p:polyCenter(o.coords)});commit();break;}
+    case 'eraIn':o.inAt=NOW();delete o.eraW;delete o.eraM;addLog({c:'carro',x:o.code+': ingresa con ERA',p:o.pos||undefined});commit();break;
+    case 'eraOut':{const m=Math.round((NOW()-o.inAt)/60000);delete o.inAt;delete o.eraW;delete o.eraM;addLog({c:'carro',x:`${o.code}: sale (${m} min con ERA)`,p:o.pos||undefined});commit();break;}
     case 'planimp':planImport(o);break;
     case 'planalign':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;if(!planImg.has(p.id)){toast('La imagen de este plano no está en este aparato');break;}planAlignStart(o,p);break;}
     case 'plandel':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;o.planos=o.planos.filter(x=>x!==p);if(!o.planos.length)delete o.planos;if(planAlign&&planAlign.pid===p.id){planAlign=null;planAlignUI();}addLog({c:'esc',x:'Plano quitado: '+p.name});commit();break;}
@@ -3301,7 +3337,7 @@ function windAlt(){const n=tallFloors();if(n<8||!windData||!windData.alt)return 
 function roseSVG(dir,bearing,has){const rot=((dir+180)-bearing),L=['N','E','S','O'];
   return `<svg viewBox="-32 -32 64 64"><circle r="30" fill="#fff" stroke="#111" stroke-width="1.6"/><g transform="rotate(${-bearing})">${L.map((l,i)=>`<text transform="rotate(${i*90}) translate(0 -21) rotate(${-i*90+bearing})" text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="10" fill="${i?'#555':'#d62828'}">${l}</text>`).join('')}${[45,135,225,315].map(a=>`<path transform="rotate(${a})" d="M0 -29v4" stroke="#999" stroke-width="1.4"/>`).join('')}</g>`+
     (has?`<g transform="rotate(${rot})"><path d="M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z" fill="#0b84d8" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'<text text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="18" fill="#999">?</text>')+'</svg>';}
-function renderWind(){const el=$('#wind');if(!el)return;if(settings.wind===false){el.innerHTML='';return;}
+function renderWind(){pushPlume();const el=$('#wind');if(!el)return;if(settings.wind===false){el.innerHTML='';return;}
   const w=windShown(),b=map?map.getBearing():0,hh=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
   el.classList.toggle('obs',!!(w&&w.obs));
   if(!w){el.innerHTML=roseSVG(0,b,false)+`<div><div class="wd">${windErr?'Sin datos de viento':'Cargando viento…'}</div><div class="wsrc">Clic para anotarlo</div></div>`;return;}
@@ -4497,6 +4533,7 @@ function openSettings(){
     <div class="row2"><label>Tamaño de las piezas <input id="sTok" type="range" min="0.7" max="2" step="0.05" value="${settings.tok}"></label>
     <label><input id="sHide" type="checkbox" ${settings.hideRetired?'checked':''}> Ocultar retirados del mapa</label>
     <label><input id="sWind" type="checkbox" ${settings.wind!==false?'checked':''}> Mostrar viento</label>
+    <label>Tiempo con ERA <select id="sEra">${[20,30,45,60].map(v=>`<option value="${v}" ${eraMin()===v?'selected':''}>${v} min (aviso a los ${Math.round(v*2/3)})</option>`).join('')}</select></label>
     <label>Recordatorio de PAR <select id="sPar">${[[0,'No'],[10,'cada 10 min'],[15,'cada 15 min'],[20,'cada 20 min'],[30,'cada 30 min']].map(([v,l])=>`<option value="${v}" ${(+settings.parMin||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
 </div>
     <h4>Carros iCBS (llamados, 6-0 y GPS)</h4>
@@ -4510,7 +4547,7 @@ function openSettings(){
     <textarea id="sFns">${esc(settings.functions.join('\n'))}</textarea>
     <p class="help">Restaurar valores originales: <button id="sReset" style="padding:3px 8px">Restaurar</button></p>`,
     [{label:'Cancelar'},{label:'Guardar',cls:'pri',fn:()=>{
-      settings.icbsToken=$('#sIcbs').value.trim();settings.tok=+$('#sTok').value;settings.hideRetired=$('#sHide').checked;settings.parMin=+$('#sPar').value||0;settings.wind=$('#sWind').checked;if(settings.wind){windAt=0;loadWind(true);}renderWind();
+      settings.icbsToken=$('#sIcbs').value.trim();settings.tok=+$('#sTok').value;settings.hideRetired=$('#sHide').checked;settings.parMin=+$('#sPar').value||0;settings.eraMin=+$('#sEra').value||30;settings.wind=$('#sWind').checked;if(settings.wind){windAt=0;loadWind(true);}renderWind();
       const normP=v=>{v=v.trim().toUpperCase();return /\d/.test(v)?(parseCodes(v)[0]||''):v.replace(/[^A-ZÑ]/g,'');};
       settings.types=$$('#sTypes tr').map(tr=>({prefix:normP($('.tp',tr).value),name:$('.tn',tr).value.trim(),color:$('.tc',tr).value})).filter(t=>t.prefix).map(t=>({...t,name:t.name||t.prefix}));
       settings.functions=$('#sFns').value.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -4594,7 +4631,7 @@ function applySettings(){
   $$('#baseSeg button').forEach(b=>b.classList.toggle('on',b.dataset.base===settings.base));
   $('#chkLabels').checked=!!settings.labels;$('#chkLabels').disabled=settings.base!=='sat';
   const lb=$('#baseSeg [data-base="local"]');if(lb)lb.style.display=LOCAL&&localInfo&&localInfo.mapa?'':'none';
-  $('#rngDim').value=settings.dim;$('#chkGrifos').checked=!!settings.grifos;
+  $('#rngDim').value=settings.dim;$('#chkGrifos').checked=!!settings.grifos;$('#chkPlume').checked=settings.plume!==false;
   if(mapReady){
     map.setLayoutProperty('sat','visibility',settings.base==='sat'?'visible':'none');
     map.setLayoutProperty('streets','visibility',settings.base==='streets'?'visible':'none');
@@ -4630,6 +4667,7 @@ function bindUI(){
   $('#btnClaves').onclick=e=>{e.stopPropagation();openClaves();};
   $('#logQuick').addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(b)logManual(b.dataset.lq);});
   $('#sideLog').addEventListener('click',e=>{const f=e.target.closest('[data-lf]');if(f){logFilter=f.dataset.lf;renderLog();return;}
+    const st=e.target.closest('[data-les]');if(st){if(RO)return;const en=(state.log||[]).find(q=>q.id===st.dataset.les);if(en){if(en.les)delete en.les;else en.les=1;skipLog=true;commit();toast(en.les?'Marcada como lección aprendida':'Quitada de lecciones');}return;}
     const x=e.target.closest('[data-lx]');if(x){exportLog(x.dataset.lx);return;}
     const r=e.target.closest('.lg.pos');if(r&&map){const en=(state.log||[]).find(q=>q.id===r.dataset.id);if(en&&en.p)map.flyTo({center:en.p,zoom:Math.max(map.getZoom(),18)});}});
   $('#wind').addEventListener('click',openWind);
@@ -4712,6 +4750,7 @@ function bindUI(){
   $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view,true);});
   $('#baseSeg').addEventListener('click',e=>{const b=e.target.closest('[data-base]');if(!b)return;settings.base=b.dataset.base;saveSettings();applySettings();});
   $('#chkLabels').onchange=e=>{settings.labels=e.target.checked;saveSettings();applySettings();};
+  $('#chkPlume').onchange=e=>{settings.plume=e.target.checked;saveSettings();pushPlume();};
   $('#chkGrifos').onchange=e=>{settings.grifos=e.target.checked;saveSettings();applySettings();if(settings.grifos&&mapReady)initGrifos();};
   $('#rngDim').oninput=e=>{settings.dim=+e.target.value;saveSettings();applySettings();};
   $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-mclose]'))closeModal();});
@@ -4752,7 +4791,7 @@ function onKey(e){
 }
 
 function tick(){tickClock();if(inStudy()&&studyView==='real'&&studyPin==null&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();}
-function tickClock(){const sim=simOn(),rv=inStudy()&&studyView==='real',n=rv?state.study.real.startedAt+studyElView():(state.endedAt||NOW());document.body.classList.toggle('realclk',rv);document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(rv?studyElView():Math.max(0,n-state.startedAt));
+function tickClock(){try{eraTick();}catch(e){}const sim=simOn(),rv=inStudy()&&studyView==='real',n=rv?state.study.real.startedAt+studyElView():(state.endedAt||NOW());document.body.classList.toggle('realclk',rv);document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(rv?studyElView():Math.max(0,n-state.startedAt));
   document.body.classList.toggle('simclk',sim);document.body.classList.toggle('simpause',sim&&state.sim.p!=null);}
 
 /* =========================================================
