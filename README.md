@@ -328,7 +328,7 @@ La pestaña **Bitácora** (junto a *Carros*, arriba de la columna izquierda) es 
 - **Lecciones aprendidas:** la estrella ☆ al pasar sobre una línea la marca como lección, durante el incidente o al revisarlo después. Queda resaltada en ámbar, tiene su propio filtro, va marcada con ★ en el `.txt` y el `.csv`, y el `.txt` agrega al final un resumen *Lecciones aprendidas*. Viaja en el respaldo `.json` y en el escenario.
 - **Exportar:** `.txt` para el parte o informe, o planilla `.csv`. La bitácora también va dentro del respaldo `.json`.
 - **Recordatorio de PAR** (opcional, en *Ajustes*): cada 10, 15, 20 o 30 min aparece un aviso; *PAR realizado* lo anota y reinicia el plazo.
-- **Tiempo con ERA por carro:** en el panel del carro, *🫁 Ingresa con ERA* inicia un contador que se ve sobre la pieza (`🫁 12′30`). A los 2/3 del tiempo elegido en *Ajustes* (20 de 30 min, por defecto) se pone ámbar y anota *preparar relevo*; al cumplirlo se pone rojo, parpadea y anota *debe salir* como crítico. *Salió* lo detiene y anota cuánto estuvo dentro. Complementa el PAR: el PAR cuenta personas y el ERA cuenta aire.
+- **Tiempo con ERA por equipo:** cada equipo que entra lleva su propio tiempo, no el carro: pitones (línea de ataque), RIT, ByR, escalas, evacuación, remoción y especialidades. En el panel del equipo, *🫁 Ingresa con ERA* inicia un contador que se ve sobre el marcador o junto al rótulo del pitón (`🫁 12′30`). A los 2/3 del tiempo elegido en *Ajustes* (20 de 30 min, por defecto) se pone ámbar y anota *preparar relevo*; al cumplirlo se pone rojo, parpadea y anota *debe salir* como crítico. *Salió* lo detiene y anota cuánto estuvo dentro. Complementa el PAR: el PAR cuenta personas y el ERA cuenta aire.
 
 ### 3.7 Formularios SCI
 
