@@ -4980,7 +4980,7 @@ function tickClock(){try{eraTick();}catch(e){}const sim=simOn(),rv=inStudy()&&st
       applySettings();}
     return loadMapLib();}).then(initMap).catch(err=>showMapError('No se pudo cargar el mapa: '+err.message+'. Revisa la conexión a internet y recarga la página.'));
 })();
-window.__solo={start:P=>soloStart(P),pedir:()=>soloPedir(),end:a=>soloEnd(a),report:()=>soloReport(),go:m=>{setSim(state.startedAt+m*60000,false,1);tick();},note:t=>logManual(t),get on(){return soloOn();}};
+window.__solo={formImg:a=>sciMapImage(a),start:P=>soloStart(P),pedir:()=>soloPedir(),end:a=>soloEnd(a),report:()=>soloReport(),go:m=>{setSim(state.startedAt+m*60000,false,1);tick();},note:t=>logManual(t),get on(){return soloOn();}};
 window.__croquis={
   /* enganches para el lobby en vivo (lobby.js) */
   applyExternal(){try{syncAtt();}catch(e){}try{refreshSides();}catch(e){}if(!icbsGuest())recTick();lastSaved=JSON.stringify(state);if(fork)saveFork();else LS.set(KEY_STATE,lastSaved);
