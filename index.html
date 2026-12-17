@@ -3652,7 +3652,7 @@ function drawMarkSnap(g,m,x,y){
     case 'espera':case 'acv':case 'pap':case 'pas':case 'grifo':case 'lado':{
       const big=m.kind==='acv'||m.kind==='pap'||m.kind==='pas';
       const txt=m.kind==='espera'?'E':big?m.kind.toUpperCase():m.kind==='grifo'?'G':m.letter;
-      const LS=SNAP_PLAIN&&m.kind==='lado',d=(big?50:m.kind==='grifo'?30:m.kind==='lado'?(LS?17:38):44)*tok,fs=(big?16:m.kind==='grifo'?18:m.kind==='lado'?(LS?11:24):22)*tok;
+      const LS=SNAP_PLAIN&&m.kind==='lado';let d=(big?50:m.kind==='grifo'?30:m.kind==='lado'?38:44)*tok,fs=(big?16:m.kind==='grifo'?18:m.kind==='lado'?24:22)*tok;if(LS){d=22;fs=13;}
       const bgc=m.kind==='lado'?'#fff':(m.kind==='grifo'&&m.seco)?'#a3a7ad':'#ffd60a';
       g.beginPath();g.arc(x,y,d/2+2,0,Math.PI*2);g.fillStyle=m.kind==='lado'?'rgba(0,0,0,.25)':'#fff';g.fill();
       g.beginPath();g.arc(x,y,d/2,0,Math.PI*2);g.fillStyle='#111';g.fill();
