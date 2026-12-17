@@ -2824,7 +2824,7 @@ const W_ORDER=['D','1','2','3','4','5','6','0'],W_NAME={D:'1er despacho','0':'Re
 const wName=w=>W_NAME[w]||w+'ª alarma';
 let studyView='prac',studyCache=null;
 const inStudy=()=>!!(state&&state.study);
-function studyElapsed(){return Math.max(0,Date.now()-state.startedAt);}
+function studyElapsed(){return Math.max(0,NOW()-state.startedAt);}
 let studyPin=null;   // vista real fijada en un minuto (slider); null = sigue el reloj
 const studyElView=()=>studyPin!=null?studyPin:studyElapsed();
 function realBuild(R,T){let b;if((R.rec||[]).length)b=recBuild(R.rec,T);else{const P=(R.phases||[]);const p=[...P].reverse().find(x=>x.t<=T)||P[0];b=p?JSON.parse(JSON.stringify(p.s)):{};}
@@ -2843,21 +2843,21 @@ function studyStart(min){studyBegin(studySource(),min||0);}
 function studyBegin(R,min){if(!R.units.length){toast('El escenario no tiene carros para el estudio');return;}
   if(!R.fire){toast('No encontré dónde ubicar el llamado: marca un foco o un área con fuego');return;}
   const groups=W_ORDER.map(w=>{const us=R.units.filter(u=>(u.wave||'D')===w).sort((a,b)=>(a.addedAt||0)-(b.addedAt||0));return us.length?{w,codes:us.map(u=>u.code),rt:Math.max(0,Math.min(...us.map(u=>u.addedAt||R.startedAt))-R.startedAt)}:null;}).filter(Boolean);
-  const N=Math.max(0,Math.min(studyDur(R),Math.round((+min||0)*60000))),now=Date.now(),first=groups[0];
+  const N=Math.max(0,Math.min(studyDur(R),Math.round((+min||0)*60000))),T0=R.startedAt,now=T0+N,first=groups[0];   // la práctica corre con la hora del incidente real
   const mk=(u,i)=>({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:u.wave||'D'});
   let prac;
-  if(!N)prac=Object.assign(newState(),{title:'',address:R.address||'',startedAt:now,center:R.fire,
+  if(!N)prac=Object.assign(newState(),{title:'',address:R.address||'',startedAt:T0,center:R.fire,
     units:R.units.filter(u=>(u.wave||'D')===first.w).map(mk),
     marks:[{id:'sfire',kind:'fuego',pos:R.fire,text:'Llamado',at:now}],
-    log:[{id:uid(),t:now,t0:now,c:'esc',x:'Modo estudio · '+wName(first.w)+': '+first.codes.join(', ')+(R.address?' · '+R.address:'')}]});
-  else{const b=shiftTimes(JSON.parse(JSON.stringify(realBuild(R,R.startedAt+N))),(now-N)-R.startedAt);
-    prac=Object.assign(newState(),{title:b.title||'',address:R.address||'',startedAt:now-N,center:R.fire,alarm:b.alarm,wind:b.wind,units:b.units||[],shapes:b.shapes||[],marks:b.marks||[],log:b.log||[]});
-    prac.log.push({id:uid(),t:now,t0:now,c:'crit',x:'Modo estudio · se toma el mando a los '+Math.round(N/60000)+' min del incendio'});}
+    log:[{id:uid(),t:now,t0:Date.now(),c:'esc',x:'Modo estudio · '+wName(first.w)+': '+first.codes.join(', ')+(R.address?' · '+R.address:'')}]});
+  else{const b=JSON.parse(JSON.stringify(realBuild(R,R.startedAt+N)));
+    prac=Object.assign(newState(),{title:b.title||'',address:R.address||'',startedAt:T0,center:R.fire,alarm:b.alarm,wind:b.wind,units:b.units||[],shapes:b.shapes||[],marks:b.marks||[],log:b.log||[]});
+    prac.log.push({id:uid(),t:now,t0:Date.now(),c:'crit',x:'Modo estudio · se toma el mando a los '+Math.round(N/60000)+' min del incendio'});}
   const sent=groups.filter((g,k)=>k===0||(N&&g.rt<=N)).map(g=>g.w);
-  prac.studyMode=true;prac.study={real:R,groups,sent};
+  prac.studyMode=true;prac.study={real:R,groups,sent};prac.sim={base:now,t0:Date.now()};
   state=prac;recPrev=null;studyView='prac';studyPin=null;studyCache=null;selected=null;editingId=null;undoStack=[];setReadOnly(0);skipLog=true;commit();
   try{map.flyTo({center:R.fire,zoom:17.3});}catch(e){}tick();toast(N?'Modo estudio: la práctica parte a los '+Math.round(N/60000)+' min del incendio':'Modo estudio iniciado: el reloj parte en cero');}
-function studyDispatch(w){const S=state.study,g=S.groups.find(x=>x.w===w);if(!g||S.sent.includes(w))return;const now=Date.now();
+function studyDispatch(w){const S=state.study,g=S.groups.find(x=>x.w===w);if(!g||S.sent.includes(w))return;const now=NOW();
   S.real.units.filter(u=>(u.wave||'D')===w).forEach((u,i)=>state.units.push({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:w}));
   S.sent.push(w);addLog({c:'crit',x:'Central: '+wName(w)+' · '+g.codes.join(', ')});skipLog=true;commit();}
 function studySetView(v){studyView=v;studyCache=null;if(v!=='real')studyPin=null;setReadOnly(v==='real'?4:0);selected=null;render();}

@@ -156,7 +156,7 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 - **🏁 Incendio finalizado** (clic en *Hora* o *Tiempo*). Detiene el contador, que queda en verde con la duración, y sella la grabación. *Reabrir incidente* la reanuda.
 - **Proponer fases desde la grabación** (Menú → *Modo estudio* → *Fases del escenario…*). Crea fases en los momentos clave: cambios de alarma, entradas críticas de la bitácora, 7-0, confinado, extinto, cada 15 min como mínimo y el final.
 - **Modo estudio** (Menú → *Modo estudio*, con un escenario cargado):
-  - El croquis compartido pasa a ser la **práctica**: el mapa, un ícono de fuego en el llamado y los carros del **1er despacho** por ubicar. El reloj parte en cero.
+  - El croquis compartido pasa a ser la **práctica**: el mapa, un ícono de fuego en el llamado y los carros del **1er despacho** por ubicar. El reloj parte en cero. La **hora** que se ve (en ámbar, para todos los jugadores) es la del incidente real, por ejemplo 04:16 en la Vega, y todo lo que se anota queda con esa hora.
   - **Empezar a los N minutos:** al iniciar, o con ⋯ → *Reiniciar la práctica desde el minuto*, la práctica parte con lo que había en el incendio real en ese minuto: carros, zonas, mangueras y bitácora, con las horas ajustadas al reloj de la práctica. El reloj sigue desde ese minuto. Las alarmas que ya habían salido en el real quedan como despachadas.
   - El escenario real queda solo en el aparato del host y no viaja por el lobby.
   - **Barra de estudio** (arriba a la derecha, solo para el host):
