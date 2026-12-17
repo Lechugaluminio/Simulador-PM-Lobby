@@ -124,6 +124,8 @@ La barra superior resume la escena: cuántos están en escena, trabajando, sin f
 
 Se cambia con las pestañas sobre el mapa o con `Tab`. La imagen exportada indica en qué vista se hizo. Estructura, **líneas de ataque**, trazo, texto y lados A–D están en ambas. En Territorio las líneas de ataque se ven sin rótulo ni tipo de pitón: alejando el mapa se sigue viendo dónde hay líneas y cuántas.
 
+Los **rótulos de las estructuras** (por ejemplo *Casa incidente · adobe*) aparecen solo al pasar el mouse sobre la estructura o con ella elegida, para que no tapen el mapa.
+
 #### Edificios de varios pisos
 
 El mapa muestra la planta (el techo), así que los pisos se resuelven como en la pizarra:
@@ -249,7 +251,7 @@ La barra lateral va en tres secciones, de arriba abajo: **zonas, trazo, texto y 
 | Equipos → Remoción | — | Estructura | Remoción (gancho tipo New York hook); lleva compañía y piso |
 | Equipos → ★ Especialidades | — | Estructura | **USAR** (búsqueda y rescate urbano: casco amarillo), **HazMat** (materiales peligrosos: rombo de colores), **GRIMP** (Grupo de Reconocimiento e Intervención en Medios Peligrosos: rollo de cuerda) y **Patrimonial** (unidad de salvamento patrimonial: armario cubierto a medias por una lona, como la que usaban los guardias de propiedad para proteger muebles); llevan compañía y piso |
 | Puesto de Comando | `2` | Territorio | Rectángulo naranja con **PC** (estándar SCI) |
-| Punto de interés | `I` | ambas | Círculo morado con una **i** y un texto de detalle, para marcar algo que no tiene otro ícono (un estanque de gas, un perro suelto, un acceso por pasaje). Lleva piso si está dentro de la estructura |
+| Punto de interés | `I` | ambas | Círculo morado con una **i** y un texto de detalle, para marcar algo que no tiene otro ícono (un estanque de gas, un perro suelto, un acceso por pasaje). Lleva piso si está dentro de la estructura El texto aparece al pasar el mouse o con el punto elegido, para no tapar el mapa. En su panel, **✓ Resuelto** lo deja semitransparente con un ✓ (como una víctima rescatada) y lo anota en la bitácora. |
 | *(todas las instalaciones)* | | | PC, E, ACV, PAP, PAS y piscina llevan un **detalle** opcional bajo el ícono, por ejemplo quién está a cargo; el ícono no cambia |
 | PAP → PAS | | Territorio | En el panel del PAP se elige **a qué PAS abastece** (con un solo PAS se une solo). Una **línea punteada** une ambos con la distancia; sobre **2 km** la línea y el rótulo pasan a rojo con *+1 cisterna* (POE-SAAC). El panel del PAS muestra cuántos PAP lo abastecen |
 | Zona de espera | `7` | Territorio | Círculo amarillo con **E** |
