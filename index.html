@@ -271,11 +271,11 @@ body.present #viewbar{display:flex!important}
 #flyInst .ic>*{--tok:.62;box-shadow:none}
 #tools .grp.on{background:var(--acc);color:var(--accInk)}
 /* ---- dos escalas: Territorio / Estructura ---- */
-#viewTabs{position:absolute;left:100px;top:10px;z-index:5;display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:4px;gap:3px}
+#viewTabs{position:absolute;right:var(--wr,150px);bottom:6px;z-index:5;display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:4px;gap:3px}
 #viewTabs button{display:flex;align-items:center;gap:7px;border:0;border-radius:8px;padding:7px 13px;font-size:14px;font-weight:800;background:transparent;color:var(--ink)}
 #viewTabs button svg{width:20px;height:20px}
 #viewTabs button:hover{background:var(--hover)}
-#viewTabs button.on{background:var(--acc);color:var(--accInk)}
+#viewTabs button.on{background:var(--acc);color:var(--accInk)}#viewTabs button[data-view=terr].on{background:#f97316;color:#fff}#viewTabs button[data-view=estr].on{background:#dc2626;color:#fff}
 #viewTabs kbd{font-family:var(--fb);font-size:10px;opacity:.6;font-weight:600}
 body.view-terr #tools [data-sc="estr"],body.view-estr #tools [data-sc="terr"]{display:none}
 body.view-terr .mw.sc-estr,body.view-terr .mw.in-estr,body.view-terr .lblw.sc-estr{display:none}
@@ -387,6 +387,7 @@ body:not(.view-estr) .fcolw{display:none}
 .fcol .fr.on{background:#dbe8ff;box-shadow:inset 4px 0 0 var(--acc)}
 .fcol .fr.off{opacity:.45}
 .fcol .fh .hb{display:flex;gap:4px}
+.fcolw.hl .fcol{box-shadow:0 0 0 3px #ffd60a,0 6px 18px rgba(0,0,0,.5)}.fcolw.hl{z-index:90!important}
 .fcolw.drag .fcol .fh{cursor:grabbing}.fcolw.drag .fcol{box-shadow:0 6px 18px rgba(0,0,0,.5)}
 body.sun .fcol{border-width:3px}
 .lbl{position:absolute;left:0;top:0;font-family:var(--fc);font-weight:700;font-size:calc(16px * var(--tok));background:rgba(15,15,15,.84);color:#fff;padding:.14em .45em;border-radius:5px;white-space:nowrap;pointer-events:none}
@@ -601,7 +602,7 @@ body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .for
   #tools button{flex:0 0 auto;min-width:66px;padding:8px 4px;font-size:11.5px}
   #tools .sep{width:1px;height:auto;margin:6px 3px}
   #tools .grp .chev{display:none}
-  #viewTabs{left:8px;top:8px;padding:3px}#viewTabs button{padding:6px 9px;font-size:13px}#viewTabs kbd{display:none}
+  #viewTabs{left:8px;top:8px;right:auto;bottom:auto;padding:3px}#viewTabs button{padding:6px 9px;font-size:13px}#viewTabs kbd{display:none}
   #viewbar{left:8px;bottom:80px;padding:3px}
   #viewbar button{font-size:0;gap:0;padding:9px}
   #hint{bottom:134px;max-width:94%;font-size:14px}
@@ -628,6 +629,7 @@ body.present #exitPresent{display:inline-flex!important}
 #wind:hover .wx{display:block}
 #wind:empty{display:none}
 #mapwrap:has(#wind:not(:empty)) .maplibregl-ctrl-bottom-right{right:150px}
+@media (min-width:901px){#mapwrap .maplibregl-ctrl-bottom-right{bottom:54px}}
 #wind svg{width:60px;height:60px;flex:none;display:block}
 #wind .ws{font-size:22px;font-weight:800;line-height:1}
 #wind .ws small{font-size:13px;font-weight:700}
@@ -1742,8 +1744,8 @@ function initMap(){
   let _rotQ=0;const onRot=()=>{updatePitonRot();if(_rotQ)return;_rotQ=requestAnimationFrame(()=>{_rotQ=0;syncLabels();syncSummaries();syncCols();renderWind();});};
   map.on('rotate',onRot);map.on('pitch',onRot);
   map.on('mousemove',onMapMove);
-  map.on('mousemove',e=>{let id=null;try{if(map.getLayer('estructura-fill')){const f=map.queryRenderedFeatures(e.point,{layers:['estructura-fill']});if(f.length)id=f[0].properties.id;}}catch(_){}if(id!==estHov){estHov=id;for(const [sid,r] of mkLabels)r.el.classList.toggle('hov',sid===id);}});
-  map.getCanvas().addEventListener('mouseleave',()=>{if(estHov){estHov=null;for(const [,r] of mkLabels)r.el.classList.remove('hov');}});
+  map.on('mousemove',e=>{let id=null;try{if(map.getLayer('estructura-fill')){const f=map.queryRenderedFeatures(e.point,{layers:['estructura-fill']});if(f.length)id=f[0].properties.id;}}catch(_){}if(id!==estHov){estHov=id;for(const [sid,r] of mkLabels)r.el.classList.toggle('hov',sid===id);for(const [sid,r] of mkCols)r.el.classList.toggle('hl',sid===id);}});
+  map.getCanvas().addEventListener('mouseleave',()=>{if(estHov){estHov=null;for(const [,r] of mkLabels)r.el.classList.remove('hov');for(const [,r] of mkCols)r.el.classList.remove('hl');}});
   map.on('dblclick',onMapDbl);
   map.on('moveend',()=>{loadLocalFeatures();if(!state.center)loadWind();if(colExp.size)syncCols();const vw={center:map.getCenter().toArray(),zoom:map.getZoom(),bearing:map.getBearing()};if(fork){forkView=vw;saveFork();}else LS.set(KEY_VIEW,JSON.stringify(vw));});
   map.on('error',e=>{const now=Date.now();if(e&&e.sourceId&&LOCAL&&settings.base!=='local'&&/^(sat|streets|labels)$/.test(e.sourceId)){tileErrs=tileErrs.filter(t=>now-t<20000);tileErrs.push(now);if(!navigator.onLine||tileErrs.length>=6){tileErrs=[];useLocalMap(true,'El mapa satelital no carga (¿sin internet?).');return;}}if(e&&e.sourceId&&now-lastTileErr>30000){lastTileErr=now;toast('Algunas imágenes del mapa no cargan. Revisa la conexión o cambia a “Calles”.');}});
@@ -2654,7 +2656,7 @@ function setView(v,zoom){
   const sts=state.shapes.filter(x=>x.kind==='estructura'&&x.coords&&x.coords.length>=3);
   if(v==='estr'&&sts.length&&map.getZoom()<17.3){const b=new maplibregl.LngLatBounds(sts[0].coords[0],sts[0].coords[0]);sts.forEach(x=>x.coords.forEach(c=>b.extend(c)));
     map.fitBounds(b,{padding:{top:90,bottom:90,left:120,right:selected?380:120},maxZoom:19.5,bearing:map.getBearing(),duration:600});}
-  else if(v==='terr'&&map.getZoom()>18)map.easeTo({zoom:17,duration:600});
+
 }
 function syncHandles(){
   vHandles.forEach(h=>h.remove());vHandles=[];
@@ -3149,7 +3151,7 @@ function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
   const PT=persTot(),pers=PT.tot+'|'+PT.eq;
-  const RD=S.radio||[],R3=RD.slice(-3).reverse(),cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
+  const RD=S.radio||[],R3=RD.slice(-1),cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
     :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
     +(R3.length?`<div class="srad">${R3.map((r,i)=>`<div class="sr ${r.c==='crit'?'crit':''}${i===0&&now-r.t<45000*((state.sim&&state.sim.k)||1)?' new':''}"><b>📻 T+${Math.max(0,Math.floor((r.t-state.startedAt)/60000))}′${r.de?' · '+esc(r.de):''}</b>${esc(r.msg)}</div>`).join('')}</div>`:'')
@@ -3575,7 +3577,8 @@ function windAlt(){const n=tallFloors();if(n<8||!windData||!windData.alt)return 
 function roseSVG(dir,bearing,has,fc){const rot=((dir+180)-bearing),L=['N','E','S','O'],AR='M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z';   // fc: dirección del pronóstico cuando la principal es la observada
   return `<svg viewBox="-32 -32 64 64"><circle r="30" fill="#fff" stroke="#111" stroke-width="1.6"/><g transform="rotate(${-bearing})">${L.map((l,i)=>`<text transform="rotate(${i*90}) translate(0 -21) rotate(${-i*90+bearing})" text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="10" fill="${i?'#555':'#d62828'}">${l}</text>`).join('')}${[45,135,225,315].map(a=>`<path transform="rotate(${a})" d="M0 -29v4" stroke="#999" stroke-width="1.4"/>`).join('')}</g>`+
     (has?(fc!=null?`<g transform="rotate(${(fc+180)-bearing}) scale(.82)" opacity=".75"><path d="${AR}" fill="#0b84d8" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'')+`<g transform="rotate(${rot})"><path d="${AR}" fill="${fc!=null?'#f97316':'#0b84d8'}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'<text text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="18" fill="#999">?</text>')+'</svg>';}
-function renderWind(){pushPlume();const el=$('#wind');if(!el)return;if(settings.wind===false){el.innerHTML='';return;}
+function placeViewTabs(){try{const w=$('#wind'),r=w&&w.firstChild?w.getBoundingClientRect().width:0;document.documentElement.style.setProperty('--wr',(r?Math.round(r)+14:10)+'px');}catch(e){}}
+function renderWind(){pushPlume();setTimeout(placeViewTabs,0);const el=$('#wind');if(!el)return;if(settings.wind===false){el.innerHTML='';return;}
   const w=windShown(),b=map?map.getBearing():0,hh=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
   el.classList.toggle('obs',!!(w&&w.obs));
   if(!w){el.innerHTML=roseSVG(0,b,false)+`<div><div class="wd">${windErr?'Sin datos de viento':'Cargando viento…'}</div><div class="wsrc">Clic para anotarlo</div></div>`;return;}
