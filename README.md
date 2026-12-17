@@ -64,7 +64,7 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
 5. **Ubicar los carros al llegar.** Arrastrarlos al mapa: queda registrada la hora de llegada. La etiqueta con estado y función se ve al pasar el mouse por la pieza (o con el carro seleccionado), para no llenar la vista general. Lo mismo vale para el rótulo de las **instalaciones** (PC, Zona de espera, ACV, PAP, PAS, piscina) y de los **equipos**; ninguno aparece en el croquis de las planillas. Clic en la pieza para asignar estado, función (puede cumplir **varias a la vez**, por ejemplo *Ataque · Ventilación*) y nota. Cada tipo de carro ve como opción solo las funciones que le corresponden (ataque en B, BX, BM, M y Q; red seca en B; ByR en Q, B, BM, BX, R, RH y M; evacuación en M; iluminación en Q, M y BM; puesto de aire en H y RH; RIT en R y RH; corte de propagación en B, BX, Q, BM y M; Hazmat en H; abastecimiento en Z, B, BX y BT; PAP y PAS en Z y BT; escalas / altura y acceso en Q, BM y M). La UD (unidad de descontaminación masiva) se trata como H y la QR reúne las funciones de la Q y de la R. La S (ambulancia) solo tiene *Atendiendo*, porque está en espera por si hay un bombero lesionado, y la K y la J (comandancia) solo *Comunicaciones*, *Transporte* y *Logística*. Al darle a un Z o BT la función **PAP** o **PAS** aparece sola la pastilla amarilla junto al carro, salvo que ya haya una a menos de 30 m; si se le quita la función, la pastilla que se puso sola se va. Todos tienen un campo *Otra función* para anotar una que no esté en la lista o asignar a mano cualquiera de las anteriores. El panel también registra **quién está a cargo** y la **dotación** del carro al inicio y al final del incendio. Al elegir una función el carro pasa a *Trabajando*; al ponerlo en *Sin función* se le quita la función.
 6. **Instalaciones y avisos.** En la vista **Territorio**: *Instalaciones* (PC, zona de espera E, ACV, PAP, PAS y piscina), *Accesos*, *Pitones*, *Abastec.* y *Calle cortada*. Un grifo pasa a *en uso* al conectarle una manguera; clic en un grifo abre un menú de íconos: sin agua y Street View. RIT con la compañía a cargo y MAYDAY van en la vista Estructura.
 7. **Armar el abastecimiento.** Dibujar *Abastec.* desde el grifo pasando por cada carro, y *Pitones* desde el carro hasta la punta: las mangueras quedan **conectadas** a lo que tocan, y una línea que sale de la punta de otra crea un manifold, gemelo o trifurcación. El botón **Trenes** (`J`) muestra cada tren de abastecimiento en su color y en un esquema (ver 3.4).
-8. **Mostrar.** *Presentación* para la pantalla grande del PM, o *Imagen* para copiar o descargar el croquis.
+8. **Mostrar.** *Imagen* para copiar o descargar el croquis, y pantalla completa para la pantalla grande del PM.
 9. **Llevar a terreno.** Un ayudante escanea el QR y se lleva una copia editable al celular. Al volver, *Cambios* muestra qué se modificó.
 10. **Pasar el croquis al puesto de mando.** Si el croquis se empezó en un teléfono, al llegar el puesto de mando: en el teléfono *Compartir → Pasar al computador (QR)* y en el computador *Compartir → Recibir desde un teléfono*, apuntando su cámara a la pantalla del teléfono. Llega todo, con la hora del fuego.
 11. **Enviar un escenario.** *Compartir → Enlace para seguir editando* genera un link con el escenario completo para mandarlo por correo o mensajería; quien lo abre lo ve tal cual y sigue editándolo en su computador.
@@ -390,7 +390,6 @@ Se consulta cada 10 segundos mientras el croquis está vinculado a un llamado. E
 
 | Función | Qué hace |
 |---|---|
-| **Presentación** (`P`) | Vista limpia para la pantalla grande del PM |
 | **Imagen** | Croquis en alta resolución (doble de la pantalla) con encabezado del incidente, hora y resumen; se copia para pegar o se descarga en `.jpg` |
 | **Copia de terreno** | QR con una copia editable para el celular. Los datos viajan dentro del QR, en la parte `#` del enlace, que el navegador no envía a ningún servidor. La copia nunca modifica el croquis principal |
 | **Cambios** | Al volver de terreno, lista lo modificado y muestra con líneas punteadas las posiciones originales |
@@ -461,7 +460,7 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 ### Usar la aplicación
 
 - **En línea:** https://lechugaluminio.github.io/Simulador-PM/ (Chrome o Edge, en el computador del PM).
-- **Pantalla grande:** botón *Presentación* (`P`) y pantalla completa.
+- **Pantalla grande:** pantalla completa.
 - Se usa con **mouse**; el teclado es opcional.
 
 ### Atajos de teclado
@@ -482,7 +481,6 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 | `Z` | Encuadrar todo |
 | `S` | Modo sol |
 | `J` | Trenes de abastecimiento |
-| `P` | Modo presentación |
 | `Enter` / `Backspace` | Terminar el dibujo / quitar el último punto |
 | `Supr` | Borrar lo seleccionado |
 | `Ctrl+Z` | Deshacer |

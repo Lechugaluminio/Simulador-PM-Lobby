@@ -693,9 +693,8 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <button data-menu="gmaps">Google Maps</button>
     <button data-menu="gearth">Google Earth (3D)</button>
     <hr>
-    <div class="mh master-only">Capacitación y presentación</div>
+    <div class="mh master-only">Capacitación</div>
     <button data-menu="study" class="master-only">Modo estudio (capacitación)…</button>
-    <button data-menu="present" class="master-only">Modo presentación (P)</button>
     <hr class="master-only">
     <button data-menu="icbs">Llamados activos (Carros iCBS)…</button>
     <button data-menu="street">Street View</button>
@@ -4526,7 +4525,7 @@ function openHelp(){
     <tr><td><kbd>1</kbd>–<kbd>0</kbd></td><td>1 Foco · 2 PC · 5 Mayday · 6 RIT · 7 Zona de espera · 8 ACV · 9 PAP · 0 PAS</td><td><kbd>T</kbd> / <kbd>I</kbd></td><td>Texto / Punto de interés</td></tr>
     <tr><td><kbd>A</kbd></td><td>Orientar con lado A abajo</td><td><kbd>N</kbd></td><td>Norte arriba</td></tr>
     <tr><td><kbd>S</kbd></td><td>Modo sol (alto contraste)</td><td><kbd>J</kbd></td><td>Trenes de abastecimiento</td></tr>
-    <tr><td><kbd>Z</kbd></td><td>Encuadrar todo</td><td><kbd>P</kbd></td><td>Modo presentación</td></tr>
+    <tr><td><kbd>Z</kbd></td><td>Encuadrar todo</td><td></td><td></td></tr>
     <tr><td><kbd>Supr</kbd></td><td>Eliminar lo seleccionado</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Deshacer</td></tr>
     <tr><td><kbd>Enter</kbd></td><td>Terminar dibujo</td><td><kbd>Retroceso</kbd></td><td>Borrar último punto</td></tr>
   </table>
@@ -4698,7 +4697,7 @@ function onKey(e){
   if(k==='n'&&map)map.easeTo({bearing:0});
   if(k==='z')fitAll();
   if(k==='j')toggleTrenes();
-  if(k==='p')togglePresent();
+  if(k==='p'&&document.body.classList.contains('present'))togglePresent();   // solo para salir si quedó activo
   if(k==='?'||k==='h')openHelp();
 }
 
