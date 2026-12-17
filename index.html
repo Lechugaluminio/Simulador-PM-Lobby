@@ -297,7 +297,7 @@ body:not(.view-terr) .sumb{display:none}
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
 .dirs button{padding:5px 0;font-size:16px}
 .dirs button.on{background:var(--acc);color:var(--accInk)}
-.persb{font:600 13px/1.3 var(--fb,Arial);padding:6px 8px;margin:-2px 0 6px;border-radius:8px;background:var(--hover)}
+.persb{white-space:normal;font:600 13px/1.3 var(--fb,Arial);padding:6px 8px;margin:-2px 0 6px;border-radius:8px;background:var(--hover)}
 .cnt{display:flex;align-items:center;gap:8px}.cnt b{font-size:22px;min-width:28px;text-align:center}.cnt button{width:40px;font-size:20px;padding:4px 0}
 #tools .grp{position:relative}
 #tools .grp .chev{position:absolute;right:3px;top:12px;font-size:10px;opacity:.7}
@@ -2535,7 +2535,7 @@ function syncLabels(){
 /* ---- columna de pisos (vista Estructura): un corte del edificio con lo que pasa en cada piso ---- */
 const mkCols=new Map(),colExp=new Set(),colCol=new Set();
 /* al pasar sobre un cuadro de pisos se resalta su estructura en el mapa */
-function colHl(sid){try{const st=sid&&getShape(sid),src=map&&map.getSource('colhl');if(src)src.setData(st?{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[...st.coords,st.coords[0]]]}}]}:EMPTY);}catch(e){}}
+function colHl(sid){try{const st=sid&&getShape(sid),src=map&&map.getSource('colhl');if(src&&st){map.moveLayer('colhl-fill');map.moveLayer('colhl-line');}if(src)src.setData(st?{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[...st.coords,st.coords[0]]]}}]}:EMPTY);}catch(e){}}
 function syncCols(){
   if(!mapReady)return;const seen=new Set(),mc=map.getContainer();
   for(const c of floorCols()){seen.add(c.sid);let r=mkCols.get(c.sid);const isNew=!r;
@@ -3115,7 +3115,7 @@ function groups(){
 }
 function renderLists(){
   const {tray,scene,out}=groups();
-  $('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay)pb.innerHTML=`👥 <b>${P.tot}</b> bomberos · <b>${P.eq}</b> en equipos · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> disponibles`;}$('#nOut').textContent=out.length;
+  $('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay){pb.title='Bomberos en el lugar · asignados a equipos · disponibles';pb.innerHTML=`👥 <b>${P.tot}</b> · <b>${P.eq}</b> en equipos · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> libres`;}}$('#nOut').textContent=out.length;
   $('#tray').innerHTML=tray.length?tray.map(u=>`<span class="trayit">${chipHTML(u)}${waveTag(u)}</span>`).join(''):'<div class="empty">Sin carros pendientes</div>';
   renderWaveSeg();
   $('#sceneList').innerHTML=scene.length?scene.map(rowHTML).join(''):'<div class="empty">Ningún carro ubicado aún</div>';
