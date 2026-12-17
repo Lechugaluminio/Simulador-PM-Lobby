@@ -1430,12 +1430,26 @@ function planVisible(st,p){if(planAlign&&planAlign.pid===p.id)return true;
 function syncPlans(){if(!mapReady||!map.getSource)return;const live=new Set();
   for(const [st,p] of allPlans()){const sid='pl-'+p.id;live.add(sid);const url=planImg.get(p.id);
     if(!url){if(!planLoading.has(p.id)){planLoading.add(p.id);idbGet('p:'+p.id).then(v=>{if(v){planImg.set(p.id,v);syncPlans();}});}continue;}
+    const clip=planClipUrl(st,p);if(clip===''){try{if(map.getLayer(sid))map.setLayoutProperty(sid,'visibility','none');}catch(e){}continue;}const want=clip||url;
     try{const src=map.getSource(sid);
-      if(!src){const before=['colapso-fill','zrm-fill','estructura-fill'].find(l=>map.getLayer(l));map.addSource(sid,{type:'image',url,coordinates:p.corners});
+      if(src&&src._u!==want&&src.updateImage){src.updateImage({url:want,coordinates:p.corners});src._u=want;src0(sid,p);}
+      if(!src){const before=['colapso-fill','zrm-fill','estructura-fill'].find(l=>map.getLayer(l));map.addSource(sid,{type:'image',url:want,coordinates:p.corners});map.getSource(sid)._u=want;
         map.addLayer({id:sid,type:'raster',source:sid,paint:{'raster-opacity':p.op==null?.6:p.op,'raster-fade-duration':0}},before);src0(sid,p);}
       else if(src._k!==JSON.stringify(p.corners)){src.setCoordinates(p.corners);src0(sid,p);}
       map.setPaintProperty(sid,'raster-opacity',p.op==null?.6:p.op);map.setLayoutProperty(sid,'visibility',planVisible(st,p)?'visible':'none');}catch(e){console.warn('plano',e);}}
   try{for(const l of (map.getStyle().layers||[]))if(l.id.startsWith('pl-')&&!live.has(l.id)){map.removeLayer(l.id);if(map.getSource(l.id))map.removeSource(l.id);}}catch(e){}}
+/* recorte del plano al polígono de la estructura (se genera en un lienzo con transparencia; mientras se alinea se ve completo) */
+const planClip=new Map();
+function planClipUrl(st,p){if(p.clip===false||(planAlign&&planAlign.pid===p.id)||!st.coords||st.coords.length<3)return null;
+  const key=JSON.stringify([p.corners,st.coords,p.w,p.h]),c=planClip.get(p.id);if(c&&c.key===key)return c.url;
+  if(!c||c.pend!==key){const url=planImg.get(p.id);if(!url)return c&&c.url||null;planClip.set(p.id,{key:c&&c.key,url:c&&c.url,pend:key});
+    const im=new Image();im.onload=()=>{try{const ref=p.corners[0],P=localProj(ref),[tl,tr,,bl]=p.corners.map(P.to),ax=[(tr[0]-tl[0])/p.w,(tr[1]-tl[1])/p.w],ay=[(bl[0]-tl[0])/p.h,(bl[1]-tl[1])/p.h],det=ax[0]*ay[1]-ay[0]*ax[1];
+      const toPx=q=>{const d=[q[0]-tl[0],q[1]-tl[1]];return [(d[0]*ay[1]-ay[0]*d[1])/det,(ax[0]*d[1]-d[0]*ax[1])/det];};
+      const k=Math.min(1,1600/Math.max(p.w,p.h)),cv=document.createElement('canvas');cv.width=Math.round(p.w*k);cv.height=Math.round(p.h*k);const g=cv.getContext('2d');
+      g.beginPath();st.coords.map(P.to).map(toPx).forEach(([u,v],i)=>i?g.lineTo(u*k,v*k):g.moveTo(u*k,v*k));g.closePath();g.clip();g.drawImage(im,0,0,cv.width,cv.height);
+      const cur=planClip.get(p.id);if(cur&&cur.pend===key){planClip.set(p.id,{key,url:cv.toDataURL('image/png')});syncPlans();}}catch(e){console.warn('recorte plano',e);}};
+    im.src=url;}
+  return c&&c.url||'';}   // '' = todavía se está recortando
 function src0(sid,p){const s=map.getSource(sid);if(s)s._k=JSON.stringify(p.corners);}
 /* esquinas a partir de una transformación plano(px) → mapa(m) */
 function planCorners(ref,W,H,f){const P=localProj(ref);return [[0,0],[W,0],[W,H],[0,H]].map(([u,v])=>P.from(f(u,v)));}
@@ -3023,7 +3037,8 @@ function renderPanel(){
     if(s.kind==='estructura'){const fl=floorsOf(s);
       h+=`<label class="l">Planos</label>`+(s.planos||[]).map(p=>`<div class="plr"><div class="pln"><b>${esc(p.name)}</b>${planImg.has(p.id)?'':' <span class="meta">· la imagen está solo en el aparato que la importó</span>'}</div>
         <div class="plc"><select data-plpiso="${p.id}"><option value="">Sin piso (siempre visible)</option>${fl.map(f=>`<option value="${f}" ${p.piso===f?'selected':''}>${esc(floorTag(f))}</option>`).join('')}</select>
-        <label class="plo" title="Opacidad">◐ <input type="range" min="0.1" max="1" step="0.05" value="${p.op==null?.6:p.op}" data-plop="${p.id}"></label></div>
+        <label class="plo" title="Opacidad">◐ <input type="range" min="0.1" max="1" step="0.05" value="${p.op==null?.6:p.op}" data-plop="${p.id}"></label>
+        <label class="plo" title="Mostrar el plano solo dentro del polígono de la estructura"><input type="checkbox" data-plclip="${p.id}" ${p.clip===false?'':'checked'}> Recortar a la estructura</label></div>
         <div class="acts"><button data-act="planalign" data-v="${p.id}">Alinear por puntos</button><button data-act="plandel" data-v="${p.id}" class="danger">Quitar</button></div></div>`).join('')
         +`<div class="acts"><button data-act="planimp">Importar plano (PDF o imagen)</button></div>`+((s.planos||[]).some(p=>p.piso)?`<div class="meta">Un plano con piso se ve al elegir ese piso en la columna de pisos (vista Estructura).</div>`:'');}
     if(s.kind==='estructura'&&((+s.pisos||0)>=4||state.efea)){const ck=s.lck||{},on=efeaOn();
@@ -3116,6 +3131,7 @@ function onPanelInput(ev){
 function onPanelChange(ev){
   const o=getSel();if(!o)return;const id=ev.target.id;
   if(ev.target.dataset.plop){skipLog=true;commit();return;}
+  if(ev.target.dataset.plclip){const p=(o.planos||[]).find(x=>x.id===ev.target.dataset.plclip);if(p){if(ev.target.checked)delete p.clip;else p.clip=false;planFocus=p.id;commit();}return;}
   if(ev.target.dataset.plpiso){const p=(o.planos||[]).find(x=>x.id===ev.target.dataset.plpiso);if(p){p.piso=ev.target.value;planFocus=p.id;commit();}return;}
   if(id==='pnCode'){const c=parseCodes(ev.target.value)[0];
     if(!c){toast('Código no válido (ej: B-21)');ev.target.value=o.code;return;}

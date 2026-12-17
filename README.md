@@ -140,6 +140,7 @@ En el panel de la estructura, **Importar plano (PDF o imagen)** carga un plano: 
 
 - **Alinear por puntos:** se toca un punto reconocible en el plano (esquina, acceso, pilar) y el mismo punto en el mapa. Con 2 puntos el plano se escala, gira y mueve; con 3 o 4 se corrige también la deformación de una foto tomada de lado. *Deshacer punto* y *Cancelar* dejan todo como estaba.
 - **Opacidad:** deslizador ◐ para ver el plano sobre el satélite.
+- **Recortar a la estructura** (activado por defecto): el plano se ve solo dentro del polígono de la estructura. Mientras se alinea se ve completo.
 - **Piso:** cada plano va asignado a un piso o subterráneo y se ve al elegir ese piso en la columna de pisos (vista Estructura). *Sin piso* lo muestra siempre.
 - La imagen queda guardada solo en el aparato que la importó (no viaja por el lobby; los demás ven el aviso). Va incluida en el `.json` exportado.
 
