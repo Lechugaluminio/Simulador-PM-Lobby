@@ -143,6 +143,7 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #tools button svg{width:23px;height:23px}
 #tools button.on{background:var(--acc);color:var(--accInk)}
 #tools .sep{height:1px;background:var(--line);margin:3px 4px;flex:none}
+#lbChat .lc-astag{background:#7c3aed;color:#fff;border-radius:6px;padding:1px 5px;font-size:10px;margin-left:3px}
 #lbChat .lc-as{display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:1px dashed var(--line);font-size:12px}#lbChat .lc-as label{font-weight:700;color:#7c3aed;white-space:nowrap}#lbChat .lc-as input{flex:1;min-width:0}
 #stbar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2px solid #7c3aed;border-radius:12px;box-shadow:var(--shadow);padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:300px}
 #stbar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 12px/1 var(--fb,Arial);padding:7px 9px;border-radius:8px;cursor:pointer}#stbar button small{font-weight:500;opacity:.7}
@@ -677,7 +678,6 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <button data-menu="export" class="master-only">Exportar croquis (.json)</button>
     <button data-menu="import" class="master-only">Importar croquis…</button>
     <button data-menu="study" class="master-only">Modo estudio (capacitación)…</button>
-    <button data-menu="phases" class="master-only">Fases del escenario (capacitación)…</button>
     <button data-menu="present" class="master-only">Modo presentación (P)</button>
     <button data-menu="street">Street View</button>
     <button data-menu="full">Pantalla completa</button>
@@ -2753,7 +2753,7 @@ function openStudy(){if(inStudy()){studyMenu();return;}
   openModal('Modo estudio',`<p>Convierte el escenario cargado en un ejercicio: los estudiantes que entren al lobby verán solo el mapa, un ícono de fuego en el llamado y los carros del <b>1er despacho</b> por ubicar. Desde ahí arman el croquis, piden alarmas y trabajan.</p>
     <ul class="meta" style="padding-left:18px;line-height:1.5"><li>Tú haces de Central: despachas cada alarma con los carros reales del escenario.</li><li>El reloj parte en cero.</li><li>Con el interruptor Práctica / Real ves el incendio real en el mismo minuto transcurrido. Los estudiantes nunca lo ven.</li></ul>
     ${has?'':'<p style="color:#b91c1c"><b>Este croquis no tiene grabación ni fases:</b> el real se verá siempre igual (el croquis final).</p>'}
-    <p class="meta">Inicia el estudio y después crea el lobby (o créalo antes: los que estén conectados verán la práctica).</p>`,[{label:'Cancelar'},{label:'Iniciar modo estudio',cls:'pri',fn:()=>setTimeout(studyStart,50)}]);}
+    <p class="meta">Inicia el estudio y después crea el lobby (o créalo antes: los que estén conectados verán la práctica).</p>`,[{label:'Cancelar'},{label:'Fases del escenario…',fn:()=>setTimeout(openPhases,50)},{label:'Iniciar modo estudio',cls:'pri',fn:()=>setTimeout(studyStart,50)}]);}
 function render(){
   if(inStudy()&&studyView==='real'){const p=state;state=studyRealAt(studyElapsed());try{renderCore();}finally{state=p;}renderStudyBar();return;}
   renderCore();renderStudyBar();}
@@ -4296,12 +4296,12 @@ function editStart(){
     <label class="l" style="margin-top:14px">Fin del incidente</label>
     <div class="meta" style="margin-bottom:6px">${state.endedAt?`Finalizado a las <b>${hhmm(state.endedAt)}</b> (duración ${hms(state.endedAt-state.startedAt)}). La grabación quedó guardada en el croquis${(state.rec||[]).length?` (${state.rec.length} cambios)`:''}.`:`Detiene el reloj y sella la grabación del incidente${(state.rec||[]).length?` (${state.rec.length} cambios grabados)`:''}, para usarla después como escenario.`}</div>
     <div class="seg"><button data-end="${state.endedAt?'reopen':'end'}">${state.endedAt?'Reabrir incidente':'🏁 Incendio finalizado'}</button></div>
-    <label class="l" style="margin-top:14px">Reloj de ejercicio</label>
+    ${inStudy()||sim?`<label class="l" style="margin-top:14px">Reloj de ejercicio</label>
     <div class="meta" style="margin-bottom:6px">${sim?`Activo · hora del ejercicio <b>${dd(NOW())}</b>${state.sim.p!=null?' · <b>en pausa</b>':''}`:'Para capacitación: la hora y el tiempo siguen al incidente simulado y no al reloj real. Lo que anotes queda con la hora del ejercicio.'}</div>
     <div class="seg simseg">
       <button data-sim="zero">Partir en cero</button>
       ${sim?`<button data-sim="${state.sim.p!=null?'play':'pause'}">${state.sim.p!=null?'▶ Reanudar':'⏸ Pausar'}</button><button data-sim="m5">−5 min</button><button data-sim="p5">+5 min</button><button data-sim="off">Volver a la hora real</button>`:''}
-    </div>`,[
+    </div>`:''}`,[
     {label:'Cancelar'},{label:'Guardar inicio',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date(sim?NOW():Date.now());n.setHours(H,M,0,0);if(n.getTime()>NOW()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
   $('#mNow').onclick=()=>{const n=new Date(NOW());$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
   document.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{if(ro)return;if(b.dataset.end==='end'){recTick();addLog({c:'esc',x:'🏁 Incendio finalizado · duración '+hms(NOW()-state.startedAt)});recTick();state.endedAt=NOW();}else{delete state.endedAt;addLog({c:'esc',x:'Incidente reabierto'});}

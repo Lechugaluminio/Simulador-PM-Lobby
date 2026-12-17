@@ -140,9 +140,11 @@ En el panel de la **estructura** aparece *Focos de incendio · propagación*, co
 
 #### Grabación del incidente y modo estudio
 
+Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) no aparecen durante un incidente: están dentro de Menú → *Modo estudio*. Lo único que queda a mano en la operación es *🏁 Incendio finalizado*.
+
 - **Grabación automática.** Durante un incidente, Croquis guarda cada cambio con su hora: carros, zonas, marcas, propagación, mangueras, bitácora, título, alarma y viento. Solo guarda lo que cambia, así que pesa poco. Con eso se puede reconstruir el croquis en cualquier minuto. La grabación viaja en el `.json` exportado.
 - **🏁 Incendio finalizado** (clic en *Hora* o *Tiempo*). Detiene el contador, que queda en verde con la duración, y sella la grabación. *Reabrir incidente* la reanuda.
-- **Proponer fases desde la grabación** (Menú → *Fases del escenario*). Crea fases en los momentos clave: cambios de alarma, entradas críticas de la bitácora, 7-0, confinado, extinto, cada 15 min como mínimo y el final.
+- **Proponer fases desde la grabación** (Menú → *Modo estudio* → *Fases del escenario…*). Crea fases en los momentos clave: cambios de alarma, entradas críticas de la bitácora, 7-0, confinado, extinto, cada 15 min como mínimo y el final.
 - **Modo estudio** (Menú → *Modo estudio*, con un escenario cargado):
   - El croquis compartido pasa a ser la **práctica**: el mapa, un ícono de fuego en el llamado y los carros del **1er despacho** por ubicar. El reloj parte en cero.
   - El escenario real queda solo en el aparato del host y no viaja por el lobby.
@@ -154,12 +156,12 @@ En el panel de la **estructura** aparece *Focos de incendio · propagación*, co
   - **Solo instructor y jugadores.** En estudio no hay niveles: todos los jugadores tienen las facultades del nivel 3 sobre la práctica. El link del lobby lleva `&e=1` y el formulario de unión no pregunta nivel. Si alguien había entrado como nivel 1 o 2, sube solo a jugador.
   - **Formularios SCI y planillas:** los jugadores los ven en blanco al inicio y se llenan con lo que van agregando a la práctica. Nunca ven los del real.
   - **Pasar host** queda desactivado mientras dura el estudio.
-  - **Hablar como:** en el chat, el instructor puede escribir con otro nombre, como *Central*, *Oficial a cargo B-4* o el que escriba. Los jugadores ven el mensaje con ese nombre.
+  - **Hablar como:** en el chat, el instructor puede escribir con otro nombre, como *Central*, *Oficial a cargo B-4* o el que escriba. Los jugadores ven el mensaje con ese nombre. Solo el instructor ve una marca 🎭 *tú* en esos mensajes.
 
 #### Capacitación: fases del escenario y reloj de ejercicio
 
-- **Fases del escenario** (Menú → *Fases del escenario*). Cada fase guarda una copia completa del croquis (carros, zonas, mangueras, marcas y bitácora) con la hora del incidente en ese momento. Con la barra ◀ ▶ que aparece sobre la barra inferior, el instructor avanza o retrocede entre fases. En el lobby, todos ven la fase que elige el host. Las fases viajan en el archivo `.json` y en el link del escenario.
-- **Reloj de ejercicio** (clic en *Hora* o *Tiempo*). La hora y el contador siguen al incidente simulado: *Partir en cero* (desde el inicio, en pausa), *Pausar / Reanudar*, *−5 / +5 min* y *Volver a la hora real*. Mientras está activo, la hora se ve en ámbar y todo lo que se anota queda con la hora del ejercicio. Al ir a una fase, el reloj queda en la hora de esa fase y en pausa.
+- **Fases del escenario** (Menú → *Modo estudio* → *Fases del escenario…*). Cada fase guarda una copia completa del croquis (carros, zonas, mangueras, marcas y bitácora) con la hora del incidente en ese momento. Con la barra ◀ ▶ que aparece sobre la barra inferior, el instructor avanza o retrocede entre fases. En el lobby, todos ven la fase que elige el host. Las fases viajan en el archivo `.json` y en el link del escenario.
+- **Reloj de ejercicio** (clic en *Hora* o *Tiempo*; solo aparece en modo estudio o si quedó activo al recorrer fases). La hora y el contador siguen al incidente simulado: *Partir en cero* (desde el inicio, en pausa), *Pausar / Reanudar*, *−5 / +5 min* y *Volver a la hora real*. Mientras está activo, la hora se ve en ámbar y todo lo que se anota queda con la hora del ejercicio. Al ir a una fase, el reloj queda en la hora de esa fase y en pausa.
 
 #### Edificios de altura (POE-EFEA)
 

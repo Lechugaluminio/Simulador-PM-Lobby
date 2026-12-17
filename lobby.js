@@ -406,7 +406,7 @@ function chatAdd(msg,quiet){if(!S||!msg||!msg.id||!msg.x)return;
   chatSave();chatRender();ui();}
 function chatSend(text,at){text=String(text||'').trim();if(!text||!S)return false;
   const as=S.role==='host'&&studyOn()&&$('#lcAs')?$('#lcAs').value.trim():'';
-  const msg={id:S.cid+'-'+Date.now().toString(36)+rid(2),cid:S.cid,name:as||S.name||'Sin nombre',cargo:as?'':(S.cargo||''),x:text.slice(0,500),tm:Date.now()};if(at)msg.at=at;
+  const msg={id:S.cid+'-'+Date.now().toString(36)+rid(2),cid:S.cid,name:as||S.name||'Sin nombre',cargo:as?'':(S.cargo||''),...(as?{as:1}:{}),x:text.slice(0,500),tm:Date.now()};if(at)msg.at=at;
   if(S.role==='host'){chatAdd(msg);send('c',{t:'chat',m:msg});}
   else{chatAdd(Object.assign({pend:true},msg));send('h',{t:'chat',cid:S.cid,m:msg});}
   return true;}
@@ -450,7 +450,7 @@ const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'
 function chatRender(){const L=$('#lcList');if(!L||!S)return;const n=nOnline();const nn=$('#lcN');if(nn)nn.textContent=` · ${n} conectado${n===1?'':'s'}`;
   const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<40;
   L.innerHTML=S.chat.length?S.chat.map(x=>{const mine=x.cid===S.cid;return `<div class="lc-m${mine?' me':''}${x.pend?' pend':''}">
-    <div class="lc-who">${esc(mine?'Tú':x.name||'Sin nombre')}${x.cargo&&!mine?` <i>${esc(x.cargo)}</i>`:''} <span>${hm(x.tm)}${x.pend?' · enviando…':''}</span></div>
+    <div class="lc-who">${mine&&x.as?esc(x.name)+' <b class="lc-astag" title="Lo escribiste tú con otro nombre (solo tú ves esta marca)">🎭 tú</b>':esc(mine?'Tú':x.name||'Sin nombre')}${x.cargo&&!mine?` <i>${esc(x.cargo)}</i>`:''} <span>${hm(x.tm)}${x.pend?' · enviando…':''}</span></div>
     <div class="lc-x2">${esc(x.x)}</div>
     <div class="lc-a">${x.at?`<button data-lc="map" data-id="${esc(x.id)}">📍 Ver en el mapa</button>`:''}${S.lv>=3?`<button data-lc="log" data-id="${esc(x.id)}" title="Copiar a la bitácora del incidente">→ Bitácora</button>`:''}</div></div>`;}).join('')
     :'<p class="lc-empty">Todavía no hay mensajes. Lo que escribas lo ven todos los del lobby, con tu nombre.</p>';
