@@ -214,6 +214,8 @@ body.present #viewbar{display:flex!important}
 .tok .bd i{display:block;font-style:normal;font-weight:600;letter-spacing:.01em;opacity:.92;text-transform:none}
 .tw.sel .tok{box-shadow:0 0 0 1.5px #000,0 0 0 5px var(--sel),0 3px 12px rgba(0,0,0,.5)}
 .mw{cursor:grab}
+.m-fire{position:relative}.m-vpt{position:absolute;left:50%;top:100%;transform:translate(-50%,-2px);background:#ff8a00;color:#3a0000;border:1.5px solid #5c0000;border-radius:7px;font:900 13px/1 var(--fb,Arial);padding:2px 6px;white-space:nowrap}.m-vpt.conf{background:#fff;color:#b45309;border-color:#b45309;font-size:10px;letter-spacing:.04em}
+#panel .vpf{margin:6px 0 10px}#panel .vpn{font-size:13px;margin-bottom:4px}
 .m-fire svg{width:calc(50px * var(--tok));height:calc(50px * var(--tok));filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));display:block}
 .m-pc{font-family:var(--fc);font-weight:800;font-size:calc(22px * var(--tok));line-height:1;background:#ff8c00;color:#111;border:3px solid #111;padding:.22em .6em .16em;border-radius:3px;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.45);white-space:nowrap;letter-spacing:.04em}
 .m-circ{font-family:var(--fc);font-weight:800;font-size:calc(22px * var(--tok));line-height:1;background:#ffd60a;color:#111;border:3px solid #111;width:calc(44px * var(--tok));height:calc(44px * var(--tok));border-radius:50%;display:grid;place-items:center;padding-top:.08em;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.45);white-space:nowrap}
@@ -890,6 +892,14 @@ function isDim(o){if(!floorSel||settings.view!=='estr'||!o||NODIM.has(o.kind))re
   if(o.piso)return o.piso!==floorSel.f&&sidAt(posOf(o))===sid;   // con piso: es de esta estructura aunque esté junto al muro
   const st=getShape(sid);if(!st)return false;const inS=c=>{const P=localProj(c);return inRing([0,0],st.coords.map(P.to));};
   return o.coords?o.coords.some(inS):inS(posOf(o));}   // sin piso: solo si está dentro del perímetro
+/* propagación vertical de un foco de fuego (marca o área): o.vp ⊂ {down, up, horiz}; o.conf = confinado (esperando para ingresar) */
+const VP_OPTS=[['down','↓ Hacia abajo','Fall down: caída de material encendido o colapso hacia el piso inferior'],['up','↑ Hacia arriba','Hacia el piso superior, p. ej. por la ventana (efecto trampolín) o por ductos'],['horiz','↔ Mismo piso','Avanza por el mismo piso hacia otras piezas o locales'],['conf','▣ Confinado','El fuego está confinado: el equipo espera para ingresar a extinguirlo']];
+const VP_TXT={down:'hacia abajo (fall down)',up:'hacia arriba',horiz:'por el mismo piso'};
+const floorNum=f=>!f?0:/^S\d+$/.test(f)?-(+f.slice(1)):f==='T'?999:(+f||0);
+const isFoco=o=>o&&o.kind==='fuego'&&o.fstate!=='extinto';
+function vpRow(e){const f=e.filter(isFoco),h=k=>f.some(o=>!o.conf&&(o.vp||[]).includes(k));return {vpu:h('up'),vpd:h('down'),vph:h('horiz'),conf:f.some(o=>o.conf)};}
+function vpBtns(o,fid){const vp=o.vp||[];return `<div class="seg vpseg">${VP_OPTS.map(([k,t,ti])=>`<button data-act="vp" data-v="${k}" data-fid="${fid}" title="${ti}" class="${(k==='conf'?o.conf:vp.includes(k)&&!o.conf)?'on':''}">${t}</button>`).join('')}</div>`;}
+function vpDesc(o){return o.conf?'confinado, a la espera de ingresar':(o.vp||[]).length?'se propaga '+o.vp.map(k=>VP_TXT[k]).join(', '):'sin propagación marcada';}
 function floorEls(sid){return [...state.marks.filter(m=>m.piso&&FLOOR_MARKS.has(m.kind)),...state.shapes.filter(x=>x.piso&&FLOOR_SHAPES.has(x.kind)&&x.coords&&x.coords.length>=2)].filter(o=>sidAt(posOf(o))===sid);}
 function floorsOf(st,els){els=els||floorEls(st.id);let top=Math.max(1,+st.pisos||0),sub=Math.max(0,+st.subt||0);
   for(const o of els){const f=o.piso;if(/^\d+$/.test(f))top=Math.max(top,+f);else if(/^S\d+$/.test(f))sub=Math.max(sub,+f.slice(1));}
@@ -898,7 +908,7 @@ function floorCols(){const out=[];
   for(const st of state.shapes){if(st.kind!=='estructura'||!st.coords||st.coords.length<3)continue;
     const els=floorEls(st.id);if(!((+st.pisos||0)>=2||(+st.subt||0)>0||els.length))continue;
     const rows=floorsOf(st,els).map(f=>{const e=els.filter(o=>o.piso===f);
-      const r={f,name:floorTag(f),fire:e.some(o=>o.kind==='fuego'&&o.fstate!=='extinto'),smoke:e.some(o=>o.kind==='humo'&&o.hstate!=='ventilado'),ext:e.some(o=>o.kind==='fuego'&&o.fstate==='extinto'),vtd:e.some(o=>o.kind==='humo'&&o.hstate==='ventilado'),may:e.some(o=>o.kind==='mayday'&&o.mstate!=='resuelto'),mayok:e.some(o=>o.kind==='mayday'&&o.mstate==='resuelto'),risk:e.some(o=>o.kind==='colapso'||o.kind==='muro'),
+      const r={f,name:floorTag(f),fire:e.some(o=>o.kind==='fuego'&&o.fstate!=='extinto'),...vpRow(e),smoke:e.some(o=>o.kind==='humo'&&o.hstate!=='ventilado'),ext:e.some(o=>o.kind==='fuego'&&o.fstate==='extinto'),vtd:e.some(o=>o.kind==='humo'&&o.hstate==='ventilado'),may:e.some(o=>o.kind==='mayday'&&o.mstate!=='resuelto'),mayok:e.some(o=>o.kind==='mayday'&&o.mstate==='resuelto'),risk:e.some(o=>o.kind==='colapso'||o.kind==='muro'),
         v:e.filter(o=>o.kind==='victima'&&o.vstate!=='rescatada').reduce((a,o)=>a+(o.n||1),0),ln:e.filter(o=>o.kind==='ataque').length,acc:e.filter(o=>o.kind==='acceso').length,poi:e.filter(o=>o.kind==='poi').length,eq:Object.fromEntries(['escala','byr','evac','remocion','usar','hazmat','grimp','patrim'].map(k=>[k,e.filter(o=>o.kind===k).length])),
         ok:e.filter(o=>o.kind==='victima'&&o.vstate==='rescatada').reduce((a,o)=>a+(o.n||1),0),rit:e.some(o=>o.kind==='rit'),
         viny:e.filter(o=>o.kind==='vent'&&(o.vt||'iny')==='iny').length,vext:e.filter(o=>o.kind==='vent'&&o.vt==='ext').length,exu:e.some(o=>o.kind==='vent'&&o.vt==='exu'),
@@ -909,6 +919,10 @@ function floorCols(){const out=[];
     out.push({sid:st.id,coords:st.coords,colRel:st.colRel||null,rows});}
   return out;}
 const FIC={
+  vp_up:[{d:'M12 2.5l7.5 8.5h-4.7v10.5H9.2V11H4.5z',f:'#ff8a00',s:'#5c0000',w:1.4}],
+  vp_down:[{d:'M12 21.5l7.5-8.5h-4.7V2.5H9.2V13H4.5z',f:'#ff8a00',s:'#5c0000',w:1.4}],
+  vp_horiz:[{d:'M2 12l6.3-6.3v3.7h7.4V5.7L22 12l-6.3 6.3v-3.7H8.3v3.7z',f:'#ff8a00',s:'#5c0000',w:1.4}],
+  conf:[{d:'M3.5 3.5h17v17h-17z',f:'#fff',s:'#b45309',w:2.4},{d:'M12 6.5c.7 2.5 3.9 3.6 3.9 7a3.9 3.9 0 0 1-7.8 0c0-1.9 1.1-2.6 1.2-3.9.9.7 1.3 1.5 1.3 2.6.9-1.3 1.5-3.4 1.4-5.7z',f:'#ff4a1c',s:'#8a0000',w:.8}],
   fuego:[{d:'M12 2.5c1 4 6.5 6 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.2 2-4.4 2-6.6 1.3 1.1 2.2 2.5 2.2 4.4 1.5-2.2 2.5-5.6 2.3-9.3z',f:'#ff4a1c',s:'#8a0000',w:1.4}],
   humo:[{d:'M6.5 19a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 17.3 9a4.5 4.5 0 1 1 .7 10z',f:'#7b8290',s:'#2f343c',w:1.4}],
   victima:[{c:[12,12,10.4],f:'#fff',s:'#e00000',w:2.6},{c:[12,7.2,2],f:'#111'},{d:'M12 10v4.8M8.6 11.8h6.8M9.6 18.6l2.4-3.8 2.4 3.8',s:'#111',w:2}],
@@ -927,8 +941,8 @@ const ficSVG=k=>typeof EQ_SVG!=='undefined'&&EQ_SVG[k]&&!FIC[k]?`<svg viewBox="0
 function ficDraw(g,k,x,y,sz){if(!FIC[k]&&EQ_SVG[k]){const im=eqImg(k);if(im.complete&&im.naturalWidth)g.drawImage(im,x,y,sz,sz);return;}g.save();g.translate(x,y);g.scale(sz/24,sz/24);g.lineCap='round';g.lineJoin='round';
   for(const q of FIC[k]){g.save();if(q.r){g.translate(12,12);g.rotate(q.r*Math.PI/180);g.translate(-12,-12);}const pth=q.c?(()=>{const P=new Path2D();P.arc(q.c[0],q.c[1],q.c[2],0,Math.PI*2);return P;})():new Path2D(q.d);if(q.f){g.fillStyle=q.f;g.fill(pth);}if(q.s){g.strokeStyle=q.s;g.lineWidth=q.w;g.stroke(pth);}g.restore();}g.restore();}
 /* íconos de una fila: [tipo, cantidad] en orden fijo */
-const rowIcons=r=>[r.may&&['mayday'],r.fire&&['fuego'],r.smoke&&['humo'],r.v&&['victima',r.v],r.ln&&['pitonl',r.ln],r.acc&&['acceso',r.acc],r.poi&&['poi',r.poi],...['escala','byr','evac','remocion','usar','hazmat','grimp','patrim'].map(k=>r.eq&&r.eq[k]&&[k,r.eq[k]]),r.viny&&['vent_iny',r.viny],r.vext&&['vent_ext',r.vext],r.exu&&['exu'],r.risk&&['riesgo'],r.ext&&['extinto'],r.vtd&&['ventilado'],r.rit&&['rit'],r.ok&&['victimaok',r.ok],r.mayok&&['mayok'],r.nota&&!(r.notes&&r.notes.length)&&['nota']].filter(Boolean);
-const rowTitle=r=>r.name+': '+([r.fire?'fuego':'',r.smoke?'humo':'',r.v?r.v+(r.v>1?' víctimas':' víctima'):'',r.ln?r.ln+(r.ln>1?' pitones':' pitón'):'',r.acc?r.acc+(r.acc>1?' accesos':' acceso'):'',r.poi?r.poi+(r.poi>1?' puntos de interés':' punto de interés'):'',...Object.entries(r.eq||{}).filter(([k,n])=>n).map(([k,n])=>({escala:'escala',byr:'ByR',evac:'evacuación',remocion:'remoción',usar:'USAR',hazmat:'HazMat',grimp:'GRIMP',patrim:'Salvamento patrimonial'}[k])+(n>1?' ×'+n:'')),r.viny?'ventilador inyectando aire':'',r.vext?'ventilador extrayendo humo':'',r.exu?'exutorio abierto':'',r.risk?'riesgo de colapso':'',r.ext?'fuego extinto':'',r.vtd?'humo ventilado':'',r.rit?'RIT':'',r.ok?r.ok+(r.ok>1?' rescatadas':' rescatada'):'',r.mayok?'MAYDAY resuelto':'',...(r.notes||[]),r.may?'MAYDAY':''].filter(Boolean).join(', ')+(r.base?' · piso fuego −2: conexión de la línea de ataque y RIT':'')||'sin novedad');
+const rowIcons=r=>[r.may&&['mayday'],r.fire&&['fuego'],r.conf&&['conf'],r.vpu&&['vp_up'],r.vpd&&['vp_down'],r.vph&&['vp_horiz'],r.smoke&&['humo'],r.v&&['victima',r.v],r.ln&&['pitonl',r.ln],r.acc&&['acceso',r.acc],r.poi&&['poi',r.poi],...['escala','byr','evac','remocion','usar','hazmat','grimp','patrim'].map(k=>r.eq&&r.eq[k]&&[k,r.eq[k]]),r.viny&&['vent_iny',r.viny],r.vext&&['vent_ext',r.vext],r.exu&&['exu'],r.risk&&['riesgo'],r.ext&&['extinto'],r.vtd&&['ventilado'],r.rit&&['rit'],r.ok&&['victimaok',r.ok],r.mayok&&['mayok'],r.nota&&!(r.notes&&r.notes.length)&&['nota']].filter(Boolean);
+const rowTitle=r=>r.name+': '+([r.fire?'fuego'+(r.conf?' confinado':'')+(r.vpu?', sube':'')+(r.vpd?', baja':'')+(r.vph?', avanza en el piso':''):'',r.smoke?'humo':'',r.v?r.v+(r.v>1?' víctimas':' víctima'):'',r.ln?r.ln+(r.ln>1?' pitones':' pitón'):'',r.acc?r.acc+(r.acc>1?' accesos':' acceso'):'',r.poi?r.poi+(r.poi>1?' puntos de interés':' punto de interés'):'',...Object.entries(r.eq||{}).filter(([k,n])=>n).map(([k,n])=>({escala:'escala',byr:'ByR',evac:'evacuación',remocion:'remoción',usar:'USAR',hazmat:'HazMat',grimp:'GRIMP',patrim:'Salvamento patrimonial'}[k])+(n>1?' ×'+n:'')),r.viny?'ventilador inyectando aire':'',r.vext?'ventilador extrayendo humo':'',r.exu?'exutorio abierto':'',r.risk?'riesgo de colapso':'',r.ext?'fuego extinto':'',r.vtd?'humo ventilado':'',r.rit?'RIT':'',r.ok?r.ok+(r.ok>1?' rescatadas':' rescatada'):'',r.mayok?'MAYDAY resuelto':'',...(r.notes||[]),r.may?'MAYDAY':''].filter(Boolean).join(', ')+(r.base?' · piso fuego −2: conexión de la línea de ataque y RIT':'')||'sin novedad');
 /* filas visibles: todas, o solo los pisos con algo (con separadores ⋮ n) */
 function colRows(rows,collapsed,sel){if(!collapsed)return rows;const out=[];let n=0;for(const r of rows){if(!r.empty||r.base||sel===r.f){if(n&&out.length)out.push({gap:n});n=0;out.push(r);}else n++;}return out;}
 /* Posición de la columna respecto del edificio (no del mapa): a la derecha/izquierda/arriba/abajo a tantos px, o dentro en proporción.
@@ -2208,7 +2222,7 @@ function markHTML(m){
   switch(m.kind){
     case 'piton':return `<div class="m-piton" style="--r:${pitonRot(m)}deg">${PITON_SVG}<span class="pt">${esc(m.ptype||'Pitón')}${m.text?' · '+esc(m.text):''}</span></div>`;
     case 'victima':{const ok=m.vstate==='rescatada';return `<div class="m-vic${ok?' ok':''}" title="${ok?'Víctima rescatada':'Víctima confirmada'}">${VIC_SVG}${(m.n||1)>1?`<span class="n">${m.n}</span>`:''}${m.text?`<span class="pt">${esc(m.text)}</span>`:''}</div>`;}
-    case 'fuego':return m.fstate==='extinto'?`<div class="m-done" title="Fuego extinto">${ficSVG('extinto')}</div>`:`<div class="m-fire">${FLAME_SVG}</div>`;
+    case 'fuego':return m.fstate==='extinto'?`<div class="m-done" title="Fuego extinto">${ficSVG('extinto')}</div>`:`<div class="m-fire">${FLAME_SVG}${m.conf?'<span class="m-vpt conf">CONFINADO</span>':(m.vp||[]).length?`<span class="m-vpt">${m.vp.map(k=>({up:'↑',down:'↓',horiz:'↔'})[k]).join(' ')}</span>`:''}</div>`;
     case 'vent':{const t=m.vt||'iny';return `<div class="m-vent">${t==='exu'?'':`<svg class="va" viewBox="0 0 56 56" style="--r:${pitonRot(m)}deg"><path d="M28 1.5l8.5 10.5h-5.3v6.5h-6.4V12h-5.3z" fill="${t==='iny'?'#0b84d8':'#3d434b'}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`}${ficSVG(t==='exu'?'exu':'vent_'+t)}${m.text?`<span class="pt">${esc(m.text)}</span>`:''}</div>`;}
     case 'humo':if(m.hstate==='ventilado')return `<div class="m-done" title="Humo ventilado">${ficSVG('ventilado')}${m.text?`<span class="pt">${esc(m.text)}</span>`:''}</div>`;return `<div class="m-smoke">${ficSVG('humo')}${m.text?`<span class="pt">${esc(m.text)}</span>`:''}</div>`;
     case 'pm':return `<div class="m-pc">PC</div>`+instTxt(m);
@@ -2758,7 +2772,7 @@ function renderPanel(){
     if(m.kind==='vent'){const t=m.vt||'iny';h+=`<label class="l">Tipo</label>${segBtns('vt',[['iny','Inyecta aire'],['ext','Extrae humo'],['exu','Exutorio abierto']],t)}`+
       (t!=='exu'?`<label class="l">Hacia dónde va el aire</label><div class="dirs">${DIRS.map(([v,l])=>`<button data-act="prot" data-v="${v}" class="${String(+m.rot||0)===v?'on':''}">${l}</button>`).join('')}</div>`:'')+
       `<label class="l">Nota (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: puerta de acceso lado A · caja de escala">`;}
-    if(m.kind==='fuego')h+=`<label class="l">Estado</label>${segBtns('fstate',[['activo','Activo'],['extinto','✓ Extinto']],m.fstate||'activo')}`;
+    if(m.kind==='fuego')h+=`<label class="l">Estado</label>${segBtns('fstate',[['activo','Activo'],['extinto','✓ Extinto']],m.fstate||'activo')}`+(isFoco(m)?`<label class="l">Propagación</label>${vpBtns(m,'m:'+m.id)}`:'');
     if(m.kind==='humo')h+=`<label class="l">Estado</label>${segBtns('hstate',[['activo','Con humo'],['ventilado','✓ Ventilado']],m.hstate||'activo')}`;
     if(m.kind==='humo')h+=`<label class="l">Nota (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: humo negro denso · techo">`;
     if(m.kind==='victima'){h+=`<label class="l">Cantidad</label><div class="cnt"><button data-act="vn" data-v="-1">−</button><b>${m.n||1}</b><button data-act="vn" data-v="1">+</button></div>
@@ -2782,7 +2796,7 @@ function renderPanel(){
     if(isHose(s)){const c=TR&&TR.byShape.get(s.id);
       h+=`<label class="l">Conexiones</label><div class="conn">${esc(routeOf(s,true))}</div>`+(c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> Tren ${c.n} · ${esc(trenSummary(c).src)}${c.units.length?' · '+c.units.map(u=>esc(u.code)).join(', '):''}</div>`:'')+
         `<div class="meta">Para conectar: <b>Editar puntos</b> y arrastra la punta sobre el carro, grifo, PAP/PAS o la punta de otra manguera.</div>`;}
-    if(s.kind==='fuego'){const pv=pvList(s);
+    if(s.kind==='fuego'){const pv=pvList(s);h+=`<label class="l">Propagación vertical</label>${vpBtns(s,'s:'+s.id)}`;
       h+=`<label class="l">Propagación del fuego</label><div class="seg">${PV_DIRS.map((a,i)=>`<button data-act="pv" data-v="${a}" class="${pv.includes(a)?'on':''}">${PV_AR[i]} ${dirName(a)}</button>`).join('')}</div>`;}
     if(s.kind==='zhumo'){const d=s.hdir==null?'':String(Math.round(s.hdir/45)*45%360),AR='↑↗→↘↓↙←↖';
       h+=`<label class="l">Dirección del humo (hacia dónde va)</label>${segBtns('hdir',[['','Según viento'],...[0,45,90,135,180,225,270,315].map((a,i)=>[String(a),AR[i]+' '+dirName(a)])],d)}`;}
@@ -2791,6 +2805,10 @@ function renderPanel(){
       <div class="meta">Zona de resguardo: <b>${fmtM(s.h*1.5)} m</b> hacia afuera (1,5 × altura) y 45° hacia los costados. El material mayor y sus estabilizadores quedan fuera de la ZRM (ODD 093/2021, POE PMMA).</div>
       <div class="acts" style="margin-top:6px"><button data-act="zrmside">Cambiar de lado</button></div>`;}
     if(s.kind==='estructura')h+=`<div style="display:flex;gap:22px;flex-wrap:wrap"><div><label class="l">Pisos</label><div class="cnt"><button data-act="pisos" data-v="-1">−</button><b>${s.pisos||1}</b><button data-act="pisos" data-v="1">+</button></div></div><div><label class="l">Subterráneos</label><div class="cnt"><button data-act="subt" data-v="-1">−</button><b>${s.subt||0}</b><button data-act="subt" data-v="1">+</button></div></div></div>`;
+    if(s.kind==='estructura'){const fz=[...state.marks.filter(isFoco).map(m=>['m',m]),...state.shapes.filter(x=>isFoco(x)&&x.coords&&x.coords.length>=3).map(x=>['s',x])].filter(([,o])=>sidAt(posOf(o))===s.id)
+        .sort((a,b)=>(floorNum(b[1].piso)-floorNum(a[1].piso)));
+      h+=`<label class="l">Focos de incendio · propagación</label>`+(fz.length?fz.map(([t,o])=>`<div class="vpf"><div class="vpn"><b>${o.piso?esc(floorTag(o.piso)):'Sin piso'}</b> · ${t==='m'?'Foco':'Área con fuego'}${o.label||o.text?' · '+esc(o.label||o.text):''}</div>${vpBtns(o,t+':'+o.id)}</div>`).join('')
+        :`<div class="meta">No hay focos dentro de la estructura. Marca uno con Interés → Fuego (o un Área fuego) y elige su piso.</div>`);}
     if(s.kind==='estructura'&&((+s.pisos||0)>=4||state.efea)){const ck=s.lck||{},on=efeaOn();
       h+=`<label class="l">Edificio de altura (POE-EFEA)</label><label class="dsp-ck"><input type="checkbox" data-act="efea" ${on?'checked':''}> Funciones pre-asignadas por orden de llegada</label>`;
       if((+s.pisos||0)>30)h+=`<div class="meta" style="color:#b91c1c"><b>⚠ ${esc(ALTO_TXT)}</b></div>`;
@@ -2833,6 +2851,9 @@ function onPanelClick(ev){
     case 'hdir':if(v==='')delete o.hdir;else o.hdir=+v;commit();break;
     case 'pv':{const d=+v,pv=pvList(o),on=!pv.includes(d);o.pv=(on?[...pv,d]:pv.filter(x=>x!==d)).sort((a,b)=>a-b);if(!o.pv.length)delete o.pv;
       addLog({c:'esc',k:'pv:'+o.id,x:o.pv?'Propagación del fuego'+(o.label?' ('+o.label+')':'')+' hacia el '+pvTxt(o):'Propagación del fuego'+(o.label?' ('+o.label+')':'')+': sin dirección marcada',p:polyCenter(o.coords)});commit();break;}
+    case 'vp':{const fid=b.dataset.fid||'',t=fid[0]==='s'?getShape(fid.slice(2)):fid[0]==='m'?state.marks.find(m=>m.id===fid.slice(2)):o;if(!t)break;
+      if(v==='conf'){if(t.conf)delete t.conf;else{t.conf=1;delete t.vp;}}else{t.conf&&delete t.conf;const L=t.vp||[];t.vp=L.includes(v)?L.filter(x=>x!==v):[...L,v];if(!t.vp.length)delete t.vp;}
+      addLog({c:t.conf?'esc':'crit',k:'vp:'+t.id,x:(t.piso?floorTag(t.piso)+': ':'')+'Fuego '+vpDesc(t),p:posOf(t)});commit();break;}
     case 'fstate':if(v==='extinto')o.fstate=v;else delete o.fstate;commit();break;
     case 'hstate':if(v==='ventilado')o.hstate=v;else delete o.hstate;commit();break;
     case 'mstate':if(v==='resuelto')o.mstate=v;else delete o.mstate;commit();break;

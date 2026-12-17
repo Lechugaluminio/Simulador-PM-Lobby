@@ -134,6 +134,10 @@ El mapa muestra la planta (el techo), así que los pisos se resuelven como en la
 
 La copia de terreno por QR, el respaldo `.json` y la imagen exportada incluyen los pisos.
 
+#### Propagación vertical de un foco
+
+En el panel de la **estructura** aparece *Focos de incendio · propagación*, con cada foco activo (marca Fuego o Área fuego) y su piso. Para cada uno se puede marcar una o varias direcciones: **↓ Hacia abajo** (fall down), **↑ Hacia arriba** (por ejemplo, por la ventana al piso superior o por ductos) y **↔ Mismo piso** (hacia otras piezas). También está **▣ Confinado**, cuando el fuego está contenido y el equipo espera para ingresar. Estas opciones también están en el panel de cada foco. Se ven como flechas o como "CONFINADO" bajo la llama en el mapa, como íconos en la fila del piso en la columna de pisos y como una anotación en la bitácora.
+
 #### Capacitación: fases del escenario y reloj de ejercicio
 
 - **Fases del escenario** (Menú → *Fases del escenario*). Cada fase guarda una copia completa del croquis (carros, zonas, mangueras, marcas y bitácora) con la hora del incidente en ese momento. Con la barra ◀ ▶ que aparece sobre la barra inferior, el instructor avanza o retrocede entre fases. En el lobby, todos ven la fase que elige el host. Las fases viajan en el archivo `.json` y en el link del escenario.
