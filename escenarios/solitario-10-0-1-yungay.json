@@ -1,0 +1,989 @@
+{
+ "app": "croquis-pm",
+ "tipo": "solitario",
+ "v": 1,
+ "id": "yungay-10-0-1",
+ "clave": "10-0-1",
+ "direccion": "Maipú / Catedral",
+ "hora": "19:52",
+ "duracion": 35,
+ "titulo": "10-0-1 · Casa de adobe subdividida · Barrio Yungay",
+ "intro": "Viernes de invierno, 19:52. Llamado estructural en Maipú entre Catedral y Compañía de Jesús, en la Zona Típica del Barrio Yungay. Casas de adobe de fachada continua, con techumbres de madera y entretecho común. La dirección y los hechos son ficticios; el despacho y los tiempos de llegada son aproximados, basados en despachos reales del sector.",
+ "rol": "Eres el oficial a cargo del <b>B-9</b>, primer carro en llegar. Hasta que llegue un oficial de mayor rango, el puesto de comando es tuyo.",
+ "estado": {
+  "title": "10-0-1 · Maipú / Catedral",
+  "address": "Maipú entre Catedral y Compañía de Jesús, Barrio Yungay, Santiago",
+  "center": [
+   -70.6763987,
+   -33.44061
+  ],
+  "wind": {
+   "dir": 225,
+   "kmh": 9,
+   "t": 0,
+   "obs": 1
+  },
+  "shapes": [
+   {
+    "id": "e1",
+    "kind": "estructura",
+    "coords": [
+     [
+      -70.6765494,
+      -33.4405649
+     ],
+     [
+      -70.6765494,
+      -33.4406551
+     ],
+     [
+      -70.6761834,
+      -33.4406551
+     ],
+     [
+      -70.6761834,
+      -33.4405649
+     ]
+    ],
+    "label": "Casa de adobe · 1 piso con altillo · 8 piezas arrendadas",
+    "front": 0
+   },
+   {
+    "id": "e2",
+    "kind": "estructura",
+    "coords": [
+     [
+      -70.6765494,
+      -33.4404748
+     ],
+     [
+      -70.6765494,
+      -33.4405649
+     ],
+     [
+      -70.6762049,
+      -33.4405649
+     ],
+     [
+      -70.6762049,
+      -33.4404748
+     ]
+    ],
+    "label": "Colindante lado B · casa de adobe habitada",
+    "front": 0
+   },
+   {
+    "id": "e3",
+    "kind": "estructura",
+    "coords": [
+     [
+      -70.6765494,
+      -33.4406551
+     ],
+     [
+      -70.6765494,
+      -33.4407542
+     ],
+     [
+      -70.676248,
+      -33.4407542
+     ],
+     [
+      -70.676248,
+      -33.4406551
+     ]
+    ],
+    "label": "Colindante lado D · taller de muebles (cerrado)",
+    "front": 0
+   }
+  ],
+  "marks": [
+   {
+    "id": "t1",
+    "kind": "texto",
+    "pos": [
+     -70.6765171,
+     -33.4406424
+    ],
+    "text": "Zaguán (único acceso)"
+   },
+   {
+    "id": "p1",
+    "kind": "poi",
+    "pos": [
+     -70.6765333,
+     -33.4405785
+    ],
+    "text": "Medidores con conexiones irregulares"
+   }
+  ]
+ },
+ "vista": {
+  "center": [
+   -70.6763987,
+   -33.44061
+  ],
+  "zoom": 18.6
+ },
+ "despacho": {
+  "D": [
+   [
+    "B-9",
+    3
+   ],
+   [
+    "B-4",
+    5
+   ],
+   [
+    "Q-12",
+    6
+   ]
+  ],
+  "1": [
+   [
+    "K-5",
+    5
+   ],
+   [
+    "B-11",
+    4
+   ],
+   [
+    "B-2",
+    6
+   ],
+   [
+    "S-2",
+    6
+   ],
+   [
+    "M-5",
+    7
+   ],
+   [
+    "RX-7",
+    7
+   ],
+   [
+    "Q-6",
+    8
+   ],
+   [
+    "BT-3",
+    9
+   ],
+   [
+    "H-4",
+    9
+   ],
+   [
+    "X-2",
+    10
+   ]
+  ],
+  "2": [
+   [
+    "K-2",
+    8
+   ],
+   [
+    "BX-17",
+    8
+   ],
+   [
+    "B-10",
+    9
+   ],
+   [
+    "QR-6",
+    9
+   ],
+   [
+    "RX-16",
+    10
+   ],
+   [
+    "BX-22",
+    10
+   ],
+   [
+    "Q-8",
+    11
+   ],
+   [
+    "BT-18",
+    11
+   ],
+   [
+    "X-3",
+    12
+   ]
+  ],
+  "3": [
+   [
+    "K-1",
+    10
+   ],
+   [
+    "S-1",
+    10
+   ],
+   [
+    "B-5",
+    11
+   ],
+   [
+    "Z-22",
+    12
+   ],
+   [
+    "Z-2",
+    12
+   ],
+   [
+    "Q-7",
+    12
+   ],
+   [
+    "Z-21",
+    13
+   ],
+   [
+    "B-20",
+    13
+   ],
+   [
+    "B-19",
+    14
+   ]
+  ]
+ },
+ "eventos": [
+  {
+   "t": 3,
+   "id": "llegada",
+   "de": "Al llegar",
+   "msg": "Casa de adobe de un piso con altillo y fachada continua. Sale humo gris entre las tejas, al fondo de la propiedad. Los vecinos dicen que está dividida en 8 piezas arrendadas y que el único acceso es el zaguán.",
+   "add": {
+    "shapes": [
+     {
+      "id": "h1",
+      "kind": "humo",
+      "coords": [
+       [
+        -70.6764202,
+        -33.4405649
+       ],
+       [
+        -70.6764202,
+        -33.4406551
+       ],
+       [
+        -70.6761834,
+        -33.4406551
+       ],
+       [
+        -70.6761834,
+        -33.4405649
+       ]
+      ],
+      "label": "Humo en las piezas del fondo"
+     },
+     {
+      "id": "f1",
+      "kind": "fuego",
+      "coords": [
+       [
+        -70.6762803,
+        -33.4405739
+       ],
+       [
+        -70.6762803,
+        -33.440619
+       ],
+       [
+        -70.6762049,
+        -33.440619
+       ],
+       [
+        -70.6762049,
+        -33.4405739
+       ]
+      ],
+      "label": "Pieza 6 (origen)"
+     }
+    ]
+   }
+  },
+  {
+   "t": 4,
+   "id": "vecina",
+   "de": "Vecina",
+   "c": "crit",
+   "msg": "En la pieza 6, al fondo, vive un caballero mayor que camina con bastón. No lo he visto salir.",
+   "add": {
+    "marks": [
+     {
+      "id": "v1",
+      "kind": "victima",
+      "pos": [
+       -70.6762372,
+       -33.440592
+      ],
+      "n": 1,
+      "vstate": "confirmada",
+      "text": "Pieza 6 · adulto mayor (reportado)"
+     }
+    ]
+   }
+  },
+  {
+   "t": 5,
+   "id": "pieza4",
+   "de": "Arrendatario",
+   "c": "crit",
+   "msg": "Salimos 11 por el zaguán. Faltan los dos de la pieza 4, la del altillo.",
+   "add": {
+    "marks": [
+     {
+      "id": "v2",
+      "kind": "victima",
+      "pos": [
+       -70.6763556,
+       -33.440583
+      ],
+      "n": 2,
+      "vstate": "confirmada",
+      "text": "Pieza 4 (altillo) · sin confirmar"
+     }
+    ]
+   }
+  },
+  {
+   "t": 6.5,
+   "id": "entretecho",
+   "de": "Exterior",
+   "c": "crit",
+   "msg": "Sale humo entre las tejas de la casa del lado B: el fuego entró al entretecho común.",
+   "add": {
+    "shapes": [
+     {
+      "id": "h2",
+      "kind": "humo",
+      "coords": [
+       [
+        -70.6763987,
+        -33.4404748
+       ],
+       [
+        -70.6763987,
+        -33.4405649
+       ],
+       [
+        -70.6762049,
+        -33.4405649
+       ],
+       [
+        -70.6762049,
+        -33.4404748
+       ]
+      ],
+      "label": "Humo por el entretecho"
+     }
+    ]
+   }
+  },
+  {
+   "t": 8,
+   "id": "avance",
+   "si": {
+    "lineas": 1
+   },
+   "de": "Interior",
+   "msg": "La primera línea contiene el fuego en la pieza 6, pero sigue avanzando por el entretecho.",
+   "sino": {
+    "de": "Exterior",
+    "c": "crit",
+    "msg": "Nadie está atacando el fuego: toma todas las piezas del fondo.",
+    "set": [
+     {
+      "id": "f1",
+      "coords": [
+       [
+        -70.6763772,
+        -33.4405649
+       ],
+       [
+        -70.6763772,
+        -33.4406551
+       ],
+       [
+        -70.6761834,
+        -33.4406551
+       ],
+       [
+        -70.6761834,
+        -33.4405649
+       ]
+      ],
+      "label": "Piezas del fondo"
+     }
+    ]
+   }
+  },
+  {
+   "t": 9,
+   "id": "cables",
+   "de": "Exterior",
+   "c": "crit",
+   "msg": "En el patio interior hay cables eléctricos caídos que chispean.",
+   "add": {
+    "marks": [
+     {
+      "id": "p2",
+      "kind": "poi",
+      "pos": [
+       -70.6763126,
+       -33.440637
+      ],
+      "text": "Cables caídos chispeando"
+     }
+    ]
+   }
+  },
+  {
+   "t": 10,
+   "id": "falsa",
+   "de": "Vecina",
+   "msg": "¡Los de la pieza 4 están acá! Estaban comprando en el almacén de la esquina.",
+   "del": [
+    "v2"
+   ]
+  },
+  {
+   "t": 11,
+   "id": "rescate",
+   "si": {
+    "equipo": "byr"
+   },
+   "de": "ByR",
+   "msg": "Encontramos al caballero de la pieza 6 en el suelo, consciente, con inhalación de humo. Lo sacamos al patio.",
+   "set": [
+    {
+     "id": "v1",
+     "vstate": "rescatada",
+     "text": "Pieza 6 · rescatado consciente"
+    }
+   ],
+   "sino": {
+    "de": "Vecina",
+    "c": "crit",
+    "msg": "¡El caballero sigue adentro! ¿Nadie lo va a buscar?"
+   }
+  },
+  {
+   "t": 13,
+   "id": "ladoB",
+   "si": {
+    "lineaEn": "e2"
+   },
+   "de": "Exterior",
+   "msg": "La línea en la casa del lado B corta el fuego en el entretecho.",
+   "sino": {
+    "de": "Exterior",
+    "c": "crit",
+    "msg": "El fuego pasó a la casa del lado B por el entretecho.",
+    "add": {
+     "shapes": [
+      {
+       "id": "f2",
+       "kind": "fuego",
+       "coords": [
+        [
+         -70.6763556,
+         -33.4404748
+        ],
+        [
+         -70.6763556,
+         -33.4405649
+        ],
+        [
+         -70.6762049,
+         -33.4405649
+        ],
+        [
+         -70.6762049,
+         -33.4404748
+        ]
+       ],
+       "label": "Entretecho lado B"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "t": 14,
+   "id": "rescate2",
+   "si": {
+    "equipo": "byr",
+    "campo": {
+     "id": "v1",
+     "k": "vstate",
+     "v": "confirmada"
+    }
+   },
+   "de": "ByR",
+   "c": "crit",
+   "msg": "Sacamos al caballero de la pieza 6: inconsciente, respira. Necesita ambulancia ya.",
+   "set": [
+    {
+     "id": "v1",
+     "vstate": "rescatada",
+     "text": "Pieza 6 · rescatado inconsciente"
+    }
+   ]
+  },
+  {
+   "t": 20,
+   "id": "victima",
+   "si": {
+    "campo": {
+     "id": "v1",
+     "k": "vstate",
+     "v": "confirmada"
+    }
+   },
+   "de": "Q-12",
+   "c": "crit",
+   "msg": "Encontramos al adulto mayor de la pieza 6 sin signos vitales.",
+   "set": [
+    {
+     "id": "v1",
+     "text": "Pieza 6 · sin signos vitales"
+    }
+   ]
+  },
+  {
+   "t": 15,
+   "id": "gas",
+   "de": "Interior",
+   "c": "crit",
+   "msg": "En el patio hay 2 cilindros de gas de 45 kg expuestos al calor.",
+   "add": {
+    "marks": [
+     {
+      "id": "p3",
+      "kind": "poi",
+      "pos": [
+       -70.6762911,
+       -33.4406461
+      ],
+      "text": "2 cilindros de gas 45 kg"
+     }
+    ]
+   }
+  },
+  {
+   "t": 17,
+   "id": "ladoD",
+   "si": {
+    "existe": "f2",
+    "no": {
+     "alarma": 2
+    }
+   },
+   "de": "Exterior",
+   "c": "crit",
+   "msg": "El fuego también entra al taller de muebles del lado D.",
+   "add": {
+    "shapes": [
+     {
+      "id": "f3",
+      "kind": "fuego",
+      "coords": [
+       [
+        -70.6763772,
+        -33.4406551
+       ],
+       [
+        -70.6763772,
+        -33.4407542
+       ],
+       [
+        -70.676248,
+        -33.4407542
+       ],
+       [
+        -70.676248,
+        -33.4406551
+       ]
+      ],
+      "label": "Taller lado D"
+     }
+    ]
+   }
+  },
+  {
+   "t": 19,
+   "id": "colapso",
+   "de": "Interior",
+   "c": "crit",
+   "msg": "Colapsa parte de la techumbre sobre las piezas del fondo.",
+   "add": {
+    "shapes": [
+     {
+      "id": "c1",
+      "kind": "colapso",
+      "coords": [
+       [
+        -70.6762911,
+        -33.4405649
+       ],
+       [
+        -70.6762911,
+        -33.4406551
+       ],
+       [
+        -70.6761834,
+        -33.4406551
+       ],
+       [
+        -70.6761834,
+        -33.4405649
+       ]
+      ],
+      "label": "Techumbre colapsada"
+     }
+    ]
+   }
+  },
+  {
+   "t": 19.1,
+   "id": "mayday",
+   "si": {
+    "alguno": [
+     {
+      "eraDentro": true
+     },
+     {
+      "lineaEn": "e1"
+     }
+    ],
+    "no": {
+     "equipo": "rit"
+    }
+   },
+   "de": "Radio",
+   "c": "crit",
+   "msg": "MAYDAY: un bombero que trabajaba al fondo quedó atrapado bajo la techumbre. No hay RIT establecida.",
+   "add": {
+    "marks": [
+     {
+      "id": "m1",
+      "kind": "mayday",
+      "pos": [
+       -70.676248,
+       -33.440628
+      ],
+      "mstate": "activo",
+      "text": "Atrapado bajo techumbre"
+     }
+    ]
+   }
+  },
+  {
+   "t": 19.2,
+   "id": "maydayRit",
+   "si": {
+    "alguno": [
+     {
+      "eraDentro": true
+     },
+     {
+      "lineaEn": "e1"
+     }
+    ],
+    "equipo": "rit"
+   },
+   "de": "Radio",
+   "c": "crit",
+   "msg": "MAYDAY: un bombero quedó atrapado bajo la techumbre. La RIT entra a buscarlo.",
+   "add": {
+    "marks": [
+     {
+      "id": "m1",
+      "kind": "mayday",
+      "pos": [
+       -70.676248,
+       -33.440628
+      ],
+      "mstate": "activo",
+      "text": "Atrapado bajo techumbre"
+     }
+    ]
+   }
+  },
+  {
+   "t": 21,
+   "id": "ritSale",
+   "si": {
+    "existe": "m1",
+    "equipo": "rit"
+   },
+   "de": "RIT",
+   "msg": "Sacamos al bombero: golpe en el hombro, sin quemaduras. MAYDAY resuelto.",
+   "set": [
+    {
+     "id": "m1",
+     "mstate": "resuelto"
+    }
+   ]
+  },
+  {
+   "t": 22,
+   "id": "viento",
+   "de": "Exterior",
+   "msg": "Se levanta viento del oeste, unos 16 km/h: el humo y las pavesas van hacia el fondo de la manzana.",
+   "viento": {
+    "dir": 270,
+    "kmh": 16
+   }
+  },
+  {
+   "t": 24,
+   "id": "maydaySinRit",
+   "si": {
+    "campo": {
+     "id": "m1",
+     "k": "mstate",
+     "v": "activo"
+    }
+   },
+   "de": "Q-12",
+   "c": "crit",
+   "msg": "Sacamos al compañero después de 5 minutos bajo la techumbre. MAYDAY resuelto.",
+   "set": [
+    {
+     "id": "m1",
+     "mstate": "resuelto"
+    }
+   ]
+  },
+  {
+   "t": 26,
+   "id": "control",
+   "si": {
+    "lineas": 3,
+    "alarma": 1
+   },
+   "de": "Oficiales",
+   "msg": "Fuego controlado. Queda remoción y enfriamiento del entretecho.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6762803,
+       -33.4405739
+      ],
+      [
+       -70.6762803,
+       -33.440619
+      ],
+      [
+       -70.6762265,
+       -33.440619
+      ],
+      [
+       -70.6762265,
+       -33.4405739
+      ]
+     ],
+     "label": "Rescoldos"
+    }
+   ],
+   "sino": {
+    "de": "Oficiales",
+    "c": "crit",
+    "msg": "El fuego sigue activo en el entretecho: faltan líneas o carros."
+   },
+   "del": [
+    "f2",
+    "f3"
+   ]
+  },
+  {
+   "t": 31,
+   "id": "control2",
+   "si": {
+    "no": {
+     "bitacora": "Oficiales: Fuego controlado"
+    }
+   },
+   "de": "Oficiales",
+   "msg": "El fuego queda finalmente controlado.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6762803,
+       -33.4405739
+      ],
+      [
+       -70.6762803,
+       -33.440619
+      ],
+      [
+       -70.6762265,
+       -33.440619
+      ],
+      [
+       -70.6762265,
+       -33.4405739
+      ]
+     ],
+     "label": "Rescoldos"
+    }
+   ],
+   "del": [
+    "f2",
+    "f3"
+   ]
+  },
+  {
+   "t": 34,
+   "id": "fin",
+   "de": "Oficiales",
+   "msg": "Fuego extinguido. Comienza la remoción de escombros; el ejercicio termina aquí.",
+   "fin": true,
+   "del": [
+    "f1",
+    "f2",
+    "f3",
+    "h1",
+    "h2"
+   ]
+  }
+ ],
+ "evaluacion": [
+  {
+   "txt": "Pediste Alarma de incendio antes del minuto 7",
+   "si": {
+    "alarmaAntes": {
+     "1": 7
+    }
+   },
+   "por": "Casa subdividida, personas sin ubicar y entretecho común: con 3 carros no alcanza."
+  },
+  {
+   "txt": "Primera línea de ataque antes del minuto 7",
+   "si": {
+    "antes": {
+     "lineas1": 7
+    }
+   },
+   "por": "Sin ataque temprano, el fuego toma todas las piezas del fondo."
+  },
+  {
+   "txt": "ByR buscando al adulto mayor antes del minuto 11",
+   "si": {
+    "antes": {
+     "byr": 11
+    }
+   },
+   "por": "La vecina lo informó al minuto 4: sacarlo inconsciente o no depende de eso."
+  },
+  {
+   "txt": "Línea protegiendo la casa del lado B antes del minuto 13",
+   "si": {
+    "antes": {
+     "linea@e2": 13
+    }
+   },
+   "por": "En Yungay el entretecho común es la vía típica de propagación entre casas."
+  },
+  {
+   "txt": "Puesto de Comando ubicado en el mapa",
+   "si": {
+    "equipo": "pm"
+   }
+  },
+  {
+   "txt": "RIT establecida antes del colapso (minuto 19)",
+   "si": {
+    "antes": {
+     "rit": 19
+    }
+   },
+   "por": "Adobe con techumbre de madera ardiendo: el colapso es esperable."
+  },
+  {
+   "txt": "Corte de energía pedido (1-4 Enel o \"corte de luz\" en la bitácora)",
+   "si": {
+    "nota": "1-4|enel|corte de (luz|energ)"
+   },
+   "por": "Había conexiones irregulares y cables caídos en el patio."
+  },
+  {
+   "txt": "Cilindros de gas atendidos (anotado en la bitácora)",
+   "si": {
+    "nota": "gas|cilindro"
+   }
+  },
+  {
+   "txt": "PAR realizado al menos una vez",
+   "si": {
+    "nota": "PAR realizado"
+   }
+  },
+  {
+   "txt": "Ningún equipo superó el tiempo de ERA",
+   "si": {
+    "no": {
+     "bitacora": "debe salir"
+    }
+   }
+  },
+  {
+   "txt": "Sin MAYDAY, o MAYDAY resuelto por la RIT",
+   "si": {
+    "alguno": [
+     {
+      "no": {
+       "existe": "m1"
+      }
+     },
+     {
+      "rama": {
+       "maydayRit": "si"
+      }
+     }
+    ]
+   },
+   "por": "Al colapsar la techumbre había personal dentro y no había RIT: el rescate demoró 5 minutos."
+  },
+  {
+   "txt": "2ª Alarma cuando el fuego pasó a la colindante (antes del minuto 16)",
+   "aplica": {
+    "rama": {
+     "ladoB": "no"
+    }
+   },
+   "si": {
+    "alarmaAntes": {
+     "2": 16
+    }
+   },
+   "por": "Con dos casas comprometidas y un taller de muebles al lado, se necesita más material."
+  },
+  {
+   "txt": "Fuego controlado al minuto 26 (3 líneas y Alarma de incendio)",
+   "si": {
+    "bitacora": "Oficiales: Fuego controlado"
+   }
+  }
+ ]
+}

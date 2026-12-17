@@ -178,6 +178,19 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 - **Controles del reloj en modo estudio:** junto a *Hora* y *Tiempo* aparecen, solo para el instructor, controles como los de una repetición: retroceder 1 min, ▶ / ❚❚, adelantar 1 min y velocidad 1×, 2×, 4× u 8×. El menú del reloj (clic en *Hora* o *Tiempo*) tiene una segunda sección *Modo estudio* con los mismos controles, más −5 y +5 min. En la vista *Real*, *Hora* y *Tiempo* se ven en rojo y muestran el minuto del real que se está mirando.
 - **Reloj de ejercicio** (clic en *Hora* o *Tiempo*; solo aparece en modo estudio o si quedó activo al recorrer fases). La hora y el contador siguen al incidente simulado: *Partir en cero* (desde el inicio, en pausa), *Pausar / Reanudar*, *−5 / +5 min* y *Volver a la hora real*. Mientras está activo, la hora se ve en ámbar y todo lo que se anota queda con la hora del ejercicio. Al ir a una fase, el reloj queda en la hora de esa fase y en pausa.
 
+#### Jugar en solitario
+
+*Menú → Capacitación → Jugar en solitario…* abre una **plantilla de escenario** que corre sola con el reloj, sin instructor:
+
+- La Central despacha y cada carro **llega a su hora** (aparece en *Por ubicar*, con aviso); la barra naranja muestra los que vienen *en camino*.
+- **Pedir alarma** en esa barra despacha la siguiente (Alarma de incendio, 2ª, 3ª) con sus propios tiempos de llegada.
+- Lo que informan la Central, los vecinos o los oficiales llega como aviso 📻 y queda en la bitácora: humo, víctimas reportadas, propagación, colapsos, cambios de viento.
+- **Algunos eventos dependen de lo que hagas**: sin una línea a tiempo el fuego crece, sin ByR la víctima no sale, sin línea en la colindante el fuego pasa por el entretecho, sin RIT un MAYDAY dura más.
+- El reloj se pausa o acelera con los controles junto a la hora.
+- Al terminar (o con *Terminar*) aparece una **evaluación** con los puntos clave cumplidos ✓ y no cumplidos ✗; las ✗ se pueden anotar como lecciones aprendidas. El croquis queda como terminó, y la grabación permite revisarlo.
+
+Plantilla incluida: **10-0-1 · Casa de adobe subdividida · Barrio Yungay** (ficticia, unos 35 min). Casa de un piso con altillo y 8 piezas arrendadas, entretecho común con las vecinas y un taller de muebles al lado. El despacho y los tiempos se aproximaron a despachos reales del sector. Las plantillas son archivos `.json` en `escenarios/` (o se abren desde archivo), con el estado inicial, el despacho por alarma, los eventos con su minuto y sus condiciones, y la evaluación.
+
 #### Edificios de altura (POE-EFEA)
 
 Con un despacho `10-0-2`, o una estructura de **4 o más pisos**, la app aplica el POE-EFEA (ODD 21-07-16). En el panel de la estructura se puede apagar.
@@ -512,6 +525,7 @@ index.html   ← la aplicación completa (lo que publica GitHub Pages)
 lobby.js     ← lobby en vivo (conexión, chat y niveles); LOBBY.md lo explica
 local/       ← versión sin conexión para Windows (servidor local, mapa y buscador)
 forms/       ← planillas de los formularios SCI (201, 207, 211) y del DPOCI
+escenarios/  ← plantillas para jugar en solitario
 docs/        ← capturas y video de este README
 .nojekyll    ← GitHub Pages sirve los archivos tal cual
 ```
