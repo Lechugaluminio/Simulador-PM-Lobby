@@ -50,7 +50,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .clock small{font-family:var(--fb);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:3px}
 .clock b{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums}
 #elapsedBox,#clockBox{cursor:pointer}
-body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}body.simclk .simtag{display:inline;color:#f59e0b}body.simpause #clockBox b,body.simpause #elapsed{opacity:.55}body.ended #elapsed{color:#16a34a}body.ended #elapsedBox small::after{content:' · finalizado';color:#16a34a}
+body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}body.simclk .simtag{display:inline;color:#f59e0b}body.simpause #clockBox b,body.simpause #elapsed{opacity:.55}body.realclk #clockBox b,body.realclk #elapsed{color:#dc2626;opacity:1}body.realclk .simtag{display:none}body.realclk #clockBox small::after{content:' real';color:#dc2626}
+#simCtl{display:flex;gap:3px;align-items:center;margin-left:2px}#simCtl button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 15px/1 var(--fb,Arial);width:34px;height:34px;border-radius:8px;cursor:pointer;padding:0}#simCtl button svg{width:18px;height:18px;display:block;margin:auto}#simCtl button.pp{background:#f59e0b;color:#111;border-color:#f59e0b;width:40px}#simCtl button.spd{font-size:13px;width:38px}body.realclk #simCtl{opacity:.45}body.ended #elapsed{color:#16a34a}body.ended #elapsedBox small::after{content:' · finalizado';color:#16a34a}
 #elapsedBox:hover{background:var(--hover)}
 #summary{font-family:var(--fc);font-size:18px;font-weight:600;white-space:nowrap;padding:0 10px;border-left:2px solid var(--line);border-right:2px solid var(--line);line-height:1.15}
 #summary b{font-weight:800;font-size:22px}
@@ -65,6 +66,7 @@ body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}
 #menu.open{display:block}
 body.sv-picking .maplibregl-canvas-container canvas{cursor:crosshair!important}body.sv-picking #btnStreet{background:#1d6fe8;color:#fff}
 #svPickBar{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:75;display:flex;gap:10px;align-items:center;background:#1d6fe8;color:#fff;font:700 14px/1.2 var(--fb,system-ui);padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:calc(100vw - 20px)}#svPickBar button{background:#fff;color:#1d6fe8;border:0;border-radius:6px;padding:5px 10px;font-weight:800;cursor:pointer}
+#modal .clk-sec{margin-top:16px;padding-top:12px;border-top:2px dashed var(--line)}
 #modal .set-sys{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 #menu button .mi{width:19px;height:19px;flex:none}
 #menu button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
@@ -668,6 +670,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
   <div id="summary"></div>
   <div class="clock" id="clockBox" title="Hora (clic: reloj de ejercicio)"><small>Hora<span class="simtag"> ejercicio</span></small><b id="clock">--:--:--</b></div>
   <div class="clock" id="elapsedBox" title="Tiempo desde el inicio del incidente (clic para ajustar)"><small>Tiempo</small><b id="elapsed">00:00:00</b></div>
+  <div id="simCtl" style="display:none"></div>
   <span id="forkInfo" title="Copia de terreno: los cambios quedan solo en este celular"><small>Copia de terreno</small><b>tomada <span id="forkAt">--:--</span></b></span>
   <button id="btnChanges" class="tbtn" style="display:none" title="Ver qué cambió respecto del croquis del puesto de comando">Cambios <b id="nChanges">0</b></button>
   <button id="btnShareView" class="tbtn pri" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>Compartir imagen</button>
@@ -1015,8 +1018,19 @@ const FLAME_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.7 5.8 5.9 5.8 11
    ========================================================= */
 /* reloj de ejercicio: state.sim={base,t0[,p]} → la hora del ejercicio es base + (ahora real − t0); p = hora congelada si está en pausa */
 const simOn=()=>!!(state&&state.sim&&state.sim.base);
-const NOW=()=>{const S=state&&state.sim;if(!S||!S.base)return Date.now();return S.p!=null?S.p:S.base+(Date.now()-S.t0);};
-function setSim(base,paused){state.sim={base,t0:Date.now()};if(paused)state.sim.p=base;}
+const NOW=()=>{const S=state&&state.sim;if(!S||!S.base)return Date.now();return S.p!=null?S.p:S.base+(Date.now()-S.t0)*(S.k||1);};
+function setSim(base,paused,k){const kk=k!=null?k:(state.sim&&state.sim.k)||1;state.sim={base,t0:Date.now()};if(kk!==1)state.sim.k=kk;if(paused)state.sim.p=base;}
+/* controles tipo repetición (play/pausa, retroceder, adelantar, velocidad) */
+const SIM_K=[1,2,4,8];
+function simCtl(k){if(!simOn())return;const n=NOW(),S=state.sim,paused=S.p!=null;
+  if(k==='play')setSim(n,false);else if(k==='pause')S.p=n;
+  else if(k==='back'||k==='fwd'){const v=n+(k==='fwd'?60000:-60000);setSim(Math.max(state.startedAt,v),paused);}
+  else if(k==='m5'||k==='p5'){const v=n+(k==='p5'?5:-5)*60000;setSim(Math.max(state.startedAt,v),paused);}
+  else if(k==='speed'){const i=SIM_K.indexOf(S.k||1);setSim(n,paused,SIM_K[(i+1)%SIM_K.length]);}
+  else if(/^k\d$/.test(k))setSim(n,paused,+k.slice(1));
+  skipLog=true;commit();try{tick();}catch(e){}renderSimCtl();}
+function renderSimCtl(){const b=$('#simCtl');if(!b)return;const on=inStudy()&&simOn();b.style.display=on?'':'none';if(!on)return;const S=state.sim,paused=S.p!=null;
+  b.innerHTML=`<button data-sc="back" title="Retroceder 1 minuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6v12L3 12zM20 6v12l-8-6z" fill="currentColor"/></svg></button><button data-sc="${paused?'play':'pause'}" class="pp" title="${paused?'Reanudar':'Pausar'}">${paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>'}</button><button data-sc="fwd" title="Adelantar 1 minuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12l8-6zM13 6v12l8-6z" fill="currentColor"/></svg></button><button data-sc="speed" class="spd" title="Velocidad (clic para cambiar)">${S.k||1}×</button>`;}
 /* ---- grabación del incidente: cada cambio (carro, zona, marca, bitácora, título/alarma/viento) con la hora del incidente.
    Permite reconstruir el croquis en cualquier minuto (fases y modo estudio). Se detiene con "Incendio finalizado". */
 const REC_COLS=['units','shapes','marks','log'],REC_SCAL=['title','address','alarm','wind'];
@@ -2875,12 +2889,12 @@ function renderStudyBar(){const b=$('#stbar');if(!b)return;const on=inStudy()&&!
   const sig=[studyView,pend.map(g=>g.w).join(),durS].join('|');
   if(sig!==stSig){stSig=sig;
     b.innerHTML=`<span class="stt">📚 Estudio</span><span class="stv"><button data-st="prac" class="${!real?'on':''}">Práctica</button><button data-st="real" class="${real?'on':''}">Real</button></span>`
-      +(real?`<span class="stm"><input id="stSl" type="range" min="0" max="${durS}" step="5" title="Elige el minuto del incendio real"><b id="stEl"></b> <span id="stHr"></span><button data-st="live" id="stLive" title="Volver a seguir el reloj del ejercicio">● En vivo</button></span>`:'')
+      +(real?`<span class="stm"><input id="stSl" type="range" min="0" max="${durS}" step="5" title="Elige el minuto del incendio real"><button data-st="live" id="stLive" title="Volver a seguir el reloj del ejercicio">● En vivo</button></span>`:'')
 +`<button data-st="menu" class="stg" title="Opciones del estudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=\"M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg></button>`
       +`<div class="stc">`+(pend.length?`<span class="stl">Central:</span>`+pend.map(g=>`<button data-sd="${g.w}" title="${esc(g.codes.join(', '))} · en el real salió al minuto ${Math.round(g.rt/60000)}">${wName(g.w)} <small>(real min ${Math.round(g.rt/60000)})</small></button>`).join(''):'<span class="stl">Todas las alarmas despachadas</span>')+`</div>`;
-    const sl=$('#stSl');if(sl)sl.oninput=()=>{studyPin=(+sl.value)*1000;studyCache=null;render();};}
+    const sl=$('#stSl');if(sl)sl.oninput=()=>{studyPin=(+sl.value)*1000;studyCache=null;render();tickClock();};}
   if(real){const el=studyElView(),sl=$('#stSl');if(sl&&document.activeElement!==sl)sl.value=Math.round(el/1000);
-    $('#stEl').textContent=hms(el);$('#stHr').textContent='· '+new Date(S.real.startedAt+el).toLocaleTimeString('es-CL',{hour12:false});$('#stLive').classList.toggle('on',studyPin==null);}}
+    $('#stLive').classList.toggle('on',studyPin==null);}}
 function studyMenu(){const dm=Math.round(studyDur(state.study.real)/60000);openModal('Modo estudio',`<p>Tiempo de ejercicio: <b>${hms(studyElapsed())}</b>. Los estudiantes ven solo la práctica; tú puedes ver el real con el interruptor Práctica / Real.</p>
     <label class="l">Reiniciar la práctica desde el minuto</label><div class="row2"><input id="stMin2" type="number" min="0" max="${dm}" step="1" value="${Math.round(studyElapsed()/60000)}"><button id="stRe">Reiniciar</button></div>
     <div class="meta">Reemplaza la práctica por el incendio real en ese minuto (lo que había en el mapa, los carros y la bitácora) y el reloj sigue desde ahí. Duración del real: ${dm} min.</div>`,[
@@ -2900,7 +2914,7 @@ function render(){
 function renderCore(){
   TR=computeTrenes();
   if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();syncPlans();}
-  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();renderPhaseBar();
+  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();renderPhaseBar();renderSimCtl();
   const ti=$('#title');if(document.activeElement!==ti)ti.value=state.title||'';
 }
 function renderMapOnly(){TR=computeTrenes();if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();}renderLists();renderSummary();renderLog();}
@@ -4443,30 +4457,27 @@ function askDispatch(){   // al empezar: pegar la publicación de la Central (10
   ta.addEventListener('paste',()=>setTimeout(()=>{const v=ta.value.trim();if(v&&(TWEET_RE.test(v)||(parseDispatch(v)||{}).isDispatch)){closeModal();dispatchFromInput(v);}},0));
 }
 function editStart(){
-  const d=new Date(state.startedAt),sim=simOn(),ro=document.body.classList.contains('ro');
-  const dd=x=>{const t=new Date(x);return pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()+' '+t.toLocaleTimeString('es-CL',{hour12:false});};
-  openModal('Inicio y reloj',`<p>El contador “Tiempo” corre desde el inicio del incidente${sim?' (con la hora del ejercicio)':''}.</p>
+  const d=new Date(state.startedAt),sim=simOn(),ro=document.body.classList.contains('ro'),st=inStudy();
+  const dd=x=>new Date(x).toLocaleTimeString('es-CL',{hour12:false});
+  openModal('Reloj',`
     <label class="l">Inicio del incidente</label><div class="row2"><input id="mStart" type="time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"><button id="mNow">Ahora</button></div>
     <label class="l" style="margin-top:14px">Fin del incidente</label>
     <div class="meta" style="margin-bottom:6px">${state.endedAt?`Finalizado a las <b>${hhmm(state.endedAt)}</b> (duración ${hms(state.endedAt-state.startedAt)}). La grabación quedó guardada en el croquis${(state.rec||[]).length?` (${state.rec.length} cambios)`:''}.`:`Detiene el reloj y sella la grabación del incidente${(state.rec||[]).length?` (${state.rec.length} cambios grabados)`:''}, para usarla después como escenario.`}</div>
     <div class="seg"><button data-end="${state.endedAt?'reopen':'end'}">${state.endedAt?'Reabrir incidente':'🏁 Incendio finalizado'}</button></div>
-    ${inStudy()||sim?`<label class="l" style="margin-top:14px">Reloj de ejercicio</label>
-    <div class="meta" style="margin-bottom:6px">${sim?`Activo · hora del ejercicio <b>${dd(NOW())}</b>${state.sim.p!=null?' · <b>en pausa</b>':''}`:'Para capacitación: la hora y el tiempo siguen al incidente simulado y no al reloj real. Lo que anotes queda con la hora del ejercicio.'}</div>
-    <div class="seg simseg">
-      <button data-sim="zero">Partir en cero</button>
-      ${sim?`<button data-sim="${state.sim.p!=null?'play':'pause'}">${state.sim.p!=null?'▶ Reanudar':'⏸ Pausar'}</button><button data-sim="m5">−5 min</button><button data-sim="p5">+5 min</button><button data-sim="off">Volver a la hora real</button>`:''}
-    </div>`:''}`,[
+    ${st||sim?`<div class="clk-sec"><label class="l">${st?'Modo estudio':'Reloj de ejercicio'}</label>
+    <div class="meta" style="margin-bottom:8px">${sim?`Hora del ejercicio <b>${dd(NOW())}</b> · tiempo <b>${hms(Math.max(0,NOW()-state.startedAt))}</b>${state.sim.p!=null?' · <b>en pausa</b>':''}${(state.sim.k||1)!==1?` · velocidad <b>${state.sim.k}×</b>`:''}`:''}</div>
+    ${sim?`<div class="seg simseg"><button data-sim="m5">−5 min</button><button data-sim="back">−1 min</button><button data-sim="${state.sim.p!=null?'play':'pause'}">${state.sim.p!=null?'▶ Reanudar':'❚❚ Pausar'}</button><button data-sim="fwd">+1 min</button><button data-sim="p5">+5 min</button></div>
+    <label class="l" style="margin-top:10px">Velocidad</label><div class="seg">${SIM_K.map(k=>`<button data-sim="k${k}" class="${(state.sim.k||1)===k?'on':''}">${k}×</button>`).join('')}</div>`:''}
+    ${st?'':`<div class="seg" style="margin-top:10px"><button data-sim="zero">Partir en cero</button>${sim?'<button data-sim="off">Volver a la hora real</button>':''}</div>`}</div>`:''}`,[
     {label:'Cancelar'},{label:'Guardar inicio',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date(sim?NOW():Date.now());n.setHours(H,M,0,0);if(n.getTime()>NOW()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
   $('#mNow').onclick=()=>{const n=new Date(NOW());$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
   document.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{if(ro)return;if(b.dataset.end==='end'){recTick();addLog({c:'esc',x:'🏁 Incendio finalizado · duración '+hms(NOW()-state.startedAt)});recTick();state.endedAt=NOW();}else{delete state.endedAt;addLog({c:'esc',x:'Incidente reabierto'});}
     skipLog=true;commit();closeModal();try{tick();}catch(e){}editStart();});
-  document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{if(ro)return;const k=b.dataset.sim,n=NOW();
-    if(k==='zero'){setSim(state.startedAt,true);addLog({c:'man',x:'Reloj de ejercicio: parte en cero ('+hhmm(state.startedAt)+')'});}
-    else if(k==='pause'){state.sim.p=n;}
-    else if(k==='play'){setSim(n);}
-    else if(k==='m5'||k==='p5'){const v=n+(k==='p5'?5:-5)*60000;setSim(Math.max(state.startedAt,v),state.sim.p!=null);}
-    else if(k==='off'){delete state.sim;}
-    skipLog=k!=='zero';commit();closeModal();try{tick();}catch(e){}if(k!=='off')editStart();});
+  document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{if(ro)return;const k=b.dataset.sim;
+    if(k==='zero'){setSim(state.startedAt,true);addLog({c:'man',x:'Reloj de ejercicio: parte en cero ('+hhmm(state.startedAt)+')'});skipLog=false;commit();}
+    else if(k==='off'){delete state.sim;skipLog=true;commit();}
+    else simCtl(k);
+    closeModal();try{tick();}catch(e){}if(k!=='off')editStart();});
 }
 function openSettings(){
   const rows=settings.types.map(t=>`<tr><td><input class="tp" type="text" value="${esc(t.prefix)}" maxlength="6" style="width:72px;text-transform:uppercase"></td><td><input class="tn" type="text" value="${esc(t.name)}" style="width:100%"></td><td><input class="tc" type="color" value="${esc(t.color)}"></td><td><button class="tdel" title="Quitar">✕</button></td></tr>`).join('');
@@ -4683,7 +4694,8 @@ function bindUI(){
   $('#exitPresent').onclick=togglePresent;
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
-  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='menu')studyMenu();else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();}else if(b.dataset.st)studySetView(b.dataset.st);};
+  $('#simCtl').onclick=e=>{const b=e.target.closest('[data-sc]');if(b)simCtl(b.dataset.sc);};
+  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='menu')studyMenu();else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
   $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view,true);});
@@ -4728,7 +4740,8 @@ function onKey(e){
   if(k==='?'||k==='h')openHelp();
 }
 
-function tick(){if(inStudy()&&studyView==='real'&&studyPin==null&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();const sim=simOn(),n=state.endedAt||NOW();document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Math.max(0,n-state.startedAt));
+function tick(){tickClock();if(inStudy()&&studyView==='real'&&studyPin==null&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();}
+function tickClock(){const sim=simOn(),rv=inStudy()&&studyView==='real',n=rv?state.study.real.startedAt+studyElView():(state.endedAt||NOW());document.body.classList.toggle('realclk',rv);document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(rv?studyElView():Math.max(0,n-state.startedAt));
   document.body.classList.toggle('simclk',sim);document.body.classList.toggle('simpause',sim&&state.sim.p!=null);}
 
 /* =========================================================

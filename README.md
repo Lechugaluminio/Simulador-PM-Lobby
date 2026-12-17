@@ -173,6 +173,7 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 #### Capacitación: fases del escenario y reloj de ejercicio
 
 - **Fases del escenario** (Menú → *Modo estudio* → *Fases del escenario…*). Cada fase guarda una copia completa del croquis (carros, zonas, mangueras, marcas y bitácora) con la hora del incidente en ese momento. Con la barra ◀ ▶ que aparece sobre la barra inferior, el instructor avanza o retrocede entre fases. En el lobby, todos ven la fase que elige el host. Las fases viajan en el archivo `.json` y en el link del escenario.
+- **Controles del reloj en modo estudio:** junto a *Hora* y *Tiempo* aparecen, solo para el instructor, controles como los de una repetición: retroceder 1 min, ▶ / ❚❚, adelantar 1 min y velocidad 1×, 2×, 4× u 8×. El menú del reloj (clic en *Hora* o *Tiempo*) tiene una segunda sección *Modo estudio* con los mismos controles, más −5 y +5 min. En la vista *Real*, *Hora* y *Tiempo* se ven en rojo y muestran el minuto del real que se está mirando.
 - **Reloj de ejercicio** (clic en *Hora* o *Tiempo*; solo aparece en modo estudio o si quedó activo al recorrer fases). La hora y el contador siguen al incidente simulado: *Partir en cero* (desde el inicio, en pausa), *Pausar / Reanudar*, *−5 / +5 min* y *Volver a la hora real*. Mientras está activo, la hora se ve en ámbar y todo lo que se anota queda con la hora del ejercicio. Al ir a una fase, el reloj queda en la hora de esa fase y en pausa.
 
 #### Edificios de altura (POE-EFEA)
