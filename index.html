@@ -29,7 +29,7 @@ button{cursor:pointer;border:1.5px solid var(--line);background:var(--panel);bor
 button:hover{background:var(--hover)}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 button.danger{color:#c1121f;border-color:#e6b3b8}
-input[type=text],input[type=time],input[type=number],input:not([type]),select,textarea{border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;min-width:0}
+input[type=text],input[type=time],input[type=number],input[type=password],input:not([type]),select,textarea{border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #tools svg.i.ic{width:23px;height:23px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}   /* íconos de la barra en color: miniaturas de lo que ponen */
@@ -63,6 +63,8 @@ body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}
 #btnShare .chev{font-size:11px;opacity:.7}
 #menu{position:absolute;right:12px;top:calc(100% + 4px);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;box-shadow:var(--shadow);min-width:250px;padding:6px;display:none;z-index:60}
 #menu.open{display:block}
+#modal .set-sys{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#menu button .mi{width:19px;height:19px;flex:none}
 #menu button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
 #menu button[data-menu="localupd"]{display:block}
 #menu button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;padding:10px 12px;border-radius:6px;font-weight:600}
@@ -693,11 +695,8 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <button data-menu="icbs">Llamados activos (Carros iCBS)…</button>
     <button data-menu="gmaps">Abrir esta zona en Google Maps</button>
     <button data-menu="gearth">Abrir esta zona en Google Earth (3D)</button>
-    <button data-menu="grifos">Actualizar grifos desde Aguas Andinas</button>
     <button data-menu="localupd" style="display:none">Actualizar mapa y grifos sin conexión</button>
-    <button data-menu="offline">Descargar versión sin conexión (Windows)…</button>
-    <button data-menu="theme">Cambiar tema claro / oscuro</button>
-    <button data-menu="settings">Ajustes…</button>
+    <button data-menu="settings"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Ajustes…</button>
     <button data-menu="help">Ayuda y atajos</button>
   </div>
   <input id="fileImport" type="file" accept=".json,application/json" hidden>
@@ -4441,6 +4440,7 @@ function editStart(){
 function openSettings(){
   const rows=settings.types.map(t=>`<tr><td><input class="tp" type="text" value="${esc(t.prefix)}" maxlength="6" style="width:72px;text-transform:uppercase"></td><td><input class="tn" type="text" value="${esc(t.name)}" style="width:100%"></td><td><input class="tc" type="color" value="${esc(t.color)}"></td><td><button class="tdel" title="Quitar">✕</button></td></tr>`).join('');
   openModal('Ajustes',`
+    <div class="set-sys"><button id="sTheme">${settings.theme==='light'?'☾ Cambiar a tema oscuro':'☀ Cambiar a tema claro'}</button>${RO?'':'<button id="sGrifos">Actualizar grifos desde Aguas Andinas</button>'}<button id="sOffline">Descargar versión sin conexión (Windows)…</button></div>
     <div class="row2"><label>Tamaño de las piezas <input id="sTok" type="range" min="0.7" max="2" step="0.05" value="${settings.tok}"></label>
     <label><input id="sHide" type="checkbox" ${settings.hideRetired?'checked':''}> Ocultar retirados del mapa</label>
     <label><input id="sWind" type="checkbox" ${settings.wind!==false?'checked':''}> Mostrar viento</label>
@@ -4463,6 +4463,9 @@ function openSettings(){
       settings.functions=$('#sFns').value.split('\n').map(s=>s.trim()).filter(Boolean);
       saveSettings();applySettings();mkUnits.forEach(r=>r.el._h='');render();}}]);
   $('#sTypes').addEventListener('click',e=>{if(e.target.classList.contains('tdel'))e.target.closest('tr').remove();});
+  $('#sTheme').onclick=()=>{settings.theme=settings.theme==='light'?'dark':'light';saveSettings();applySettings();$('#sTheme').textContent=settings.theme==='light'?'☾ Cambiar a tema oscuro':'☀ Cambiar a tema claro';};
+  if($('#sGrifos'))$('#sGrifos').onclick=()=>{closeModal();if(mapReady)initGrifos(true);};
+  $('#sOffline').onclick=()=>{closeModal();openOffline();};
   $('#sIcbsT').onclick=async()=>{const old=settings.icbsToken;settings.icbsToken=$('#sIcbs').value.trim();$('#sIcbsR').textContent='Probando…';
     try{const a=await icbsCarros(),n=icbsLlamados(a).length;$('#sIcbsR').textContent=`Conexión correcta: ${a.length} carros · ${n} llamado${n===1?'':'s'} activo${n===1?'':'s'}.`;}
     catch(e){$('#sIcbsR').textContent=e.message;}finally{settings.icbsToken=old;}};

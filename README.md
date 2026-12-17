@@ -288,7 +288,7 @@ Sirve para manejar trenes independientes cuando los grifos no dan caudal (como e
 | Esri World Transportation | Nombres de calles y numeración sobre el satélite | Con *Nombres* activado |
 | Nominatim (OpenStreetMap) | Búsqueda de direcciones | Al pulsar *Buscar* |
 | Overpass (OpenStreetMap) | Ubicación exacta de un **cruce** de calles | Al buscar un cruce `Calle A & Calle B` |
-| Aguas Andinas · *Ubicación de grifos* | Grifos de Aguas Andinas, Aguas Cordillera y Aguas Manquehue | Una vez por semana o desde *Menú → Actualizar grifos*; quedan guardados en el navegador |
+| Aguas Andinas · *Ubicación de grifos* | Grifos de Aguas Andinas, Aguas Cordillera y Aguas Manquehue | Una vez por semana o desde *Menú → ⚙ Ajustes → Actualizar grifos*; quedan guardados en el navegador |
 | [Open-Meteo](https://open-meteo.com/) | Viento: velocidad, dirección y ráfagas a 10 m, y a 80, 120 y 180 m para edificios altos (pronóstico de modelos meteorológicos) | Al ubicar el incidente y cada 15 min; se pide con coordenadas redondeadas a ~1 km |
 
 Un grifo queda **en uso** solo cuando se le conecta una manguera, y vuelve a *sin uso* al borrar o mover esa manguera (ya no se marca en uso ni se desconecta a mano). Clic en un grifo y se abren alrededor de él, como nodos, botones grandes: **gota tachada** para marcarlo sin agua (gris con una raya roja; otro clic lo quita), **monito de Street View** para ver la esquina, y una **✕** pequeña para cerrar. También se cierra con Esc o con un clic en cualquier otra parte. Si un grifo marcado se arrastra para corregir su posición, la original queda en gris semitransparente unida a la nueva por una línea punteada, sin dejar un segundo grifo amarillo.
@@ -506,7 +506,7 @@ docs/        ← capturas y video de este README
 
 ### Versión sin conexión (Windows)
 
-Para el computador del puesto de mando o del K-3: **Menú ⋯ → Descargar versión sin conexión (Windows)…** o directamente [CroquisPM-Windows.zip](https://github.com/Lechugaluminio/Simulador-PM/releases/download/sin-conexion/CroquisPM-Windows.zip).
+Para el computador del puesto de mando o del K-3: **Menú ⋯ → ⚙ Ajustes → Descargar versión sin conexión (Windows)…** o directamente [CroquisPM-Windows.zip](https://github.com/Lechugaluminio/Simulador-PM/releases/download/sin-conexion/CroquisPM-Windows.zip).
 
 | Qué guarda en el computador | Detalle |
 |---|---|
