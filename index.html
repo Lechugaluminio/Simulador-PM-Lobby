@@ -145,6 +145,12 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #tools .sep{height:1px;background:var(--line);margin:3px 4px;flex:none}
 #lbChat .lc-astag{background:#7c3aed;color:#fff;border-radius:6px;padding:1px 5px;font-size:10px;margin-left:3px}
 #lbChat .lc-as{display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:1px dashed var(--line);font-size:12px}#lbChat .lc-as label{font-weight:700;color:#7c3aed;white-space:nowrap}#lbChat .lc-as input{flex:1;min-width:0}
+#panel .plr{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}#panel .pln{font-size:13px;margin-bottom:6px}#panel .plc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#panel .plc select{flex:1;min-width:120px}#panel .plo{display:flex;align-items:center;gap:4px;font-weight:700}#panel .plo input{width:110px}
+#planPick{position:fixed;left:12px;bottom:12px;z-index:150;width:min(460px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:2px solid #0b84d8;border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:70vh}
+#planPick .pph{padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13px;border-bottom:1px solid var(--line)}#planPick .ppi{position:relative;overflow:auto;margin:8px;flex:1;min-height:0}
+#planPick .ppi img{display:block;width:100%;cursor:crosshair;user-select:none}#planPick .ppi i{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#0b84d8;color:#fff;font:800 12px/22px var(--fb,Arial);text-align:center;font-style:normal;border:2px solid #fff;pointer-events:none}#planPick .ppi i.cur{background:#f59e0b}
+#planPick .ppf{display:flex;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}#planPick .ppf .meta{flex:1;min-width:140px}
+.pp-pin{width:24px;height:24px;border-radius:50%;background:#0b84d8;color:#fff;font:800 12px/24px var(--fb,Arial);text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 #stbar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2px solid #7c3aed;border-radius:12px;box-shadow:var(--shadow);padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:300px}
 #stbar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 12px/1 var(--fb,Arial);padding:7px 9px;border-radius:8px;cursor:pointer}#stbar button small{font-weight:500;opacity:.7}
 #stbar .stv{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}#stbar .stv button{border:0;border-radius:0}#stbar .stv button.on{background:#7c3aed;color:#fff}
@@ -1404,6 +1410,85 @@ function placeUnit(id,pos){
 /* =========================================================
    Geometría (metros locales)
    ========================================================= */
+/* =========================================================
+   Planos importados (PDF o imagen) sobre la estructura, por piso.
+   La imagen queda solo en este aparato (IndexedDB); en el croquis van el nombre, el piso, las 4 esquinas y la opacidad.
+   ========================================================= */
+const planImg=new Map(),planLoading=new Set();let planFocus=null,planAlign=null;
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('croquisPM-planos',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
+async function idbGet(k){const d=await idb();return new Promise(res=>{const r=d.transaction('img').objectStore('img').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null);});}
+const allPlans=()=>state.shapes.filter(x=>x.kind==='estructura'&&Array.isArray(x.planos)).flatMap(x=>x.planos.map(p=>[x,p]));
+function planVisible(st,p){if(planAlign&&planAlign.pid===p.id)return true;
+  if(selected&&selected.type==='shape'&&selected.id===st.id&&planFocus===p.id)return true;
+  if(!p.piso)return true;return !!(floorSel&&floorSel.sid===st.id&&floorSel.f===p.piso&&settings.view==='estr');}
+function syncPlans(){if(!mapReady||!map.getSource)return;const live=new Set();
+  for(const [st,p] of allPlans()){const sid='pl-'+p.id;live.add(sid);const url=planImg.get(p.id);
+    if(!url){if(!planLoading.has(p.id)){planLoading.add(p.id);idbGet('p:'+p.id).then(v=>{if(v){planImg.set(p.id,v);syncPlans();}});}continue;}
+    try{const src=map.getSource(sid);
+      if(!src){const before=['colapso-fill','zrm-fill','estructura-fill'].find(l=>map.getLayer(l));map.addSource(sid,{type:'image',url,coordinates:p.corners});
+        map.addLayer({id:sid,type:'raster',source:sid,paint:{'raster-opacity':p.op==null?.6:p.op,'raster-fade-duration':0}},before);src0(sid,p);}
+      else if(src._k!==JSON.stringify(p.corners)){src.setCoordinates(p.corners);src0(sid,p);}
+      map.setPaintProperty(sid,'raster-opacity',p.op==null?.6:p.op);map.setLayoutProperty(sid,'visibility',planVisible(st,p)?'visible':'none');}catch(e){console.warn('plano',e);}}
+  try{for(const l of (map.getStyle().layers||[]))if(l.id.startsWith('pl-')&&!live.has(l.id)){map.removeLayer(l.id);if(map.getSource(l.id))map.removeSource(l.id);}}catch(e){}}
+function src0(sid,p){const s=map.getSource(sid);if(s)s._k=JSON.stringify(p.corners);}
+/* esquinas a partir de una transformación plano(px) → mapa(m) */
+function planCorners(ref,W,H,f){const P=localProj(ref);return [[0,0],[W,0],[W,H],[0,H]].map(([u,v])=>P.from(f(u,v)));}
+function planFit(st,W,H){const c=st&&st.coords&&st.coords.length>=3?polyCenter(st.coords):[map.getCenter().lng,map.getCenter().lat];const P=localProj(c);
+  let w=60;if(st&&st.coords){const q=st.coords.map(P.to),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);w=Math.max(20,Math.max(...xs)-Math.min(...xs),(Math.max(...ys)-Math.min(...ys))*W/H);}
+  const k=w/W;return planCorners(c,W,H,(u,v)=>[(u-W/2)*k,(H/2-v)*k]);}
+/* 2 puntos: semejanza (escala, giro, traslado). 3 o más: afín por mínimos cuadrados */
+function planSolve(p,W,H,pairs){const ref=pairs[0].q,P=localProj(ref),Q=pairs.map(x=>P.to(x.q)),U=pairs.map(x=>[x.p[0],-x.p[1]]);
+  if(pairs.length===2){const [p1,p2]=U,[q1,q2]=Q,dp=[p2[0]-p1[0],p2[1]-p1[1]],dq=[q2[0]-q1[0],q2[1]-q1[1]],d=dp[0]*dp[0]+dp[1]*dp[1];if(!d)return null;
+    const a=[(dq[0]*dp[0]+dq[1]*dp[1])/d,(dq[1]*dp[0]-dq[0]*dp[1])/d],b=[q1[0]-(a[0]*p1[0]-a[1]*p1[1]),q1[1]-(a[0]*p1[1]+a[1]*p1[0])];
+    return planCorners(ref,W,H,(u,v)=>{const x=u,y=-v;return [a[0]*x-a[1]*y+b[0],a[0]*y+a[1]*x+b[1]];});}
+  const A=[[0,0,0],[0,0,0],[0,0,0]],bx=[0,0,0],by=[0,0,0];
+  U.forEach((u,i)=>{const r=[u[0],u[1],1];for(let j=0;j<3;j++){for(let k=0;k<3;k++)A[j][k]+=r[j]*r[k];bx[j]+=r[j]*Q[i][0];by[j]+=r[j]*Q[i][1];}});
+  const sol=(M,y)=>{const m=M.map((r,i)=>[...r,y[i]]);for(let i=0;i<3;i++){let mx=i;for(let k=i+1;k<3;k++)if(Math.abs(m[k][i])>Math.abs(m[mx][i]))mx=k;[m[i],m[mx]]=[m[mx],m[i]];if(Math.abs(m[i][i])<1e-12)return null;
+    for(let k=0;k<3;k++)if(k!==i){const f=m[k][i]/m[i][i];for(let j=i;j<4;j++)m[k][j]-=f*m[i][j];}}return m.map((r,i)=>r[3]/r[i]);};
+  const cx=sol(A,bx),cy=sol(A,by);if(!cx||!cy)return null;
+  return planCorners(ref,W,H,(u,v)=>{const x=u,y=-v;return [cx[0]*x+cx[1]*y+cx[2],cy[0]*x+cy[1]*y+cy[2]];});}
+/* carga de pdf.js solo cuando se importa un PDF */
+let pdfjsP=null;
+function loadPdfJs(){return pdfjsP||(pdfjsP=(async()=>{const V='4.10.38';for(const base of ['https://cdn.jsdelivr.net/npm/pdfjs-dist@'+V+'/build/','https://unpkg.com/pdfjs-dist@'+V+'/build/']){
+  try{const L=await import(base+'pdf.min.mjs');L.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return L;}catch(e){}}pdfjsP=null;throw new Error('No se pudo cargar el lector de PDF (requiere internet)');})());}
+function imgToData(src,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res({url:c.toDataURL('image/jpeg',.82),w:c.width,h:c.height});};im.onerror=()=>rej(new Error('imagen'));im.src=src;});}
+async function pdfToData(buf,page){const L=await loadPdfJs();const doc=await L.getDocument({data:buf}).promise;const pg=await doc.getPage(Math.min(Math.max(1,page),doc.numPages));
+  const v0=pg.getViewport({scale:1}),k=Math.min(4,2400/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,canvas:c,viewport:vp}).promise;return {url:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height};}
+async function pdfPages(buf){const L=await loadPdfJs();const doc=await L.getDocument({data:buf.slice(0)}).promise;return doc.numPages;}
+function planImport(st){const fi=document.createElement('input');fi.type='file';fi.accept='image/*,application/pdf,.pdf';
+  fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;const name=f.name.replace(/\.[a-z0-9]+$/i,'');
+    try{let d;if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){toast('Leyendo el PDF…');const buf=await f.arrayBuffer(),n=await pdfPages(buf);let pg=1;
+        if(n>1){pg=await new Promise(res=>{openModal('Página del PDF',`<p>El PDF tiene <b>${n}</b> páginas. ¿Cuál es el plano?</p><input id="plPg" type="number" min="1" max="${n}" value="1">`,[{label:'Cancelar',fn:()=>res(0)},{label:'Usar esta página',cls:'pri',fn:()=>res(+$('#plPg').value||1)}]);});if(!pg)return;}
+        d=await pdfToData(buf,pg);}
+      else d=await imgToData(URL.createObjectURL(f),2400);
+      const id=uid();await idbPut('p:'+id,d.url);planImg.set(id,d.url);
+      const p={id,name:name.slice(0,60),piso:floorSel&&floorSel.sid===st.id?floorSel.f:'',w:d.w,h:d.h,op:.6,corners:planFit(st,d.w,d.h)};
+      st.planos=[...(st.planos||[]),p];planFocus=id;addLog({c:'esc',x:'Plano importado: '+p.name+(p.piso?' · '+floorTag(p.piso):'')});commit();
+      toast('Plano importado. Alinéalo con “Alinear por puntos”.');}
+    catch(e){console.warn(e);toast(e.message&&/internet|PDF/.test(e.message)?e.message:'No se pudo leer el archivo');}};
+  fi.click();}
+/* alineación por puntos: un punto en el plano y el mismo punto en el mapa, 2 a 4 veces */
+function planAlignStart(st,p){planAlign={sid:st.id,pid:p.id,pairs:[],cur:null,stage:'plan'};planFocus=p.id;planAlignUI();syncPlans();}
+function planAlignUI(){let el=$('#planPick');const A=planAlign;if(!A){if(el)el.remove();planPins();return;}
+  const st=getShape(A.sid),p=st&&(st.planos||[]).find(x=>x.id===A.pid);if(!p){planAlign=null;return planAlignUI();}
+  if(!el){el=document.createElement('div');el.id='planPick';document.body.appendChild(el);}
+  const n=A.pairs.length;
+  el.innerHTML=`<div class="pph"><b>Alinear plano · ${esc(p.name)}</b><span>${A.stage==='plan'?`Punto ${n+1}: toca un punto reconocible <b>en el plano</b> (esquina, acceso, pilar)`:`Punto ${n+1}: ahora toca <b>el mismo punto en el mapa</b>`}</span></div>
+    <div class="ppi"><img src="${planImg.get(p.id)||''}" draggable="false">${A.pairs.map((x,i)=>`<i style="left:${x.p[0]/p.w*100}%;top:${x.p[1]/p.h*100}%">${i+1}</i>`).join('')}${A.cur?`<i class="cur" style="left:${A.cur[0]/p.w*100}%;top:${A.cur[1]/p.h*100}%">${n+1}</i>`:''}</div>
+    <div class="ppf"><span class="meta">${n<2?'Mínimo 2 puntos; con 3 o 4 corrige mejor fotos tomadas de lado.':n+' puntos · el plano ya se ajustó en el mapa'}</span><button data-pp="undo" ${n||A.cur?'':'disabled'}>Deshacer punto</button><button data-pp="cancel">Cancelar</button><button data-pp="ok" class="pri" ${n>=2?'':'disabled'}>Listo</button></div>`;
+  el.querySelector('.ppi img').onclick=e=>{if(A.stage!=='plan'||n>=4)return;const r=e.target.getBoundingClientRect();A.cur=[(e.clientX-r.left)/r.width*p.w,(e.clientY-r.top)/r.height*p.h];A.stage='map';planAlignUI();};
+  el.onclick=e=>{const b=e.target.closest('[data-pp]');if(!b)return;const k=b.dataset.pp;
+    if(k==='undo'){if(A.cur){A.cur=null;A.stage='plan';}else{A.pairs.pop();planAlignApply();}planAlignUI();}
+    else if(k==='cancel'){if(A.orig){p.corners=A.orig;}planAlign=null;planAlignUI();commit();}
+    else if(k==='ok'){planAlign=null;planAlignUI();addLog({c:'esc',x:'Plano alineado: '+p.name+' ('+n+' puntos)'});commit();}};
+  planPins();}
+function planAlignApply(){const A=planAlign,st=getShape(A.sid),p=st&&(st.planos||[]).find(x=>x.id===A.pid);if(!p)return;if(!A.orig)A.orig=p.corners;
+  if(A.pairs.length>=2){const c=planSolve(p,p.w,p.h,A.pairs);if(c)p.corners=c;}else if(!A.pairs.length&&A.orig)p.corners=A.orig;skipLog=true;commit();}
+let ppMk=[];function planPins(){ppMk.forEach(m=>m.remove());ppMk=[];if(!planAlign||!mapReady)return;
+  planAlign.pairs.forEach((x,i)=>{const e=document.createElement('div');e.className='pp-pin';e.textContent=i+1;ppMk.push(new maplibregl.Marker({element:e}).setLngLat(x.q).addTo(map));});}
 function localProj(ref){
   const kx=Math.cos(ref[1]*Math.PI/180)*111320,ky=110540;
   return {to:c=>[(c[0]-ref[0])*kx,(c[1]-ref[1])*ky],from:p=>[p[0]/kx+ref[0],p[1]/ky+ref[1]]};
@@ -2392,7 +2477,7 @@ function syncCols(){
   for(const [id,r] of mkCols)if(!seen.has(id)){r.m.remove();mkCols.delete(id);colExp.delete(id);}
   if(floorSel&&!seen.has(floorSel.sid))floorSel=null;
 }
-function floorChanged(){if(!mapReady)return;syncMarks();pushShapes();syncLabels();syncCols();}
+function floorChanged(){if(!mapReady)return;syncMarks();pushShapes();syncLabels();syncCols();syncPlans();}
 /* ---- resumen de lo que pasa dentro de cada estructura (se ve en Territorio) ---- */
 const mkSum=new Map();
 function structSummaries(){
@@ -2594,6 +2679,7 @@ function pitonGuess(pos){
 }
 function onMapClick(e){
   if(RO)return;
+  if(planAlign&&planAlign.stage==='map'){planAlign.pairs.push({p:planAlign.cur,q:[e.lngLat.lng,e.lngLat.lat]});planAlign.cur=null;planAlign.stage='plan';planAlignApply();planAlignUI();return;}
   const t=e.originalEvent&&e.originalEvent.target;
   if(t&&t.closest&&t.closest('.maplibregl-marker'))return;
   closeGrifoMenu();
@@ -2785,7 +2871,7 @@ function render(){
   renderCore();renderStudyBar();}
 function renderCore(){
   TR=computeTrenes();
-  if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();}
+  if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();syncPlans();}
   renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();renderPhaseBar();
   const ti=$('#title');if(document.activeElement!==ti)ti.value=state.title||'';
 }
@@ -2921,6 +3007,12 @@ function renderPanel(){
       <div class="meta">Zona de resguardo: <b>${fmtM(s.h*1.5)} m</b> hacia afuera (1,5 × altura) y 45° hacia los costados. El material mayor y sus estabilizadores quedan fuera de la ZRM (ODD 093/2021, POE PMMA).</div>
       <div class="acts" style="margin-top:6px"><button data-act="zrmside">Cambiar de lado</button></div>`;}
     if(s.kind==='estructura')h+=`<div style="display:flex;gap:22px;flex-wrap:wrap"><div><label class="l">Pisos</label><div class="cnt"><button data-act="pisos" data-v="-1">−</button><b>${s.pisos||1}</b><button data-act="pisos" data-v="1">+</button></div></div><div><label class="l">Subterráneos</label><div class="cnt"><button data-act="subt" data-v="-1">−</button><b>${s.subt||0}</b><button data-act="subt" data-v="1">+</button></div></div></div>`;
+    if(s.kind==='estructura'){const fl=floorsOf(s);
+      h+=`<label class="l">Planos</label>`+(s.planos||[]).map(p=>`<div class="plr"><div class="pln"><b>${esc(p.name)}</b>${planImg.has(p.id)?'':' <span class="meta">· la imagen está solo en el aparato que la importó</span>'}</div>
+        <div class="plc"><select data-plpiso="${p.id}"><option value="">Sin piso (siempre visible)</option>${fl.map(f=>`<option value="${f}" ${p.piso===f?'selected':''}>${esc(floorTag(f))}</option>`).join('')}</select>
+        <label class="plo" title="Opacidad">◐ <input type="range" min="0.1" max="1" step="0.05" value="${p.op==null?.6:p.op}" data-plop="${p.id}"></label></div>
+        <div class="acts"><button data-act="planalign" data-v="${p.id}">Alinear por puntos</button><button data-act="plandel" data-v="${p.id}" class="danger">Quitar</button></div></div>`).join('')
+        +`<div class="acts"><button data-act="planimp">Importar plano (PDF o imagen)</button></div>`+((s.planos||[]).some(p=>p.piso)?`<div class="meta">Un plano con piso se ve al elegir ese piso en la columna de pisos (vista Estructura).</div>`:'');}
     if(s.kind==='estructura'){const fz=[...state.marks.filter(isFoco).map(m=>['m',m]),...state.shapes.filter(x=>isFoco(x)&&x.coords&&x.coords.length>=3).map(x=>['s',x])].filter(([,o])=>sidAt(posOf(o))===s.id)
         .sort((a,b)=>(floorNum(b[1].piso)-floorNum(a[1].piso)));
       h+=`<label class="l">Focos de incendio · propagación</label>`+(fz.length?fz.map(([t,o])=>`<div class="vpf"><div class="vpn"><b>${o.piso?esc(floorTag(o.piso)):'Sin piso'}</b> · ${t==='m'?'Foco':'Área con fuego'}${o.label||o.text?' · '+esc(o.label||o.text):''}</div>${vpBtns(o,t+':'+o.id)}</div>`).join('')
@@ -2967,6 +3059,9 @@ function onPanelClick(ev){
     case 'hdir':if(v==='')delete o.hdir;else o.hdir=+v;commit();break;
     case 'pv':{const d=+v,pv=pvList(o),on=!pv.includes(d);o.pv=(on?[...pv,d]:pv.filter(x=>x!==d)).sort((a,b)=>a-b);if(!o.pv.length)delete o.pv;
       addLog({c:'esc',k:'pv:'+o.id,x:o.pv?'Propagación del fuego'+(o.label?' ('+o.label+')':'')+' hacia el '+pvTxt(o):'Propagación del fuego'+(o.label?' ('+o.label+')':'')+': sin dirección marcada',p:polyCenter(o.coords)});commit();break;}
+    case 'planimp':planImport(o);break;
+    case 'planalign':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;if(!planImg.has(p.id)){toast('La imagen de este plano no está en este aparato');break;}planAlignStart(o,p);break;}
+    case 'plandel':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;o.planos=o.planos.filter(x=>x!==p);if(!o.planos.length)delete o.planos;if(planAlign&&planAlign.pid===p.id){planAlign=null;planAlignUI();}addLog({c:'esc',x:'Plano quitado: '+p.name});commit();break;}
     case 'vp':{const fid=b.dataset.fid||'',t=fid[0]==='s'?getShape(fid.slice(2)):fid[0]==='m'?state.marks.find(m=>m.id===fid.slice(2)):o;if(!t)break;
       if(v==='conf'){if(t.conf)delete t.conf;else{t.conf=1;delete t.vp;}}else{t.conf&&delete t.conf;const L=t.vp||[];t.vp=L.includes(v)?L.filter(x=>x!==v):[...L,v];if(!t.vp.length)delete t.vp;}
       addLog({c:t.conf?'esc':'crit',k:'vp:'+t.id,x:(t.piso?floorTag(t.piso)+': ':'')+'Fuego '+vpDesc(t),p:posOf(t)});commit();break;}
@@ -2999,6 +3094,7 @@ function onPanelClick(ev){
 }
 function onPanelInput(ev){
   const o=getSel();if(!o)return;const id=ev.target.id;
+  if(ev.target.dataset.plop){const p=(o.planos||[]).find(x=>x.id===ev.target.dataset.plop);if(p){p.op=+ev.target.value;planFocus=p.id;syncPlans();}return;}
   if(id==='pnNote'){o.note=ev.target.value;renderMapOnly();}
   if(id==='pnCargo'){o.cargo=ev.target.value;delete o.cargoAuto;}
   if(id==='pnDot0'||id==='pnDot1'){const n=ev.target.value===''?null:Math.max(0,Math.round(+ev.target.value));const k=id==='pnDot0'?'dot0':'dot1';if(k==='dot0')delete o.dot0Auto;if(n==null)delete o[k];else o[k]=n;}
@@ -3010,6 +3106,8 @@ function onPanelInput(ev){
 }
 function onPanelChange(ev){
   const o=getSel();if(!o)return;const id=ev.target.id;
+  if(ev.target.dataset.plop){skipLog=true;commit();return;}
+  if(ev.target.dataset.plpiso){const p=(o.planos||[]).find(x=>x.id===ev.target.dataset.plpiso);if(p){p.piso=ev.target.value;planFocus=p.id;commit();}return;}
   if(id==='pnCode'){const c=parseCodes(ev.target.value)[0];
     if(!c){toast('Código no válido (ej: B-21)');ev.target.value=o.code;return;}
     if(c!==o.code&&state.units.some(u=>u.code===c)){toast(c+' ya existe');ev.target.value=o.code;return;}
@@ -4179,8 +4277,11 @@ async function copyText(txt){
   try{await navigator.clipboard.writeText(txt);toast('Resumen copiado al portapapeles');}
   catch(e){openModal('Resumen de carros',`<p>Selecciona y copia (Ctrl+C):</p><textarea readonly>${esc(txt)}</textarea>`);setTimeout(()=>{const t=$('#mBody textarea');t&&t.select();},50);}
 }
-function exportJSON(){
-  const data=JSON.stringify({app:'croquis-pm',v:1,exportedAt:new Date().toISOString(),state},null,1);
+async function planImgsFor(st){const o={};for(const x of st.shapes||[])for(const p of x.planos||[]){const v=planImg.get(p.id)||await idbGet('p:'+p.id);if(v)o[p.id]=v;}return o;}
+async function exportJSON(){
+  const st=state;   // se toma ahora: quien llama puede reemplazar el estado justo después
+  let pi={};try{pi=await planImgsFor(st);}catch(e){}
+  const data=JSON.stringify(Object.assign({app:'croquis-pm',v:1,exportedAt:new Date().toISOString(),state:st},Object.keys(pi).length?{planImgs:pi}:{}),null,1);
   const d=new Date();const name=`croquis_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`;
   try{const blob=new Blob([data],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('Exportado: '+name);}
@@ -4190,6 +4291,7 @@ function importJSON(file){
   const r=new FileReader();
   r.onload=()=>{try{const j=JSON.parse(r.result);const s=j.state||j;
     if(!Array.isArray(s.units)||!Array.isArray(s.shapes)||!Array.isArray(s.marks))throw new Error('formato');
+    if(j.planImgs)for(const [k,v] of Object.entries(j.planImgs)){planImg.set(k,v);idbPut('p:'+k,v).catch(()=>{});}
     state=normState(Object.assign(newState(),s));selected=null;editingId=null;skipLog=true;commit();setTimeout(fitAll,100);toast('Croquis importado');}
     catch(e){toast('El archivo no es un croquis válido');}};
   r.readAsText(file);

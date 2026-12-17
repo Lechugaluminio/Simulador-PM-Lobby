@@ -134,6 +134,15 @@ El mapa muestra la planta (el techo), así que los pisos se resuelven como en la
 
 La copia de terreno por QR, el respaldo `.json` y la imagen exportada incluyen los pisos.
 
+#### Planos de la estructura (PDF o imagen)
+
+En el panel de la estructura, **Importar plano (PDF o imagen)** carga un plano: una foto del plano de evacuación, un escaneo o un PDF. Si el PDF tiene varias páginas, se elige cuál.
+
+- **Alinear por puntos:** se toca un punto reconocible en el plano (esquina, acceso, pilar) y el mismo punto en el mapa. Con 2 puntos el plano se escala, gira y mueve; con 3 o 4 se corrige también la deformación de una foto tomada de lado. *Deshacer punto* y *Cancelar* dejan todo como estaba.
+- **Opacidad:** deslizador ◐ para ver el plano sobre el satélite.
+- **Piso:** cada plano va asignado a un piso o subterráneo y se ve al elegir ese piso en la columna de pisos (vista Estructura). *Sin piso* lo muestra siempre.
+- La imagen queda guardada solo en el aparato que la importó (no viaja por el lobby; los demás ven el aviso). Va incluida en el `.json` exportado.
+
 #### Propagación vertical de un foco
 
 En el panel de la **estructura** aparece *Focos de incendio · propagación*, con cada foco activo (marca Fuego o Área fuego) y su piso. Para cada uno se puede marcar una o varias direcciones: **↓ Hacia abajo** (fall down), **↑ Hacia arriba** (por ejemplo, por la ventana al piso superior o por ductos) y **↔ Mismo piso** (hacia otras piezas). También está **▣ Confinado**, cuando el fuego está contenido y el equipo espera para ingresar. Estas opciones también están en el panel de cada foco. Se ven como flechas o como "CONFINADO" bajo la llama en el mapa, como íconos en la fila del piso en la columna de pisos y como una anotación en la bitácora.
@@ -408,6 +417,15 @@ Varios aparatos pueden trabajar **sobre el mismo croquis en vivo**: el computado
 | Bitácora con autor | Cada entrada registra quién hizo el cambio |
 
 Detalle técnico en **[LOBBY.md](LOBBY.md)**. Las novedades se prueban primero en la [versión de pruebas](https://lechugaluminio.github.io/Simulador-PM-Lobby/).
+
+## Pendiente para el servidor propio (Azure)
+
+Funciones que necesitan un servidor propio y quedan anotadas para esa etapa:
+
+- **Planos compartidos en el lobby:** subir la imagen al servidor y repartir solo el enlace, para que todos vean el mismo plano.
+- **Planos DXF/DWG** (vectoriales, con capas por piso).
+- **Imágenes en el chat del lobby.**
+- **Relé de iCBS desde el servidor:** consulta continua de llamados, 6-0 y GPS, repartida a todo el lobby sin CORS.
 
 ## 4. Créditos y autoría
 
