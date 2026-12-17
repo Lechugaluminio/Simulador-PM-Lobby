@@ -509,7 +509,7 @@ docs/        ← capturas y video de este README
 
 ### Versión sin conexión (Windows)
 
-Para el computador del puesto de mando o del K-3: **Menú ⋯ → ⚙ Ajustes → Descargar versión sin conexión (Windows)…** o directamente [CroquisPM-Windows.zip](https://github.com/Lechugaluminio/Simulador-PM/releases/download/sin-conexion/CroquisPM-Windows.zip).
+Para el computador del puesto de mando o del K-3: **Menú ⚙ → Ajustes → Descargar versión sin conexión (Windows)…** o directamente [CroquisPM-Windows.zip](https://github.com/Lechugaluminio/Simulador-PM/releases/download/sin-conexion/CroquisPM-Windows.zip).
 
 | Qué guarda en el computador | Detalle |
 |---|---|
