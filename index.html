@@ -1569,6 +1569,7 @@ function addShapeLayers(){
   map.addSource('arrows',{type:'geojson',data:EMPTY});
   map.addSource('draft',{type:'geojson',data:EMPTY});
   map.addSource('zharrow',{type:'geojson',data:EMPTY});
+  map.addSource('fpv',{type:'geojson',data:EMPTY});
   const K=k=>['==',['get','kind'],k];
   const L=l=>map.addLayer(l);
   const D=v=>dimP(v);
@@ -1589,6 +1590,8 @@ function addShapeLayers(){
   L({id:'zhumo-line',type:'line',source:'shapes',filter:K('zhumo'),paint:{'line-color':'#ced4da','line-width':3.5},layout:{'line-join':'round'}});
   L({id:'estructura-line',type:'line',source:'shapes',filter:K('estructura'),paint:{'line-color':'#ffffff','line-width':3.5},layout:{'line-join':'round'}});
   L({id:'fuego-line',type:'line',source:'shapes',filter:K('fuego'),paint:{'line-color':'#ff2020','line-width':3.5,'line-opacity':D(1)},layout:{'line-join':'round'}});
+  L({id:'fpv-casing',type:'line',source:'fpv',paint:{'line-color':'#5c0000','line-width':['interpolate',['linear'],['zoom'],15,7,19,16],'line-opacity':D(0.95)},layout:{'line-cap':'round','line-join':'round'}});
+  L({id:'fpv-line',type:'line',source:'fpv',paint:{'line-color':'#ffb000','line-width':['interpolate',['linear'],['zoom'],15,3.5,19,9],'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'trazo-casing',type:'line',source:'shapes',filter:K('trazo'),paint:{'line-color':'#000','line-width':6,'line-opacity':D(0.5)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'trazo-line',type:'line',source:'shapes',filter:K('trazo'),paint:{'line-color':'#ffffff','line-width':3,'line-dasharray':[2,2],'line-opacity':D(1)},layout:{'line-join':'round'}});
   L({id:'abast-casing',type:'line',source:'shapes',filter:K('abast'),paint:{'line-color':'#ffffff','line-width':['case',['==',['get','ldh'],1],15,10],'line-opacity':D(.9)},layout:{'line-cap':'round','line-join':'round'}});
@@ -1696,11 +1699,25 @@ function zhArrowGeo(){const fs=[];
     const tip=[ux*r,uy*r],tail=[-ux*r,-uy*r],L=[tip[0]-h*(ux*.8+uy*.6),tip[1]-h*(uy*.8-ux*.6)],Rr=[tip[0]-h*(ux*.8-uy*.6),tip[1]-h*(uy*.8+ux*.6)];
     fs.push({type:'Feature',properties:{id:x.id},geometry:{type:'MultiLineString',coordinates:[[tail,tip].map(P.from),[L,tip,Rr].map(P.from)]}});}
   return {type:'FeatureCollection',features:fs};}
+/* área con fuego: vectores de propagación (el fuego avanza con los gases calientes, de alta a baja presión y de mayor a menor temperatura) */
+const PV_DIRS=[0,45,90,135,180,225,270,315],PV_AR='↑↗→↘↓↙←↖';
+const pvList=x=>(Array.isArray(x&&x.pv)?x.pv:[]).filter(d=>PV_DIRS.includes(d));
+function fpvGeo(){const fs=[];
+  for(const x of state.shapes){if(x.kind!=='fuego'||!x.coords||x.coords.length<3)continue;const dirs=pvList(x);if(!dirs.length)continue;
+    const c=polyCenter(x.coords),P=localProj(c),pts=x.coords.map(P.to);
+    for(const d of dirs){const t=d*Math.PI/180,ux=Math.sin(t),uy=Math.cos(t);
+      const e=Math.max(3,...pts.map(p=>p[0]*ux+p[1]*uy));            // hasta dónde llega el área en esa dirección
+      const a0=e*0.2,a1=e+Math.max(5,Math.min(25,e*0.45)),h=Math.max(3.5,Math.min(14,(a1-a0)*0.32));   // la punta sale del área: hacia allá avanza
+      const tip=[ux*a1,uy*a1],tail=[ux*a0,uy*a0],L=[tip[0]-h*(ux*.82+uy*.57),tip[1]-h*(uy*.82-ux*.57)],R=[tip[0]-h*(ux*.82-uy*.57),tip[1]-h*(uy*.82+ux*.57)];
+      fs.push({type:'Feature',properties:{id:x.id,d},geometry:{type:'MultiLineString',coordinates:[[tail,tip].map(P.from),[L,tip,R].map(P.from)]}});}}
+  return {type:'FeatureCollection',features:fs};}
+const pvTxt=x=>pvList(x).map(d=>dirName(d)).join(', ');
 function pushShapes(){
   if(!mapReady)return;
   map.getSource('shapes').setData(shapesGeo());
   map.getSource('arrows').setData(arrowsGeo());
   if(map.getSource('zharrow'))map.getSource('zharrow').setData(zhArrowGeo());
+  if(map.getSource('fpv'))map.getSource('fpv').setData(fpvGeo());
   map.setFilter('sel',['==',['get','id'],selected&&selected.type==='shape'?selected.id:'__none']);
 }
 
@@ -2732,6 +2749,9 @@ function renderPanel(){
     if(isHose(s)){const c=TR&&TR.byShape.get(s.id);
       h+=`<label class="l">Conexiones</label><div class="conn">${esc(routeOf(s,true))}</div>`+(c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> Tren ${c.n} · ${esc(trenSummary(c).src)}${c.units.length?' · '+c.units.map(u=>esc(u.code)).join(', '):''}</div>`:'')+
         `<div class="meta">Para conectar: <b>Editar puntos</b> y arrastra la punta sobre el carro, grifo, PAP/PAS o la punta de otra manguera.</div>`;}
+    if(s.kind==='fuego'){const pv=pvList(s);
+      h+=`<label class="l">Propagación del fuego (hacia dónde avanza)</label><div class="seg">${PV_DIRS.map((a,i)=>`<button data-act="pv" data-v="${a}" class="${pv.includes(a)?'on':''}">${PV_AR[i]} ${dirName(a)}</button>`).join('')}</div>
+        <div class="meta">Se pueden marcar varias. El fuego avanza con el flujo de los gases calientes: de alta a baja presión y de mayor a menor temperatura (aberturas, cajas de escala, ductos, entretechos).</div>`;}
     if(s.kind==='zhumo'){const d=s.hdir==null?'':String(Math.round(s.hdir/45)*45%360),AR='↑↗→↘↓↙←↖';
       h+=`<label class="l">Dirección del humo (hacia dónde va)</label>${segBtns('hdir',[['','Según viento'],...[0,45,90,135,180,225,270,315].map((a,i)=>[String(a),AR[i]+' '+dirName(a)])],d)}`;}
     if(FLOOR_SHAPES.has(s.kind))h+=floorField(s);
@@ -2779,6 +2799,8 @@ function onPanelClick(ev){
       const hd=k>=0?(az+90*k+180)%360:0,rg=Math.max(120,r*3.2);
       if(v==='top')openEarth(c,(az+180)%360,Math.max(150,r*4.5),0);else{earthKml(o,c,hd,rg);openEarth(c,hd,rg,62);earthTip();}break;}
     case 'hdir':if(v==='')delete o.hdir;else o.hdir=+v;commit();break;
+    case 'pv':{const d=+v,pv=pvList(o),on=!pv.includes(d);o.pv=(on?[...pv,d]:pv.filter(x=>x!==d)).sort((a,b)=>a-b);if(!o.pv.length)delete o.pv;
+      addLog({c:'esc',k:'pv:'+o.id,x:o.pv?'Propagación del fuego'+(o.label?' ('+o.label+')':'')+' hacia el '+pvTxt(o):'Propagación del fuego'+(o.label?' ('+o.label+')':'')+': sin dirección marcada',p:polyCenter(o.coords)});commit();break;}
     case 'fstate':if(v==='extinto')o.fstate=v;else delete o.fstate;commit();break;
     case 'hstate':if(v==='ventilado')o.hstate=v;else delete o.hstate;commit();break;
     case 'mstate':if(v==='resuelto')o.mstate=v;else delete o.mstate;commit();break;
@@ -3304,7 +3326,7 @@ async function packState(){
   const o={v:1,t:state.title||'',a:state.address||'',s:state.startedAt,x:Date.now(),r:r0,b:map?Math.round(map.getBearing()):0,
     u:state.units.filter(u=>u.status!=='retirado').map(u=>{const a=[u.code,ST_KEYS.indexOf(u.status),u.fn||'',u.side||'',u.note||'',u.wave||''];if(u.pos)a.push(...P(u.pos));return a;}),
     m:state.marks.map(m=>{const a=[m.kind,...P(m.pos),m.kind==='lado'?m.letter:(m.text||'')];const x={};if(m.seco)x.s=1;if(m.ptype)x.t=m.ptype;if(m.rot)x.r=m.rot;if(m.n>1)x.n=m.n;if(m.vstate==='rescatada')x.v=1;if(m.piso)x.f=m.piso;if(m.vt)x.w=m.vt;if(m.mstate==='resuelto')x.q=1;if((m.kind==='fuego'&&m.fstate==='extinto')||(m.kind==='humo'&&m.hstate==='ventilado'))x.e=1;if(m.dtype)x.d=m.dtype;if(m.auto)x.a=1;if(Object.keys(x).length)a.push(x);return a;}),
-    g:state.shapes.filter(s=>s.coords&&s.coords.length>=2).map(s=>[SH_KEYS.indexOf(s.kind),s.kind==='ataque'?Math.max(0,LINE_COLORS.indexOf(s.color||LINE_COLORS[0]))+10*(s.pt==='monitor'?1:s.pt==='espuma'?2:0):s.kind==='acceso'?Math.max(0,Object.keys(ACC_T).indexOf(s.at||'mano')):(s.kind==='estructura'&&s.front!=null?s.front+1:s.kind==='zhumo'&&s.hdir!=null?Math.round(s.hdir)+1:s.kind==='zesp'?ZESP_COLORS.indexOf(zespColor(s))+1:0),s.kind==='zesp'?zespName(s):(s.label||''),...flat(s.coords)]),
+    g:state.shapes.filter(s=>s.coords&&s.coords.length>=2).map(s=>[SH_KEYS.indexOf(s.kind),s.kind==='ataque'?Math.max(0,LINE_COLORS.indexOf(s.color||LINE_COLORS[0]))+10*(s.pt==='monitor'?1:s.pt==='espuma'?2:0):s.kind==='acceso'?Math.max(0,Object.keys(ACC_T).indexOf(s.at||'mano')):(s.kind==='estructura'&&s.front!=null?s.front+1:s.kind==='zhumo'&&s.hdir!=null?Math.round(s.hdir)+1:s.kind==='fuego'?pvList(s).reduce((m,d)=>m|(1<<(d/45)),0):s.kind==='zesp'?ZESP_COLORS.indexOf(zespColor(s))+1:0),s.kind==='zesp'?zespName(s):(s.label||''),...flat(s.coords)]),
     e:state.shapes.filter(s=>s.coords&&s.coords.length>=2).map((s,i)=>[i,s.piso||'',+s.pisos||0,+s.subt||0]).filter(a=>a[1]||a[2]||a[3]),
     y:settings.types.map(t=>[t.prefix,t.color.replace('#','')])};
   {const ui=new Map(state.units.filter(u=>u.status!=='retirado').map((u,i)=>[u.id,i])),mi=new Map(state.marks.map((m,i)=>[m.id,i]));const k=[];
@@ -3319,7 +3341,7 @@ async function unpackState(txt){
   st.marks=o.m.map((a,i)=>{const m={id:'m'+i,kind:a[0],pos:L(a[1],a[2]),text:''};if(a[0]==='lado')m.letter=a[3];else m.text=a[3];
     const x=a[4]||{};if(x.d)m.dtype=x.d;if(x.a)m.auto=true;if(x.s)m.seco=true;if(x.t)m.ptype=x.t;if(x.r)m.rot=x.r;if(x.f)m.piso=x.f;if(x.w)m.vt=x.w;if(x.q)m.mstate='resuelto';if(x.e){if(m.kind==='fuego')m.fstate='extinto';if(m.kind==='humo')m.hstate='ventilado';}if(m.kind==='victima'){m.n=x.n||1;m.vstate=x.v?'rescatada':'confirmada';}return m;});
   st.shapes=o.g.map((a,i)=>{const cs=[];let x=0,y=0;for(let k=3;k<a.length;k+=2){x+=a[k];y+=a[k+1];cs.push(L(x,y));}
-    const s={id:'s'+i,kind:SH_KEYS[a[0]]||'trazo',coords:cs,label:a[2]};if(s.kind==='acceso')s.at=Object.keys(ACC_T)[a[1]]||'mano';if(s.kind==='zhumo'&&a[1]>0)s.hdir=a[1]-1;if(s.kind==='zesp'){if(a[1]>0)s.ecolor=ZESP_COLORS[a[1]-1];s.ename=s.label||'';s.label='';}if(s.kind==='ataque'){s.color=LINE_COLORS[a[1]%10]||LINE_COLORS[0];const q=Math.floor(a[1]/10);if(q===1)s.pt='monitor';if(q===2)s.pt='espuma';}
+    const s={id:'s'+i,kind:SH_KEYS[a[0]]||'trazo',coords:cs,label:a[2]};if(s.kind==='acceso')s.at=Object.keys(ACC_T)[a[1]]||'mano';if(s.kind==='zhumo'&&a[1]>0)s.hdir=a[1]-1;if(s.kind==='fuego'&&a[1]>0){s.pv=PV_DIRS.filter((d,i)=>a[1]&(1<<i));}if(s.kind==='zesp'){if(a[1]>0)s.ecolor=ZESP_COLORS[a[1]-1];s.ename=s.label||'';s.label='';}if(s.kind==='ataque'){s.color=LINE_COLORS[a[1]%10]||LINE_COLORS[0];const q=Math.floor(a[1]/10);if(q===1)s.pt='monitor';if(q===2)s.pt='espuma';}
     if(s.kind==='estructura'&&a[1]>0&&a[1]-1<cs.length){s.front=a[1]-1;s.frontAt=1;}return s;});
   for(const [i,f,n,b] of o.e||[]){const x=st.shapes[i];if(!x)continue;if(f)x.piso=f;if(n)x.pisos=n;if(b)x.subt=b;}
   if(st.shapes.some(x=>x.front!=null)){st.marks=st.marks.filter(m=>m.kind!=='lado');refreshSides(st);}
@@ -3706,6 +3728,7 @@ function sci201Data(){
   const pf=pisosDe(fuegos);if(fuegos.length)amen.push('Fuego activo'+(pf.length?' en '+pf.join(', '):''));
   const nc=state.shapes.filter(x=>x.kind==='colapso').length;if(nc)amen.push('Riesgo de colapso ('+nc+' zona'+(nc>1?'s':'')+')');
   const nm=state.shapes.filter(x=>x.kind==='muro').length;if(nm)amen.push('Muro en riesgo'+(nm>1?' ('+nm+')':''));
+  const fpv=[...new Set(state.shapes.filter(x=>x.kind==='fuego').flatMap(x=>pvList(x)))];if(fpv.length)amen.push('Fuego avanza hacia el '+fpv.map(dirName).join(', '));
   const zh=state.shapes.filter(x=>x.kind==='zhumo');if(zh.length)amen.push('Humo hacia el '+[...new Set(zh.map(z=>dirName(zhDir(z))))].join(', '));
   const hz=state.marks.some(m=>m.kind==='hazmat')||state.units.some(u=>hasFn(u,'Hazmat'));if(hz)amen.push('Materiales peligrosos');
   if(state.marks.some(m=>m.kind==='mayday'&&m.mstate!=='resuelto'))amen.push('MAYDAY activo');
