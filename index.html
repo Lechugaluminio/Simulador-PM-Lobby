@@ -143,6 +143,7 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #tools button svg{width:23px;height:23px}
 #tools button.on{background:var(--acc);color:var(--accInk)}
 #tools .sep{height:1px;background:var(--line);margin:3px 4px;flex:none}
+#lbChat .lc-as{display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:1px dashed var(--line);font-size:12px}#lbChat .lc-as label{font-weight:700;color:#7c3aed;white-space:nowrap}#lbChat .lc-as input{flex:1;min-width:0}
 #stbar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2px solid #7c3aed;border-radius:12px;box-shadow:var(--shadow);padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:300px}
 #stbar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 12px/1 var(--fb,Arial);padding:7px 9px;border-radius:8px;cursor:pointer}#stbar button small{font-weight:500;opacity:.7}
 #stbar .stv{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}#stbar .stv button{border:0;border-radius:0}#stbar .stv button.on{background:#7c3aed;color:#fff}
@@ -2726,7 +2727,7 @@ function studyStart(){const R=studySource();if(!R.units.length){toast('El escena
     units:R.units.filter(u=>(u.wave||'D')===first.w).map(mk),
     marks:[{id:'sfire',kind:'fuego',pos:R.fire,text:'Llamado',at:now}],
     log:[{id:uid(),t:now,t0:now,c:'esc',x:'Modo estudio · '+wName(first.w)+': '+first.codes.join(', ')+(R.address?' · '+R.address:'')}],
-    study:{real:R,groups,sent:[first.w]}});
+    studyMode:true,study:{real:R,groups,sent:[first.w]}});
   state=prac;recPrev=null;studyView='prac';studyCache=null;selected=null;editingId=null;undoStack=[];skipLog=true;commit();
   try{map.flyTo({center:R.fire,zoom:17.3});}catch(e){}tick();toast('Modo estudio iniciado: el reloj parte en cero');}
 function studyDispatch(w){const S=state.study,g=S.groups.find(x=>x.w===w);if(!g||S.sent.includes(w))return;const now=Date.now();

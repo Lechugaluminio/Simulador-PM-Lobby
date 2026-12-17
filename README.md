@@ -150,7 +150,11 @@ En el panel de la **estructura** aparece *Focos de incendio · propagación*, co
     - **Central:** botones para despachar cada alarma con los carros reales. Los carros aparecen por ubicar para los estudiantes, y el botón indica en qué minuto salió esa alarma en el incidente real.
     - **Práctica / Real:** con *Real*, el host ve el incendio real en el mismo minuto transcurrido. Es solo lectura, se ve con borde rojo y la vista avanza sola con el reloj.
   - **⋯ Opciones del estudio:** *Mostrar el real a todos* (para el cierre y la comparación) o *Salir del modo estudio*, que vuelve a cargar el escenario real.
-  - El real se arma con la grabación del escenario o, si no tiene, con sus fases. Los estudiantes entran al lobby con los niveles de siempre.
+  - El real se arma con la grabación del escenario o, si no tiene, con sus fases.
+  - **Solo instructor y jugadores.** En estudio no hay niveles: todos los jugadores tienen las facultades del nivel 3 sobre la práctica. El link del lobby lleva `&e=1` y el formulario de unión no pregunta nivel. Si alguien había entrado como nivel 1 o 2, sube solo a jugador.
+  - **Formularios SCI y planillas:** los jugadores los ven en blanco al inicio y se llenan con lo que van agregando a la práctica. Nunca ven los del real.
+  - **Pasar host** queda desactivado mientras dura el estudio.
+  - **Hablar como:** en el chat, el instructor puede escribir con otro nombre, como *Central*, *Oficial a cargo B-4* o el que escriba. Los jugadores ven el mensaje con ese nombre.
 
 #### Capacitación: fases del escenario y reloj de ejercicio
 

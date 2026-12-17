@@ -18,7 +18,7 @@ const LOBBY_VER=2;
 const BROKER='wss://broker.emqx.io:8084/mqtt';
 const MQTT_URLS=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'];
 const K_SESS='croquisPM.lobby.v1', K_ME='croquisPM.lobbyMe.v1', K_BACKUP='croquisPM.lobbyBackup.v1';
-const COLS=['units','shapes','marks','log'], SCAL=['title','address','startedAt','center','alarm','icbs','efea','sim','phase'];
+const COLS=['units','shapes','marks','log'], SCAL=['title','address','startedAt','center','alarm','icbs','efea','sim','phase','studyMode'];
 const HB_MS=4000, PING_MS=10000, LITE_MS=60000, LV2_MS=30000, LV2_GONE_MS=95000, HOST_LOST_MS=15000, GUEST_GONE_MS=35000, LITE_GONE_MS=150000, HIST_MAX=3000;
 /* nivel 1 = modo liviano: no pregunta por el host cada 10 s (solo avisa que sigue cada 60 s), no recibe el chat y no figura uno por uno en la lista */
 const C=()=>window.__croquis;
@@ -85,7 +85,7 @@ function lvHTML(cur){cur=+cur||1;return `<div class="lb-lv">${[1,2,3].map(l=>`<l
 const lvPick=()=>+((document.querySelector('input[name=lbLv]:checked')||{}).value||1);
 const lvOf=r=>+(r&&r.lv)||3;
 function saveSess(){if(!S)return;LSset(K_SESS,JSON.stringify({role:S.role,key:S.keyStr,seq:S.seq,created:S.created,title:S.title||''}));}
-function linkFor(keyStr){return location.origin+location.pathname+'#lobby='+keyStr;}
+function linkFor(keyStr){return location.origin+location.pathname+'#lobby='+keyStr+(studyOn()?'&e=1':'');}
 
 let mqttLoading=null;
 function loadMqtt(){if(window.mqtt)return Promise.resolve();if(mqttLoading)return mqttLoading;
@@ -188,11 +188,16 @@ function ghostPost(pre){
   if(out.length)C().liveGhosts(out);}
 
 /* ---------- aplicar cambios remotos ---------- */
+/* modo estudio: solo instructor (host) y jugadores; todos los jugadores con facultades de nivel 3 */
+const studyOn=()=>{try{return !!(C().state&&C().state.studyMode);}catch(e){return false;}};
+function studyUpgrade(){if(!S||S.role==='host'||!studyOn()||S.lv>=3)return;S.lv=3;try{C().setReadOnly(0);}catch(e){}
+  send('h',{t:'hello',cid:S.cid,name:S.name,cargo:S.cargo,lv:3,have:S.seq,v:LOBBY_VER});C().toast('Modo estudio: participas como jugador');}
 function applyRemote(ops){   // ops: lista de op (en orden)
   const st=C().state;
   for(const op of ops)applyOp(st,op);
   C().applyExternal();
   synced=snapshot(C().state);   // lo derivado (lados, conexiones) se recalcula igual en todos
+  studyUpgrade();
 }
 
 /* ---------- mensajes ---------- */
@@ -207,7 +212,8 @@ function hostHandle(m){
     stop(true);
     start('guest',key,{lv:3}).then(()=>{if(S&&op){S.pending.push({n:++S.n,op,tm:Date.now()});}C().toast('Le pasaste el host a '+nm+'. Sigues conectado como nivel 3.',null,6000);});}return;}
   const r=m.cid&&S.roster.get(m.cid);if(r)r.last=Date.now();
-  if(m.t==='chat'){if(!r){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}if(lvOf(r)<2)return;
+  if(m.t==='hello'&&studyOn())m.lv=3;   // en estudio no hay niveles
+  if(m.t==='chat'){if(!r){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}if(lvOf(r)<2&&!studyOn())return;
     const msg=Object.assign({},m.m,{cid:m.cid,name:r.name||'Sin nombre',cargo:r.cargo||''});delete msg.pend;   // el nombre lo pone el host (el que usó al entrar)
     chatAdd(msg);send('c',{t:'chat',m:msg});return;}
   if(m.t==='hello'&&(+m.lv||3)<2){   // nivel 1: solo ve
@@ -227,7 +233,7 @@ function hostHandle(m){
     sendRoster();if(isNew)C().toast('Se unió '+(m.name||'alguien')+(m.cargo?' · '+m.cargo:''));ui();return;}
   if(m.t==='op'){
     if(!S.roster.has(m.cid)){send('u:'+m.cid,{t:'rejoin',to:m.cid});return;}   // el host se reinició: que vuelva a saludar
-    if(lvOf(S.roster.get(m.cid))<3)return;   // niveles 1 y 2 solo ven
+    if(lvOf(S.roster.get(m.cid))<3&&!studyOn())return;   // niveles 1 y 2 solo ven
     const last=S.lastN.get(m.cid)||0;if(m.n<=last)return;S.lastN.set(m.cid,m.n);
     flush();
     stats.opsIn++;const s=++S.seq;push({s,by:m.cid,n:m.n,op:m.op});
@@ -246,7 +252,7 @@ function guestHandle(m){
     const local=C().state;
     if(!S.joined&&!S.backedUp){LSset(K_BACKUP,JSON.stringify({at:Date.now(),state:local}));S.backedUp=true;}
     C().replaceState(m.st);S.seq=m.s;S.needAt=0;S.hostInfo=m.host;S.joined=true;stats.lastHb=Date.now();
-    synced=snapshot(C().state);
+    synced=snapshot(C().state);studyUpgrade();
     // lo que hice sin conexión vuelve a enviarse sobre el croquis del host
     const pend=S.pending;S.pending=[];if(pend.length){for(const p of pend)applyOp(C().state,p.op);C().applyExternal();flush();}
     S.status='en vivo';saveSess();ui();
@@ -290,7 +296,7 @@ function applyStep(list){
 /* ---------- traspaso del host (p. ej. del computador personal al del K-3) sin que nadie se desconecte ----------
    El host deja de numerar y le pasa al elegido el croquis numerado, la lista de conectados y el chat. Los demás siguen
    enviando al mismo canal: ahora lo escucha el nuevo host. Lo que se envió justo en el cambio se reenvía solo. */
-function transferHost(cid){
+function transferHost(cid){if(studyOn()){C().toast('No se puede pasar el host durante el modo estudio');return;}
   if(!S||S.role!=='host'||S.handing)return;const r=S.roster.get(cid);if(!r||lvOf(r)<3){C().toast('Solo se puede pasar el host a alguien de nivel 3');return;}
   flush();S.handing={to:cid,at:Date.now()};
   S.cl.unsubscribe(S.tHost);S.cl.subscribe(S.tMe,{qos:1});
@@ -399,7 +405,8 @@ function chatAdd(msg,quiet){if(!S||!msg||!msg.id||!msg.x)return;
   if(S.chat.length>CHAT_MAX)S.chat.splice(0,S.chat.length-CHAT_MAX);
   chatSave();chatRender();ui();}
 function chatSend(text,at){text=String(text||'').trim();if(!text||!S)return false;
-  const msg={id:S.cid+'-'+Date.now().toString(36)+rid(2),cid:S.cid,name:S.name||'Sin nombre',cargo:S.cargo||'',x:text.slice(0,500),tm:Date.now()};if(at)msg.at=at;
+  const as=S.role==='host'&&studyOn()&&$('#lcAs')?$('#lcAs').value.trim():'';
+  const msg={id:S.cid+'-'+Date.now().toString(36)+rid(2),cid:S.cid,name:as||S.name||'Sin nombre',cargo:as?'':(S.cargo||''),x:text.slice(0,500),tm:Date.now()};if(at)msg.at=at;
   if(S.role==='host'){chatAdd(msg);send('c',{t:'chat',m:msg});}
   else{chatAdd(Object.assign({pend:true},msg));send('h',{t:'chat',cid:S.cid,m:msg});}
   return true;}
@@ -409,7 +416,8 @@ function chatToggle(open){chatOpen=open==null?!chatOpen:open;let el=$('#lbChat')
   unread=0;ui();
   if(!el){el=document.createElement('div');el.id='lbChat';el.innerHTML=`<div class="lc-h"><b>Chat del lobby</b><span id="lcN"></span><button class="lc-x" title="Cerrar">✕</button></div><div class="lc-list" id="lcList"></div>
     <div class="lc-in"><button class="lc-pin" id="lcPin" title="Marcar un punto en el mapa para adjuntarlo">📍</button><input id="lcTxt" type="text" maxlength="500" autocomplete="off" placeholder="Mensaje para todos…"><button id="lcGo" class="pri">Enviar</button></div>
-    <div class="lc-hint" id="lcHint"></div>`;document.body.appendChild(el);
+    <div class="lc-hint" id="lcHint"></div>`+(S.role==='host'&&studyOn()?`<div class="lc-as"><label>Hablar como</label><input id="lcAs" list="lcAsL" placeholder="${esc(S.name||'Instructor')} (tú)" autocomplete="off"><datalist id="lcAsL">${['Central','Instructor',...(C().state.units||[]).map(u=>'Oficial a cargo '+u.code)].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`:'');document.body.appendChild(el);
+    if($('#lcAs'))$('#lcAs').addEventListener('keydown',e=>e.stopPropagation());
     el.querySelector('.lc-x').onclick=()=>chatToggle(false);
     const go=()=>{const t=$('#lcTxt');if(chatSend(t.value,chatAt)){t.value='';pinClear();}};
     $('#lcGo').onclick=go;$('#lcTxt').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();});
@@ -498,7 +506,7 @@ function renderPanel(force){
   const nl=lvCounts();
   $('#lbStat').innerHTML+=nl?`<span>Conectados</span><b>${nl[0]+nl[1]+nl[2]} · <span class="lb-lvc">nivel 1: ${nl[0]}</span> <span class="lb-lvc">nivel 2: ${nl[1]}</span> <span class="lb-lvc">nivel 3: ${nl[2]}</span></b>`:'';
   const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r),last:r.last})):(S.rosterList||[]);
-  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${r.role==='host'?'host · ':''}nivel ${lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing?` <button class="lb-ho" data-ho="${esc(r.cid)}">Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')+(S.role!=='host'&&nl&&nl[1]?`<li class="lb-note">${nl[1]} de nivel 2${S.lv===2?' (contándote a ti)':''} · la lista con nombres la ve el host</li>`:'')||'<li class="lb-note">Nadie más aún</li>';
+  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${studyOn()?(r.role==='host'?'instructor':'jugador'):(r.role==='host'?'host · ':'')+'nivel '+lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing&&!studyOn()?` <button class="lb-ho" data-ho="${esc(r.cid)}">Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')+(S.role!=='host'&&nl&&nl[1]?`<li class="lb-note">${nl[1]} de nivel 2${S.lv===2?' (contándote a ti)':''} · la lista con nombres la ve el host</li>`:'')||'<li class="lb-note">Nadie más aún</li>';
   $('#lbRoster').onclick=e=>{const b=e.target.closest('[data-ho]');if(!b||!S)return;const r=S.roster.get(b.dataset.ho);if(!r)return;
     C().openModal('Pasar el host',`<p style="margin-top:0">El croquis verdadero pasará al aparato de <b>${esc(r.name)}</b>${r.cargo?' · '+esc(r.cargo):''}. Nadie se desconecta: este aparato sigue en el lobby como nivel 3.</p><p class="lb-note">Úsalo, por ejemplo, para pasar el lobby de un computador personal al del puesto de mando.</p>`,
       [{label:'Cancelar'},{label:'Pasar host',cls:'pri',fn:()=>{transferHost(b.dataset.ho);}}]);};
@@ -526,14 +534,14 @@ function leaveLobby(){if(!S)return;send('h',{t:'bye',cid:S.cid,name:S.name});con
 function restoreBackup(){let b=null;try{b=JSON.parse(LSget(K_BACKUP)||'null');}catch(e){}if(!b)return;
   C().openModal('Recuperar croquis anterior','<p>Saldrás del lobby y volverás al croquis que tenías antes de unirte.</p>',[{label:'Cancelar'},{label:'Salir y recuperar',fn:()=>{if(S)send('h',{t:'bye',cid:S.cid,name:S.name});setTimeout(()=>{stop(true);C().replaceState(b.state);LSdel(K_BACKUP);C().toast('Croquis anterior recuperado');},400);}}]);}
 
-function joinFromHash(keyStr){
+function joinFromHash(keyStr,est){
   const m=me();
   C().openModal('Unirse al lobby',`<p style="margin-top:0">Te invitaron a un <b>lobby en vivo</b>. Al unirte verás el croquis del host y tus cambios le llegarán a todos.</p>
     <div class="lb-in"><label for="lbName">Nombre</label><input id="lbName" value="${esc(m.name||'')}" placeholder="ej: J. Pérez">
     <label for="lbCargo">Cargo</label><input id="lbCargo" value="${esc(m.cargo||'')}" placeholder="ej: Teniente 1° 7ª Cía."></div>
-    ${lvHTML(m.level)}
+    ${est?'<p class="lb-note"><b>Modo estudio:</b> entras como <b>jugador</b>, con todas las facultades sobre el croquis de práctica.</p>':lvHTML(m.level)}
     <p class="lb-note">El croquis que tenías en este aparato se guarda y puedes recuperarlo al salir.</p>`,
-    [{label:'Cancelar'},{label:'Unirme',cls:'pri',fn:()=>{const n=$('#lbName').value.trim();if(!n){C().toast('Escribe tu nombre');return false;}saveMe(n,$('#lbCargo').value.trim(),lvPick());joinLobby(keyStr);}}]);
+    [{label:'Cancelar'},{label:'Unirme',cls:'pri',fn:()=>{const n=$('#lbName').value.trim();if(!n){C().toast('Escribe tu nombre');return false;}saveMe(n,$('#lbCargo').value.trim(),est?3:lvPick());joinLobby(keyStr);}}]);
   setTimeout(()=>{const i=$('#lbName');if(i&&!i.value)i.focus();},50);
 }
 
@@ -550,11 +558,11 @@ window.Lobby={
 function boot(){
   if(!C()||!C().applyExternal){setTimeout(boot,200);return;}
   ui();
-  const h=location.hash.match(/^#lobby=([A-Za-z0-9_-]{20,})/);
+  const h=location.hash.match(/^#lobby=([A-Za-z0-9_-]{20,})/),est=/[&]e=1/.test(location.hash);
   if(h){history.replaceState(null,'',location.pathname+location.search);
     let sv=null;try{sv=JSON.parse(LSget(K_SESS)||'null');}catch(e){}
     if(sv&&sv.key===h[1]){start(sv.role,sv.key,{seq:sv.role==='host'?sv.seq:0,created:sv.created,title:sv.title});return;}
-    joinFromHash(h[1]);return;}
+    joinFromHash(h[1],est);return;}
   let sv=null;try{sv=JSON.parse(LSget(K_SESS)||'null');}catch(e){}
   if(sv&&sv.key){start(sv.role,sv.key,{seq:sv.role==='host'?sv.seq:0,created:sv.created,title:sv.title});
     C().toast(sv.role==='host'?'Retomando tu lobby como host':'Reconectando al lobby…');}

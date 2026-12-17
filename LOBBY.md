@@ -81,3 +81,8 @@ Los cambios de esta versión están casi todos en `lobby.js`, más unas pocas l�
 
 ---
 Hecho por [Lechugaluminio](https://github.com/Lechugaluminio).
+
+
+## Modo estudio
+
+Cuando el host inicia el modo estudio (Menú → *Modo estudio*), el lobby funciona solo con **instructor** (el host) y **jugadores**. Los jugadores tienen las facultades del nivel 3 sobre el croquis de práctica, y el link lleva `&e=1` para que el formulario de unión no pregunte nivel. El escenario real nunca viaja por el lobby. Pasar host queda desactivado, y en el chat el instructor puede escribir con otro nombre (*Hablar como*).
