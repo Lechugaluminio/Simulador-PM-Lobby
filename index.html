@@ -167,6 +167,11 @@ body.shown-real #map::after{content:'El instructor está mostrando el incendio R
 #solobar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2.5px solid #f59e0b;border-radius:14px;box-shadow:var(--shadow);padding:7px 9px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:280px}
 #solobar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 14px/1 var(--fb,Arial);padding:8px 11px;border-radius:9px;cursor:pointer;white-space:nowrap}#solobar button.sal{background:#dc2626;border-color:#dc2626;color:#fff}
 #solobar .stt{font:800 15px/1 var(--fb,Arial);color:#d97706;white-space:nowrap}#solobar .sbt{font:800 15px/1 var(--fb,Arial);white-space:nowrap}#solobar small{font-weight:500;opacity:.7}
+#solobar .srad{flex-basis:100%;display:flex;flex-direction:column;gap:4px;max-height:190px;overflow:auto}
+#solobar .sr{font:500 13.5px/1.3 var(--fb,Arial);padding:6px 9px;border-radius:8px;background:var(--hover);border-left:4px solid #0b84d8}#solobar .sr b{display:block;font-size:12px;color:var(--muted);margin-bottom:1px}
+#solobar .sr.crit{border-left-color:#dc2626}#solobar .sr:not(:first-child){opacity:.7;font-size:12.5px}
+#solobar .sr.new{animation:srnew 1s ease-in-out 6;font-weight:700}@keyframes srnew{50%{background:#fde68a;color:#111}}
+#solobar button.smu{padding:6px 8px}
 #solobar .stc{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--line)}#solobar .stl{font:800 12px/1 var(--fb,Arial);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}#solobar .sct{font:700 13px/1 var(--fb,Arial);background:var(--hover);padding:5px 7px;border-radius:7px}
 .sol-lib{display:flex;flex-direction:column;gap:8px}.sol-lib button{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}.sol-lib button:hover{border-color:#f59e0b}.sol-lib small{display:block;color:var(--muted);margin-top:3px}
 .sol-ev{display:flex;flex-direction:column;gap:6px}.sol-ev>div{display:flex;gap:9px;align-items:flex-start;padding:7px 9px;border-radius:9px;background:var(--hover)}.sol-ev>div>b{font-size:16px;width:16px}.sol-ev .ok>b{color:#16a34a}.sol-ev .ko>b{color:#dc2626}.sol-ev .na{opacity:.55}.sol-ev small{display:block;color:var(--muted);margin-top:2px}
@@ -3006,8 +3011,13 @@ function soloApply(b){if(!b)return;
   for(const x of b.set||[]){const o=soloObj(x.id);if(o)Object.assign(o,JSON.parse(JSON.stringify(x)));}
   if(b.del){state.marks=state.marks.filter(m=>!b.del.includes(m.id));state.shapes=state.shapes.filter(s=>!b.del.includes(s.id));}
   if(b.viento){state.wind=Object.assign({t:NOW(),obs:1},b.viento);setTimeout(renderWind,0);}
-  if(b.msg){const x=(b.de?b.de+': ':'')+b.msg;addLog({c:b.c||'esc',x,p:b.p||undefined});toast('📻 '+x,null,b.c==='crit'?14000:9000);}
+  if(b.msg){const x=(b.de?b.de+': ':'')+b.msg;addLog({c:b.c||'esc',x,p:b.p||undefined});soloRadio(b.de||'',b.msg,b.c);}
   if(b.fin)setTimeout(()=>soloEnd(true),400);}
+/* mensajes de la Central y del escenario: quedan en la barra naranja (los 3 últimos), parpadean al llegar y suenan */
+function soloRadio(de,msg,c){const S=state.solo;S.radio=S.radio||[];S.radio.push({t:NOW(),de,msg,c:c||'esc'});if(S.radio.length>30)S.radio.shift();soloBeep(c==='crit');}
+let soloAC=null;
+function soloBeep(crit){if(settings.soloMute)return;try{soloAC=soloAC||new (window.AudioContext||window.webkitAudioContext)();const t=soloAC.currentTime;
+  for(const [f,d] of (crit?[[880,0],[660,.18],[880,.36]]:[[740,0],[990,.14]])){const o=soloAC.createOscillator(),g=soloAC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.18,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.15);o.connect(g).connect(soloAC.destination);o.start(t+d);o.stop(t+d+.17);}}catch(e){}}
 function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;
   const S=state.solo,P=S.tpl,T=soloMin();let ch=soloSeen();S.fired=S.fired||{};
   for(const e of P.eventos||[]){if(S.fired[e.id]||e.t>T)continue;S.fired[e.id]=1;ch=true;const ok=soloCond(e.si);(S.br=S.br||{})[e.id]=ok?'si':'no';soloApply(ok?e:e.sino);}
@@ -3028,7 +3038,7 @@ function soloRef(now){const S=state.solo,l=soloLvl();if(l<1)return false;const R
 function soloQueue(l){const S=state.solo,L=(S.tpl.despacho||{})[l]||[],now=NOW();S.cola=S.cola||[];
   for(const [c,eta] of L)if(!state.units.some(u=>u.code===c)&&!S.cola.some(q=>q.c===c))S.cola.push({c,w:String(l),at:now+eta*60000});return L.map(x=>x[0]);}
 function soloPedir(){if(!soloOn()||state.solo.ended)return;const l=soloLvl()+1,D=state.solo.tpl.despacho||{};if(!D[l]){toast('No hay más alarmas en esta plantilla');return;}
-  state.solo.req[l]=NOW();const cs=soloQueue(l);addLog({c:'crit',x:`Se solicita ${SOLO_AL[l]}. Central despacha: ${cs.join(', ')}`});skipLog=true;commit();toast(`📻 Central: ${SOLO_AL[l]} · ${cs.join(', ')}`,null,9000);}
+  state.solo.req[l]=NOW();const cs=soloQueue(l);addLog({c:'crit',x:`Se solicita ${SOLO_AL[l]}. Central despacha: ${cs.join(', ')}`});soloRadio('Central',`${SOLO_AL[l]}: despacha ${cs.join(', ')}`,'esc');skipLog=true;commit();}
 function soloStart(P){
   const d=new Date(),[hh,mm]=String(P.hora||'').split(':').map(Number);if(!isNaN(hh)){d.setHours(hh,mm||0,0,0);}const t0=d.getTime();
   const st=Object.assign(newState(),JSON.parse(JSON.stringify(P.estado||{})));st.startedAt=t0;st.units=[];st.log=[{id:uid(),t:t0,t0,c:'esc',x:'Inicio del ejercicio en solitario: '+(P.titulo||'')}];
@@ -3063,9 +3073,10 @@ function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
   const PT=persTot(),pers=PT.tot+'|'+PT.eq;
-  const cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
+  const RD=S.radio||[],R3=RD.slice(-3).reverse(),cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
-    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button>`)
+    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
+    +(R3.length?`<div class="srad">${R3.map((r,i)=>`<div class="sr ${r.c==='crit'?'crit':''}${i===0&&now-r.t<45000*((state.sim&&state.sim.k)||1)?' new':''}"><b>📻 T+${Math.max(0,Math.floor((r.t-state.startedAt)/60000))}′${r.de?' · '+esc(r.de):''}</b>${esc(r.msg)}</div>`).join('')}</div>`:'')
     +(cola.length&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
   const ms=document.querySelector('#menu [data-menu=studyshow]');if(ms){ms.style.display=inStudy()?'':'none';ms.classList.toggle('on',!!(inStudy()&&state.studyShow));}const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
@@ -3482,15 +3493,16 @@ async function loadWind(force){
 function windShown(){const o=state.wind;if(o&&o.kmh!=null&&o.dir!=null)return {kmh:o.kmh,dir:o.dir,t:o.t,obs:true};if(windData)return {...windData,obs:false};return null;}
 function tallFloors(){let n=0;for(const x of state.shapes)if(x.kind==='estructura')n=Math.max(n,+x.pisos||0);return n;}
 function windAlt(){const n=tallFloors();if(n<8||!windData||!windData.alt)return null;const h=n*3,lv=h<100?80:h<150?120:180;const a=windData.alt[lv];return a?{lv,kmh:a[0],dir:a[1]}:null;}
-function roseSVG(dir,bearing,has){const rot=((dir+180)-bearing),L=['N','E','S','O'];
+function roseSVG(dir,bearing,has,fc){const rot=((dir+180)-bearing),L=['N','E','S','O'],AR='M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z';   // fc: dirección del pronóstico cuando la principal es la observada
   return `<svg viewBox="-32 -32 64 64"><circle r="30" fill="#fff" stroke="#111" stroke-width="1.6"/><g transform="rotate(${-bearing})">${L.map((l,i)=>`<text transform="rotate(${i*90}) translate(0 -21) rotate(${-i*90+bearing})" text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="10" fill="${i?'#555':'#d62828'}">${l}</text>`).join('')}${[45,135,225,315].map(a=>`<path transform="rotate(${a})" d="M0 -29v4" stroke="#999" stroke-width="1.4"/>`).join('')}</g>`+
-    (has?`<g transform="rotate(${rot})"><path d="M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z" fill="#0b84d8" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'<text text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="18" fill="#999">?</text>')+'</svg>';}
+    (has?(fc!=null?`<g transform="rotate(${(fc+180)-bearing}) scale(.82)" opacity=".75"><path d="${AR}" fill="#0b84d8" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'')+`<g transform="rotate(${rot})"><path d="${AR}" fill="${fc!=null?'#f97316':'#0b84d8'}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'<text text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="18" fill="#999">?</text>')+'</svg>';}
 function renderWind(){pushPlume();const el=$('#wind');if(!el)return;if(settings.wind===false){el.innerHTML='';return;}
   const w=windShown(),b=map?map.getBearing():0,hh=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
   el.classList.toggle('obs',!!(w&&w.obs));
   if(!w){el.innerHTML=roseSVG(0,b,false)+`<div><div class="wd">${windErr?'Sin datos de viento':'Cargando viento…'}</div><div class="wsrc">Clic para anotarlo</div></div>`;return;}
   const a=!w.obs&&windAlt();
-  el.innerHTML=roseSVG(w.dir,b,true)+`<div><div class="ws">${Math.round(w.kmh)} <small>km/h</small></div><div class="wd">del ${dirName(w.dir)}${!w.obs&&w.gust!=null?' · ráfagas '+Math.round(w.gust):''}</div>${a?`<div class="wh">a ${a.lv} m: ${Math.round(a.kmh)} km/h del ${dirName(a.dir)}</div>`:''}<div class="wsrc">${w.obs?'Observado '+hh(w.t):'Open-Meteo '+hh(w.t)}</div>${(()=>{const d=windData,al=d&&d.alt;const r=[];
+  const fc=w.obs&&windData&&windData.dir!=null?windData.dir:null;
+  el.innerHTML=roseSVG(w.dir,b,true,fc)+`<div><div class="ws">${Math.round(w.kmh)} <small>km/h</small></div><div class="wd">del ${dirName(w.dir)}${!w.obs&&w.gust!=null?' · ráfagas '+Math.round(w.gust):''}</div>${a?`<div class="wh">a ${a.lv} m: ${Math.round(a.kmh)} km/h del ${dirName(a.dir)}</div>`:''}<div class="wsrc">${w.obs?(fc!=null?'<span style="color:#f97316">➤</span> observado '+hh(w.t)+' · <span style="color:#0b84d8">➤</span> pronóstico':'Observado '+hh(w.t)):'Open-Meteo '+hh(w.t)}</div>${(()=>{const d=windData,al=d&&d.alt;const r=[];
     if(w.obs&&d)r.push(`Pronóstico: ${Math.round(d.kmh)} km/h del ${dirName(d.dir)}`);
     if(al)for(const [lv,nm] of [[80,'~P27'],[120,'~P40']])if(al[lv])r.push(`${lv} m (${nm}): ${Math.round(al[lv][0])} km/h del ${dirName(al[lv][1])}`);
     r.push('Clic: detalle y viento observado');return `<div class="wx">${r.join('<br>')}</div>`;})()}</div>`;}
@@ -3770,7 +3782,8 @@ async function renderSnapshot(scale,opt){
   {const w=settings.wind!==false&&windShown();if(w){const R=26,cw=178,ch=66,x0=W-cw-10,y0=H-18-ch-8;g.save();if(DF!==1){g.translate(W,H);g.scale(DF,DF);g.translate(-W,-H);}g.save();rr(g,x0,y0,cw,ch,10);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
     const cx=x0+8+R,cy=y0+ch/2;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.stroke();
     g.save();g.translate(cx,cy);g.rotate(-br*Math.PI/180);g.textAlign='center';g.textBaseline='middle';['N','E','S','O'].forEach((l,i)=>{const an=i*Math.PI/2;g.fillStyle=i?'#555':'#d62828';g.font=FONT(800,9);g.fillText(l,Math.sin(an)*(R-7),-Math.cos(an)*(R-7));});g.restore();
-    g.save();g.translate(cx,cy);g.rotate((w.dir+180-br)*Math.PI/180);const k=R/32;g.scale(k,k);const ar=new Path2D('M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z');g.fillStyle='#0b84d8';g.fill(ar);g.lineWidth=1.4;g.strokeStyle='#fff';g.stroke(ar);g.restore();
+    const fcd=w.obs&&windData&&windData.dir!=null?windData.dir:null;if(fcd!=null){g.save();g.translate(cx,cy);g.rotate((fcd+180-br)*Math.PI/180);const k=R/32*.82;g.scale(k,k);g.globalAlpha=.75;const a2=new Path2D('M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z');g.fillStyle='#0b84d8';g.fill(a2);g.lineWidth=1.4;g.strokeStyle='#fff';g.stroke(a2);g.restore();}
+    g.save();g.translate(cx,cy);g.rotate((w.dir+180-br)*Math.PI/180);const k=R/32;g.scale(k,k);const ar=new Path2D('M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z');g.fillStyle=fcd!=null?'#f97316':'#0b84d8';g.fill(ar);g.lineWidth=1.4;g.strokeStyle='#fff';g.stroke(ar);g.restore();
     g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#111';g.font=FONT(800,20);g.fillText(Math.round(w.kmh)+' km/h',cx+R+10,y0+26);g.font=FONT(700,12);g.fillStyle='#444';g.fillText('del '+dirName(w.dir)+(!w.obs&&w.gust!=null?' · ráfagas '+Math.round(w.gust):''),cx+R+10,y0+43);
     g.font='500 10px Arial, sans-serif';g.fillStyle='#777';g.fillText(w.obs?'viento observado':'viento: Open-Meteo',cx+R+10,y0+58);g.restore();g.restore();}}
   g.font='500 11px Arial, sans-serif';g.textAlign='right';g.textBaseline='alphabetic';const cred='Imágenes y calles © Esri · Grifos: Aguas Andinas'+(windData&&settings.wind!==false?' · Viento: Open-Meteo':'')+' · Croquis PM';
@@ -4904,7 +4917,7 @@ function bindUI(){
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
   $('#simCtl').onclick=e=>{const b=e.target.closest('[data-sc]');if(b)simCtl(b.dataset.sc);};
-  $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
+  $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='mute'){settings.soloMute=!settings.soloMute;saveSettings();soloSig='';renderSoloBar();}else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
   $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
