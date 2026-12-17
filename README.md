@@ -145,7 +145,7 @@ En el panel de la estructura, **Importar plano (PDF o imagen)** carga un plano: 
 
 #### Propagación vertical de un foco
 
-En el panel de la **estructura** aparece *Focos de incendio · propagación*, con cada foco activo (marca Fuego o Área fuego) y su piso. Para cada uno se puede marcar una o varias direcciones: **↓ Hacia abajo** (fall down), **↑ Hacia arriba** (por ejemplo, por la ventana al piso superior o por ductos) y **↔ Mismo piso** (hacia otras piezas). También está **▣ Confinado**, cuando el fuego está contenido y el equipo espera para ingresar. Estas opciones también están en el panel de cada foco. Se ven como flechas o como "CONFINADO" bajo la llama en el mapa, como íconos en la fila del piso en la columna de pisos y como una anotación en la bitácora.
+En el panel de cada **foco** (marca Fuego) y de cada **Área fuego** se puede marcar una o varias direcciones: **↓ Hacia abajo** (fall down), **↑ Hacia arriba** (por ejemplo, por la ventana al piso superior o por ductos) y **↔ Mismo piso** (hacia otras piezas). También está **▣ Confinado**, cuando el fuego está contenido y el equipo espera para ingresar. Se ven como flechas o como "CONFINADO" bajo la llama en el mapa, como íconos en la fila del piso en la columna de pisos y como una anotación en la bitácora.
 
 #### Grabación del incidente y modo estudio
 

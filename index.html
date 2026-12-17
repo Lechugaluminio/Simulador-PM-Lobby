@@ -3013,10 +3013,6 @@ function renderPanel(){
         <label class="plo" title="Opacidad">◐ <input type="range" min="0.1" max="1" step="0.05" value="${p.op==null?.6:p.op}" data-plop="${p.id}"></label></div>
         <div class="acts"><button data-act="planalign" data-v="${p.id}">Alinear por puntos</button><button data-act="plandel" data-v="${p.id}" class="danger">Quitar</button></div></div>`).join('')
         +`<div class="acts"><button data-act="planimp">Importar plano (PDF o imagen)</button></div>`+((s.planos||[]).some(p=>p.piso)?`<div class="meta">Un plano con piso se ve al elegir ese piso en la columna de pisos (vista Estructura).</div>`:'');}
-    if(s.kind==='estructura'){const fz=[...state.marks.filter(isFoco).map(m=>['m',m]),...state.shapes.filter(x=>isFoco(x)&&x.coords&&x.coords.length>=3).map(x=>['s',x])].filter(([,o])=>sidAt(posOf(o))===s.id)
-        .sort((a,b)=>(floorNum(b[1].piso)-floorNum(a[1].piso)));
-      h+=`<label class="l">Focos de incendio · propagación</label>`+(fz.length?fz.map(([t,o])=>`<div class="vpf"><div class="vpn"><b>${o.piso?esc(floorTag(o.piso)):'Sin piso'}</b> · ${t==='m'?'Foco':'Área con fuego'}${o.label||o.text?' · '+esc(o.label||o.text):''}</div>${vpBtns(o,t+':'+o.id)}</div>`).join('')
-        :`<div class="meta">No hay focos dentro de la estructura. Marca uno con Interés → Fuego (o un Área fuego) y elige su piso.</div>`);}
     if(s.kind==='estructura'&&((+s.pisos||0)>=4||state.efea)){const ck=s.lck||{},on=efeaOn();
       h+=`<label class="l">Edificio de altura (POE-EFEA)</label><label class="dsp-ck"><input type="checkbox" data-act="efea" ${on?'checked':''}> Funciones pre-asignadas por orden de llegada</label>`;
       if((+s.pisos||0)>30)h+=`<div class="meta" style="color:#b91c1c"><b>⚠ ${esc(ALTO_TXT)}</b></div>`;
