@@ -2884,23 +2884,18 @@ function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',
   if(R.phases&&R.phases.length){const p=R.phases[R.phases.length-1];Object.assign(state,JSON.parse(JSON.stringify(p.s)));state.phase=p.id;}
   studyView='prac';studyPin=null;studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
 let stSig='';
-function renderStudyBar(){const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
+function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
   const S=state.study,pend=S.groups.filter(g=>!S.sent.includes(g.w)),real=studyView==='real',durS=Math.round(studyDur(S.real)/1000);
   const sig=[studyView,pend.map(g=>g.w).join(),durS].join('|');
   if(sig!==stSig){stSig=sig;
     b.innerHTML=`<span class="stt">📚 Estudio</span><span class="stv"><button data-st="prac" class="${!real?'on':''}">Práctica</button><button data-st="real" class="${real?'on':''}">Real</button></span>`
       +(real?`<span class="stm"><input id="stSl" type="range" min="0" max="${durS}" step="5" title="Elige el minuto del incendio real"><button data-st="live" id="stLive" title="Volver a seguir el reloj del ejercicio">● En vivo</button></span>`:'')
-+`<button data-st="menu" class="stg" title="Opciones del estudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=\"M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg></button>`
+
       +`<div class="stc">`+(pend.length?`<span class="stl">Central:</span>`+pend.map(g=>`<button data-sd="${g.w}" title="${esc(g.codes.join(', '))} · en el real salió al minuto ${Math.round(g.rt/60000)}">${wName(g.w)} <small>(real min ${Math.round(g.rt/60000)})</small></button>`).join(''):'<span class="stl">Todas las alarmas despachadas</span>')+`</div>`;
     const sl=$('#stSl');if(sl)sl.oninput=()=>{studyPin=(+sl.value)*1000;studyCache=null;render();tickClock();};}
   if(real){const el=studyElView(),sl=$('#stSl');if(sl&&document.activeElement!==sl)sl.value=Math.round(el/1000);
     $('#stLive').classList.toggle('on',studyPin==null);}}
-function studyMenu(){const dm=Math.round(studyDur(state.study.real)/60000);openModal('Modo estudio',`<p>Tiempo de ejercicio: <b>${hms(studyElapsed())}</b>. Los estudiantes ven solo la práctica; tú puedes ver el real con el interruptor Práctica / Real.</p>
-    <label class="l">Reiniciar la práctica desde el minuto</label><div class="row2"><input id="stMin2" type="number" min="0" max="${dm}" step="1" value="${Math.round(studyElapsed()/60000)}"><button id="stRe">Reiniciar</button></div>
-    <div class="meta">Reemplaza la práctica por el incendio real en ese minuto (lo que había en el mapa, los carros y la bitácora) y el reloj sigue desde ahí. Duración del real: ${dm} min.</div>`,[
-  {label:'Mostrar el real a todos',fn:()=>studyReveal()},{label:'Salir del modo estudio',fn:()=>setTimeout(studyEnd,50)},{label:'Cerrar',cls:'pri'}]);
-  $('#stRe').onclick=()=>{const v=+$('#stMin2').value||0,R=state.study.real;closeModal();studyBegin(R,v);};}
-function openStudy(){if(inStudy()){studyMenu();return;}
+function openStudy(){if(inStudy()){studyEnd();return;}
   const has=(state.rec||[]).length||(state.phases||[]).length,dm=Math.round(studyDur(studySource())/60000);
   openModal('Modo estudio',`<p>Convierte el escenario cargado en un ejercicio: los estudiantes que entren al lobby verán solo el mapa, un ícono de fuego en el llamado y los carros del <b>1er despacho</b> por ubicar. Desde ahí arman el croquis, piden alarmas y trabajan.</p>
     <ul class="meta" style="padding-left:18px;line-height:1.5"><li>Tú haces de Central: despachas cada alarma con los carros reales del escenario.</li><li>Con el interruptor Práctica / Real ves el incendio real; con el deslizador eliges el minuto. Los estudiantes nunca lo ven.</li></ul>
@@ -4468,11 +4463,16 @@ function editStart(){
     <div class="meta" style="margin-bottom:8px">${sim?`Hora del ejercicio <b>${dd(NOW())}</b> · tiempo <b>${hms(Math.max(0,NOW()-state.startedAt))}</b>${state.sim.p!=null?' · <b>en pausa</b>':''}${(state.sim.k||1)!==1?` · velocidad <b>${state.sim.k}×</b>`:''}`:''}</div>
     ${sim?`<div class="seg simseg"><button data-sim="m5">−5 min</button><button data-sim="back">−1 min</button><button data-sim="${state.sim.p!=null?'play':'pause'}">${state.sim.p!=null?'▶ Reanudar':'❚❚ Pausar'}</button><button data-sim="fwd">+1 min</button><button data-sim="p5">+5 min</button></div>
     <label class="l" style="margin-top:10px">Velocidad</label><div class="seg">${SIM_K.map(k=>`<button data-sim="k${k}" class="${(state.sim.k||1)===k?'on':''}">${k}×</button>`).join('')}</div>`:''}
+    ${st?`<label class="l" style="margin-top:12px">Reiniciar la práctica desde el minuto</label><div class="row2"><input id="stMin2" type="number" min="0" max="${Math.round(studyDur(state.study.real)/60000)}" step="1" value="${Math.round(studyElapsed()/60000)}"><button id="stRe">Reiniciar</button></div>
+    <div class="meta">Reemplaza la práctica por el incendio real en ese minuto (mapa, carros y bitácora) y el reloj sigue desde ahí. El real dura ${Math.round(studyDur(state.study.real)/60000)} min.</div>
+    <div class="seg" style="margin-top:10px"><button id="stShow">Mostrar el real a todos</button></div>`:''}
     ${st?'':`<div class="seg" style="margin-top:10px"><button data-sim="zero">Partir en cero</button>${sim?'<button data-sim="off">Volver a la hora real</button>':''}</div>`}</div>`:''}`,[
     {label:'Cancelar'},{label:'Guardar inicio',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date(sim?NOW():Date.now());n.setHours(H,M,0,0);if(n.getTime()>NOW()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
   $('#mNow').onclick=()=>{const n=new Date(NOW());$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
   document.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{if(ro)return;if(b.dataset.end==='end'){recTick();addLog({c:'esc',x:'🏁 Incendio finalizado · duración '+hms(NOW()-state.startedAt)});recTick();state.endedAt=NOW();}else{delete state.endedAt;addLog({c:'esc',x:'Incidente reabierto'});}
     skipLog=true;commit();closeModal();try{tick();}catch(e){}editStart();});
+  if($('#stRe'))$('#stRe').onclick=()=>{const v=+$('#stMin2').value||0,R=state.study.real;closeModal();studyBegin(R,v);};
+  if($('#stShow'))$('#stShow').onclick=()=>{closeModal();studyReveal();};
   document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{if(ro)return;const k=b.dataset.sim;
     if(k==='zero'){setSim(state.startedAt,true);addLog({c:'man',x:'Reloj de ejercicio: parte en cero ('+hhmm(state.startedAt)+')'});skipLog=false;commit();}
     else if(k==='off'){delete state.sim;skipLog=true;commit();}
@@ -4695,7 +4695,7 @@ function bindUI(){
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
   $('#simCtl').onclick=e=>{const b=e.target.closest('[data-sc]');if(b)simCtl(b.dataset.sc);};
-  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='menu')studyMenu();else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
+  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
   $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view,true);});

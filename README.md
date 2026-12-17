@@ -157,13 +157,14 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 - **Proponer fases desde la grabación** (Menú → *Modo estudio* → *Fases del escenario…*). Crea fases en los momentos clave: cambios de alarma, entradas críticas de la bitácora, 7-0, confinado, extinto, cada 15 min como mínimo y el final.
 - **Modo estudio** (Menú → *Modo estudio*, con un escenario cargado):
   - El croquis compartido pasa a ser la **práctica**: el mapa, un ícono de fuego en el llamado y los carros del **1er despacho** por ubicar. El reloj parte en cero. La **hora** que se ve (en ámbar, para todos los jugadores) es la del incidente real, por ejemplo 04:16 en la Vega, y todo lo que se anota queda con esa hora.
-  - **Empezar a los N minutos:** al iniciar, o con ⋯ → *Reiniciar la práctica desde el minuto*, la práctica parte con lo que había en el incendio real en ese minuto: carros, zonas, mangueras y bitácora, con las horas ajustadas al reloj de la práctica. El reloj sigue desde ese minuto. Las alarmas que ya habían salido en el real quedan como despachadas.
+  - **Empezar a los N minutos:** al iniciar, o desde el menú del reloj → *Reiniciar la práctica desde el minuto*, la práctica parte con lo que había en el incendio real en ese minuto: carros, zonas, mangueras y bitácora, con las horas ajustadas al reloj de la práctica. El reloj sigue desde ese minuto. Las alarmas que ya habían salido en el real quedan como despachadas.
   - El escenario real queda solo en el aparato del host y no viaja por el lobby.
   - **Barra de estudio** (arriba a la derecha, solo para el host):
     - **Central:** botones para despachar cada alarma con los carros reales. Los carros aparecen por ubicar para los estudiantes, y el botón indica en qué minuto salió esa alarma en el incidente real.
     - **Práctica / Real:** con *Real*, el host ve el incendio real en el mismo minuto transcurrido. Es solo lectura, se ve con borde rojo y la vista avanza sola con el reloj.
     - **Deslizador del real:** en la vista real eliges cualquier minuto del incendio real sin esperar. **● En vivo** vuelve a seguir el reloj del ejercicio.
-  - **⋯ Opciones del estudio:** *Mostrar el real a todos* (para el cierre y la comparación) o *Salir del modo estudio*, que vuelve a cargar el escenario real.
+  - **Salir del modo estudio:** el mismo ítem del menú pasa a decir *Salir del modo estudio…* y recupera el escenario real.
+  - **Reiniciar la práctica desde un minuto** y **Mostrar el real a todos** están en la sección *Modo estudio* del menú del reloj.
   - El real se arma con la grabación del escenario o, si no tiene, con sus fases.
   - **Solo instructor y jugadores.** En estudio no hay niveles: todos los jugadores tienen las facultades del nivel 3 sobre la práctica. El link del lobby lleva `&e=1` y el formulario de unión no pregunta nivel. Si alguien había entrado como nivel 1 o 2, sube solo a jugador.
   - **Formularios SCI y planillas:** los jugadores los ven en blanco al inicio y se llenan con lo que van agregando a la práctica. Nunca ven los del real.
