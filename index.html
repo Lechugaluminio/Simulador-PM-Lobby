@@ -29,7 +29,7 @@ button{cursor:pointer;border:1.5px solid var(--line);background:var(--panel);bor
 button:hover{background:var(--hover)}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 button.danger{color:#c1121f;border-color:#e6b3b8}
-input[type=text],input[type=time],input:not([type]),select,textarea{border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;min-width:0}
+input[type=text],input[type=time],input[type=number],input:not([type]),select,textarea{border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #tools svg.i.ic{width:23px;height:23px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}   /* íconos de la barra en color: miniaturas de lo que ponen */
@@ -368,7 +368,7 @@ body.dragging-unit :is(#tools,#flyInst,#viewbar,#mapctl,#panel,#menu) button:hov
 /* ---------- modo sol: alto contraste para exterior ---------- */
 body.sun{--bg:#fff;--panel:#fff;--ink:#000;--muted:#000;--line:#000;--soft:#fff;--hover:#ffe58a;--acc:#003bb3;--accInk:#fff;--shadow:none}
 body.sun #top{border-bottom-width:5px}
-body.sun button,body.sun input[type=text],body.sun input:not([type]),body.sun select{border-width:2px;border-color:#000;font-weight:800}
+body.sun button,body.sun input[type=text],body.sun input[type=number],body.sun input:not([type]),body.sun select{border-width:2px;border-color:#000;font-weight:800}
 body.sun #title{font-size:29px;min-width:260px}
 body.sun #search{flex:0 1 250px}
 #title{min-width:180px}
