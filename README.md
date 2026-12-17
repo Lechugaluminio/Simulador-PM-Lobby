@@ -51,7 +51,7 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
    |---|---|
    | `10-0-1`, `INCENDIO`, `SEGUNDA ALARMA DE INCENDIO`… | Nombre del incidente (si está vacío o es el mismo lugar) y salida: `10-0` → despacho inicial, `INCENDIO` → 1ª alarma, `SEGUNDA ALARMA` → 2ª…, `SALE … A …` → *Sin alarma* |
    | `CLAUDIO GAY / ABATE MOLINA, ESTACIÓN CENTRAL` | Busca el cruce en el mapa |
-   | `BT-18 (Como PAS)`, `RX-8 (Como RIT)`, `H-17 (Como Cascada)` | Función del carro (PAS, RIT, Puesto de aire); la pastilla PAP/PAS aparece al ubicarlo |
+   | `BT-18 (Como PAS)`, `RX-8 (Como RIT)`, `H-17 (Como Cascada)` | Función del carro (PAS, RIT, Puesto de aire); la pastilla PAP/PAS aparece al ubicarlo o al darle la función, junto a ese carro (aunque haya otra cerca), y se mueve con él |
    | `B-9 (Alimenta Mecánica)` | Función del carro con el carro al que alimenta, tomado del mismo despacho: *Alimenta M-9* |
 | `QR-8 (Q-8)` | Nota del carro (*Como Q-8*) |
    | `B-1 QN` | Carro de otro cuerpo (`B-1QN`), distinto del `B-1` |
