@@ -148,6 +148,7 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #stbar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2px solid #7c3aed;border-radius:12px;box-shadow:var(--shadow);padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:300px}
 #stbar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 12px/1 var(--fb,Arial);padding:7px 9px;border-radius:8px;cursor:pointer}#stbar button small{font-weight:500;opacity:.7}
 #stbar .stv{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}#stbar .stv button{border:0;border-radius:0}#stbar .stv button.on{background:#7c3aed;color:#fff}
+#stbar #stSl{width:170px;vertical-align:middle;accent-color:#dc2626}#stbar #stLive.on{background:#dc2626;color:#fff;border-color:#dc2626}
 #stbar .stt{font:800 13px/1 var(--fb,Arial);color:#7c3aed}#stbar .stl{font:700 11px/1 var(--fb,Arial);color:var(--muted);text-transform:uppercase}#stbar .stm{font-size:12px}
 body.study-real #stbar{border-color:#dc2626}body.study-real #stbar .stv button.on{background:#dc2626}body.study-real #map::after{content:'VISTA REAL · solo tú la ves';position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:#dc2626;color:#fff;font:800 12px/1 var(--fb,Arial);padding:7px 12px;border-radius:9px;z-index:5;pointer-events:none}
 #phbar{position:absolute;left:10px;bottom:62px;z-index:5;background:var(--panel);border:1.5px solid #f59e0b;border-radius:12px;box-shadow:var(--shadow);padding:3px;display:flex;gap:2px;align-items:stretch}
@@ -2711,51 +2712,76 @@ const wName=w=>W_NAME[w]||w+'ª alarma';
 let studyView='prac',studyCache=null;
 const inStudy=()=>!!(state&&state.study);
 function studyElapsed(){return Math.max(0,Date.now()-state.startedAt);}
+let studyPin=null;   // vista real fijada en un minuto (slider); null = sigue el reloj
+const studyElView=()=>studyPin!=null?studyPin:studyElapsed();
+function realBuild(R,T){let b;if((R.rec||[]).length)b=recBuild(R.rec,T);else{const P=(R.phases||[]);const p=[...P].reverse().find(x=>x.t<=T)||P[0];b=p?JSON.parse(JSON.stringify(p.s)):{};}
+  return Object.assign(newState(),{title:R.title,address:R.address,center:R.center},b,{startedAt:R.startedAt});}
 function studyRealAt(el){const R=state.study.real,T=R.startedAt+el,ck=Math.floor(T/3000);if(studyCache&&studyCache.k===ck)return studyCache.st;
-  let b;if((R.rec||[]).length)b=recBuild(R.rec,T);else{const P=(R.phases||[]);const p=[...P].reverse().find(x=>x.t<=T)||P[0];b=p?JSON.parse(JSON.stringify(p.s)):{};}
-  const st=Object.assign(newState(),{title:R.title,address:R.address,center:R.center},b,{startedAt:R.startedAt});studyCache={k:ck,st,T};return st;}
-function studySource(){const R={title:state.title,address:state.address,center:state.center,startedAt:state.startedAt,rec:state.rec||[],phases:state.phases||[]};
+  const st=realBuild(R,T);studyCache={k:ck,st,T};return st;}
+function studyDur(R){const t=[R.endedAt||0,...(R.rec||[]).slice(-1).map(e=>e.t),...(R.phases||[]).map(p=>p.t)];return Math.max(10*60000,Math.max(...t)-R.startedAt);}
+function studySource(){const R={title:state.title,address:state.address,center:state.center,startedAt:state.startedAt,endedAt:state.endedAt||null,rec:state.rec||[],phases:state.phases||[]};
   const fin=(R.rec.length?recBuild(R.rec,Infinity):(R.phases.length?R.phases[R.phases.length-1].s:null))||{units:state.units,shapes:state.shapes,marks:state.marks};
   R.units=JSON.parse(JSON.stringify(fin.units||[]));const f=[...(fin.marks||[]).filter(m=>m.kind==='fuego'),...(fin.shapes||[]).filter(x=>x.kind==='fuego')][0];
   R.fire=f?posOf(f):(state.center||null);return R;}
-function studyStart(){const R=studySource();if(!R.units.length){toast('El escenario no tiene carros para el estudio');return;}
+/* corre todas las horas de una copia del real para que calcen con el reloj de la práctica */
+function shiftTimes(o,d){const f=(x,k)=>{if(x&&typeof x[k]==='number'&&x[k]>1e12)x[k]+=d;};
+  for(const u of o.units||[])['addedAt','arrivedAt','retAt'].forEach(k=>f(u,k));for(const m of o.marks||[])f(m,'at');for(const e of o.log||[]){f(e,'t');f(e,'t0');}if(o.wind)f(o.wind,'t');return o;}
+function studyStart(min){studyBegin(studySource(),min||0);}
+function studyBegin(R,min){if(!R.units.length){toast('El escenario no tiene carros para el estudio');return;}
   if(!R.fire){toast('No encontré dónde ubicar el llamado: marca un foco o un área con fuego');return;}
   const groups=W_ORDER.map(w=>{const us=R.units.filter(u=>(u.wave||'D')===w).sort((a,b)=>(a.addedAt||0)-(b.addedAt||0));return us.length?{w,codes:us.map(u=>u.code),rt:Math.max(0,Math.min(...us.map(u=>u.addedAt||R.startedAt))-R.startedAt)}:null;}).filter(Boolean);
-  const now=Date.now(),first=groups[0];
+  const N=Math.max(0,Math.min(studyDur(R),Math.round((+min||0)*60000))),now=Date.now(),first=groups[0];
   const mk=(u,i)=>({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:u.wave||'D'});
-  const prac=Object.assign(newState(),{title:'',address:R.address||'',startedAt:now,center:R.fire,
+  let prac;
+  if(!N)prac=Object.assign(newState(),{title:'',address:R.address||'',startedAt:now,center:R.fire,
     units:R.units.filter(u=>(u.wave||'D')===first.w).map(mk),
     marks:[{id:'sfire',kind:'fuego',pos:R.fire,text:'Llamado',at:now}],
-    log:[{id:uid(),t:now,t0:now,c:'esc',x:'Modo estudio · '+wName(first.w)+': '+first.codes.join(', ')+(R.address?' · '+R.address:'')}],
-    studyMode:true,study:{real:R,groups,sent:[first.w]}});
-  state=prac;recPrev=null;studyView='prac';studyCache=null;selected=null;editingId=null;undoStack=[];skipLog=true;commit();
-  try{map.flyTo({center:R.fire,zoom:17.3});}catch(e){}tick();toast('Modo estudio iniciado: el reloj parte en cero');}
+    log:[{id:uid(),t:now,t0:now,c:'esc',x:'Modo estudio · '+wName(first.w)+': '+first.codes.join(', ')+(R.address?' · '+R.address:'')}]});
+  else{const b=shiftTimes(JSON.parse(JSON.stringify(realBuild(R,R.startedAt+N))),(now-N)-R.startedAt);
+    prac=Object.assign(newState(),{title:b.title||'',address:R.address||'',startedAt:now-N,center:R.fire,alarm:b.alarm,wind:b.wind,units:b.units||[],shapes:b.shapes||[],marks:b.marks||[],log:b.log||[]});
+    prac.log.push({id:uid(),t:now,t0:now,c:'crit',x:'Modo estudio · se toma el mando a los '+Math.round(N/60000)+' min del incendio'});}
+  const sent=groups.filter((g,k)=>k===0||(N&&g.rt<=N)).map(g=>g.w);
+  prac.studyMode=true;prac.study={real:R,groups,sent};
+  state=prac;recPrev=null;studyView='prac';studyPin=null;studyCache=null;selected=null;editingId=null;undoStack=[];setReadOnly(0);skipLog=true;commit();
+  try{map.flyTo({center:R.fire,zoom:17.3});}catch(e){}tick();toast(N?'Modo estudio: la práctica parte a los '+Math.round(N/60000)+' min del incendio':'Modo estudio iniciado: el reloj parte en cero');}
 function studyDispatch(w){const S=state.study,g=S.groups.find(x=>x.w===w);if(!g||S.sent.includes(w))return;const now=Date.now();
   S.real.units.filter(u=>(u.wave||'D')===w).forEach((u,i)=>state.units.push({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:w}));
   S.sent.push(w);addLog({c:'crit',x:'Central: '+wName(w)+' · '+g.codes.join(', ')});skipLog=true;commit();}
-function studySetView(v){studyView=v;studyCache=null;setReadOnly(v==='real'?4:0);selected=null;render();}
+function studySetView(v){studyView=v;studyCache=null;if(v!=='real')studyPin=null;setReadOnly(v==='real'?4:0);selected=null;render();}
 function studyReveal(){const st=studyRealAt(studyElapsed());for(const k of ['units','shapes','marks','log','title','alarm'])state[k]=JSON.parse(JSON.stringify(st[k]===undefined?(k==='title'?'':[]):st[k]));
+  shiftTimes(state,state.startedAt-state.study.real.startedAt);
   addLog({c:'esc',x:'Se muestra a todos el incendio real en el minuto '+hms(studyElapsed())});studySetView('prac');skipLog=true;commit();}
 function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',`<p>Vuelves a cargar el escenario real en este navegador. Si estás en el lobby, los demás verán el escenario real.</p><p class="meta">Si quieres conservar la práctica de los estudiantes, guárdala antes con Menú → Exportar.</p>`,[{label:'Cancelar'},{label:'Salir del estudio',cls:'pri',fn:()=>{
-  const b=(R.rec||[]).length?recBuild(R.rec,Infinity):{};state=Object.assign(newState(),{title:R.title,address:R.address,center:R.center,startedAt:R.startedAt,units:R.units,rec:R.rec,phases:R.phases},b);
+  const b=(R.rec||[]).length?recBuild(R.rec,Infinity):{};state=Object.assign(newState(),{title:R.title,address:R.address,center:R.center,startedAt:R.startedAt,units:R.units,rec:R.rec,phases:R.phases},b);if(R.endedAt)state.endedAt=R.endedAt;
   if(R.phases&&R.phases.length){const p=R.phases[R.phases.length-1];Object.assign(state,JSON.parse(JSON.stringify(p.s)));state.phase=p.id;}
-  studyView='prac';studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
-function renderStudyBar(){const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on)return;
-  const S=state.study,el=studyElapsed(),pend=S.groups.filter(g=>!S.sent.includes(g.w));
-  b.innerHTML=`<span class="stt">📚 Estudio</span><span class="stv"><button data-st="prac" class="${studyView==='prac'?'on':''}">Práctica</button><button data-st="real" class="${studyView==='real'?'on':''}">Real</button></span>`
-    +(studyView==='real'?`<span class="stm">Real a los <b>${hms(el)}</b> · ${new Date(S.real.startedAt+el).toLocaleTimeString('es-CL',{hour12:false})}</span>`:'')
-    +(pend.length?`<span class="stl">Central:</span>`+pend.map(g=>`<button data-sd="${g.w}" title="${esc(g.codes.join(', '))} · en el real salió al minuto ${Math.round(g.rt/60000)}">${wName(g.w)} <small>(real min ${Math.round(g.rt/60000)})</small></button>`).join(''):'<span class="stl">Todas las alarmas despachadas</span>')
-    +`<button data-st="menu" title="Opciones del estudio">⋯</button>`;}
-function studyMenu(){openModal('Modo estudio',`<p>Tiempo de ejercicio: <b>${hms(studyElapsed())}</b>. Los estudiantes ven solo la práctica; tú puedes ver el real en el mismo minuto con el interruptor Práctica / Real.</p>`,[
-  {label:'Mostrar el real a todos',fn:()=>studyReveal()},{label:'Salir del modo estudio',fn:()=>setTimeout(studyEnd,50)},{label:'Cerrar',cls:'pri'}]);}
+  studyView='prac';studyPin=null;studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
+let stSig='';
+function renderStudyBar(){const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
+  const S=state.study,pend=S.groups.filter(g=>!S.sent.includes(g.w)),real=studyView==='real',durS=Math.round(studyDur(S.real)/1000);
+  const sig=[studyView,pend.map(g=>g.w).join(),durS].join('|');
+  if(sig!==stSig){stSig=sig;
+    b.innerHTML=`<span class="stt">📚 Estudio</span><span class="stv"><button data-st="prac" class="${!real?'on':''}">Práctica</button><button data-st="real" class="${real?'on':''}">Real</button></span>`
+      +(real?`<span class="stm"><input id="stSl" type="range" min="0" max="${durS}" step="5" title="Elige el minuto del incendio real"><b id="stEl"></b> <span id="stHr"></span><button data-st="live" id="stLive" title="Volver a seguir el reloj del ejercicio">● En vivo</button></span>`:'')
+      +(pend.length?`<span class="stl">Central:</span>`+pend.map(g=>`<button data-sd="${g.w}" title="${esc(g.codes.join(', '))} · en el real salió al minuto ${Math.round(g.rt/60000)}">${wName(g.w)} <small>(real min ${Math.round(g.rt/60000)})</small></button>`).join(''):'<span class="stl">Todas las alarmas despachadas</span>')
+      +`<button data-st="menu" title="Opciones del estudio">⋯</button>`;
+    const sl=$('#stSl');if(sl)sl.oninput=()=>{studyPin=(+sl.value)*1000;studyCache=null;render();};}
+  if(real){const el=studyElView(),sl=$('#stSl');if(sl&&document.activeElement!==sl)sl.value=Math.round(el/1000);
+    $('#stEl').textContent=hms(el);$('#stHr').textContent='· '+new Date(S.real.startedAt+el).toLocaleTimeString('es-CL',{hour12:false});$('#stLive').classList.toggle('on',studyPin==null);}}
+function studyMenu(){const dm=Math.round(studyDur(state.study.real)/60000);openModal('Modo estudio',`<p>Tiempo de ejercicio: <b>${hms(studyElapsed())}</b>. Los estudiantes ven solo la práctica; tú puedes ver el real con el interruptor Práctica / Real.</p>
+    <label class="l">Reiniciar la práctica desde el minuto</label><div class="row2"><input id="stMin2" type="number" min="0" max="${dm}" step="1" value="${Math.round(studyElapsed()/60000)}"><button id="stRe">Reiniciar</button></div>
+    <div class="meta">Reemplaza la práctica por el incendio real en ese minuto (lo que había en el mapa, los carros y la bitácora) y el reloj sigue desde ahí. Duración del real: ${dm} min.</div>`,[
+  {label:'Mostrar el real a todos',fn:()=>studyReveal()},{label:'Salir del modo estudio',fn:()=>setTimeout(studyEnd,50)},{label:'Cerrar',cls:'pri'}]);
+  $('#stRe').onclick=()=>{const v=+$('#stMin2').value||0,R=state.study.real;closeModal();studyBegin(R,v);};}
 function openStudy(){if(inStudy()){studyMenu();return;}
-  const has=(state.rec||[]).length||(state.phases||[]).length;
+  const has=(state.rec||[]).length||(state.phases||[]).length,dm=Math.round(studyDur(studySource())/60000);
   openModal('Modo estudio',`<p>Convierte el escenario cargado en un ejercicio: los estudiantes que entren al lobby verán solo el mapa, un ícono de fuego en el llamado y los carros del <b>1er despacho</b> por ubicar. Desde ahí arman el croquis, piden alarmas y trabajan.</p>
-    <ul class="meta" style="padding-left:18px;line-height:1.5"><li>Tú haces de Central: despachas cada alarma con los carros reales del escenario.</li><li>El reloj parte en cero.</li><li>Con el interruptor Práctica / Real ves el incendio real en el mismo minuto transcurrido. Los estudiantes nunca lo ven.</li></ul>
+    <ul class="meta" style="padding-left:18px;line-height:1.5"><li>Tú haces de Central: despachas cada alarma con los carros reales del escenario.</li><li>Con el interruptor Práctica / Real ves el incendio real; con el deslizador eliges el minuto. Los estudiantes nunca lo ven.</li></ul>
+    <label class="l">Empezar a los</label><div class="row2"><input id="stMin" type="number" min="0" max="${dm}" step="1" value="0"><span class="meta" style="align-self:center">minutos del incendio (0 = desde el llamado; el real dura ${dm} min)</span></div>
+    <div class="meta">Si eliges un minuto mayor que 0, los estudiantes toman el mando con lo que había en el mapa a esa hora: carros, zonas, mangueras y bitácora.</div>
     ${has?'':'<p style="color:#b91c1c"><b>Este croquis no tiene grabación ni fases:</b> el real se verá siempre igual (el croquis final).</p>'}
-    <p class="meta">Inicia el estudio y después crea el lobby (o créalo antes: los que estén conectados verán la práctica).</p>`,[{label:'Cancelar'},{label:'Fases del escenario…',fn:()=>setTimeout(openPhases,50)},{label:'Iniciar modo estudio',cls:'pri',fn:()=>setTimeout(studyStart,50)}]);}
+    <p class="meta">Inicia el estudio y después crea el lobby (o créalo antes: los que estén conectados verán la práctica).</p>`,[{label:'Cancelar'},{label:'Fases del escenario…',fn:()=>setTimeout(openPhases,50)},{label:'Iniciar modo estudio',cls:'pri',fn:()=>{const v=+$('#stMin').value||0;setTimeout(()=>studyStart(v),50);}}]);}
 function render(){
-  if(inStudy()&&studyView==='real'){const p=state;state=studyRealAt(studyElapsed());try{renderCore();}finally{state=p;}renderStudyBar();return;}
+  if(inStudy()&&studyView==='real'){const p=state;state=studyRealAt(studyElView());try{renderCore();}finally{state=p;}renderStudyBar();return;}
   renderCore();renderStudyBar();}
 function renderCore(){
   TR=computeTrenes();
@@ -4526,7 +4552,7 @@ function bindUI(){
   $('#exitPresent').onclick=togglePresent;
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
-  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='menu')studyMenu();else if(b.dataset.st)studySetView(b.dataset.st);};
+  $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='menu')studyMenu();else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
   $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view,true);});
@@ -4570,7 +4596,7 @@ function onKey(e){
   if(k==='?'||k==='h')openHelp();
 }
 
-function tick(){if(inStudy()&&studyView==='real'&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();const sim=simOn(),n=state.endedAt||NOW();document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Math.max(0,n-state.startedAt));
+function tick(){if(inStudy()&&studyView==='real'&&studyPin==null&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();const sim=simOn(),n=state.endedAt||NOW();document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Math.max(0,n-state.startedAt));
   document.body.classList.toggle('simclk',sim);document.body.classList.toggle('simpause',sim&&state.sim.p!=null);}
 
 /* =========================================================
