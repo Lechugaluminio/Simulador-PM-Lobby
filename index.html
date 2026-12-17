@@ -2984,7 +2984,7 @@ function soloApply(b){if(!b)return;
   if(b.add){for(const m of b.add.marks||[])if(!soloObj(m.id))state.marks.push(JSON.parse(JSON.stringify(m)));for(const s of b.add.shapes||[])if(!soloObj(s.id))state.shapes.push(JSON.parse(JSON.stringify(s)));}
   for(const x of b.set||[]){const o=soloObj(x.id);if(o)Object.assign(o,JSON.parse(JSON.stringify(x)));}
   if(b.del){state.marks=state.marks.filter(m=>!b.del.includes(m.id));state.shapes=state.shapes.filter(s=>!b.del.includes(s.id));}
-  if(b.viento){state.wind=Object.assign({t:NOW(),obs:1},b.viento);}
+  if(b.viento){state.wind=Object.assign({t:NOW(),obs:1},b.viento);setTimeout(renderWind,0);}
   if(b.msg){const x=(b.de?b.de+': ':'')+b.msg;addLog({c:b.c||'esc',x,p:b.p||undefined});toast('📻 '+x,null,b.c==='crit'?14000:9000);}
   if(b.fin)setTimeout(()=>soloEnd(true),400);}
 function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;
@@ -3006,7 +3006,7 @@ function soloStart(P){
   st.solo={tpl:P,req:{0:t0},cola:[],fired:{},seen:{}};st.sim={base:t0,t0:Date.now()};st.addWave='D';
   state=normState(st);recPrev=null;selected=null;editingId=null;undoStack=[];soloQueue('D');state.solo.cola.forEach(q=>q.at=t0+(q.at-NOW()));
   addLog({c:'esc',x:`Central: ${P.clave||''} ${P.direccion||state.address||''} · despacho ${(P.despacho.D||[]).map(x=>x[0]).join(', ')}`.replace(/\s+/g,' ')});
-  skipLog=true;commit();if(map&&P.vista)map.jumpTo(P.vista);
+  if(state.wind)state.wind.t=t0;skipLog=true;commit();renderWind();if(map&&P.vista)map.jumpTo(P.vista);
   openModal('🎯 '+esc(P.titulo||'Solitario'),`${P.intro?`<p style="margin-top:0">${P.intro}</p>`:''}${P.rol?`<p><b>Tu rol:</b> ${P.rol}</p>`:''}
     <p class="help">El reloj corre solo (arriba puedes pausar o acelerar). Los carros aparecen en <b>Por ubicar</b> cuando llegan; arrástralos al mapa. Despliega equipos, líneas y zonas como en un incidente real. Para pedir más carros usa <b>Pedir alarma</b> en la barra naranja. Lo que informa la Central o los oficiales llega como aviso 📻 y queda en la bitácora.</p>`,
     [{label:'Empezar',cls:'pri',fn:()=>{setSim(state.startedAt,false,1);skipLog=true;commit();renderSimCtl();}}]);

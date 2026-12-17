@@ -45,7 +45,7 @@
       -33.4405649
      ]
     ],
-    "label": "Casa de adobe · 1 piso con altillo · 8 piezas arrendadas",
+    "label": "Casa incidente · adobe, 8 piezas",
     "front": 0
    },
    {
@@ -69,7 +69,7 @@
       -33.4404748
      ]
     ],
-    "label": "Colindante lado B · casa de adobe habitada",
+    "label": "Colindante B · casa habitada",
     "front": 0
    },
    {
@@ -93,7 +93,7 @@
       -33.4406551
      ]
     ],
-    "label": "Colindante lado D · taller de muebles (cerrado)",
+    "label": "Colindante D · taller de muebles",
     "front": 0
    }
   ],
@@ -123,7 +123,7 @@
    -70.6763987,
    -33.44061
   ],
-  "zoom": 18.6
+  "zoom": 19.1
  },
  "despacho": {
   "D": [
