@@ -3607,7 +3607,7 @@ function centerText(g,text,cx,cy,font,color,halo){
   if(halo){g.lineJoin='round';g.lineWidth=halo.w;g.strokeStyle=halo.c;g.strokeText(text,cx,cy+1);}
   g.fillStyle=color;g.fillText(text,cx,cy+1);
 }
-function darkLabel(g,lines,cx,top,fs){
+function darkLabel(g,lines,cx,top,fs){if(SNAP_PLAIN)return;
   g.font=FONT(700,fs);const w=Math.max(...lines.map(t=>g.measureText(t).width))+fs*.9,h=lines.length*fs*1.15+fs*.45;
   rr(g,cx-w/2,top,w,h,fs*.3);g.fillStyle='rgba(17,17,17,.9)';g.fill();
   lines.forEach((t,i)=>centerText(g,t,cx,top+fs*.25+fs*1.15*(i+.5),FONT(i?600:700,fs),'#fff'));
@@ -3652,7 +3652,7 @@ function drawMarkSnap(g,m,x,y){
     case 'espera':case 'acv':case 'pap':case 'pas':case 'grifo':case 'lado':{
       const big=m.kind==='acv'||m.kind==='pap'||m.kind==='pas';
       const txt=m.kind==='espera'?'E':big?m.kind.toUpperCase():m.kind==='grifo'?'G':m.letter;
-      const d=(big?50:m.kind==='grifo'?30:m.kind==='lado'?38:44)*tok,fs=(big?16:m.kind==='grifo'?18:m.kind==='lado'?24:22)*tok;
+      const LS=SNAP_PLAIN&&m.kind==='lado',d=(big?50:m.kind==='grifo'?30:m.kind==='lado'?(LS?17:38):44)*tok,fs=(big?16:m.kind==='grifo'?18:m.kind==='lado'?(LS?11:24):22)*tok;
       const bgc=m.kind==='lado'?'#fff':(m.kind==='grifo'&&m.seco)?'#a3a7ad':'#ffd60a';
       g.beginPath();g.arc(x,y,d/2+2,0,Math.PI*2);g.fillStyle=m.kind==='lado'?'rgba(0,0,0,.25)':'#fff';g.fill();
       g.beginPath();g.arc(x,y,d/2,0,Math.PI*2);g.fillStyle='#111';g.fill();
@@ -3674,14 +3674,14 @@ function drawMarkSnap(g,m,x,y){
       rr(g,x-d/2+2.5,y-d/2+2.5,d-5,d-5,5);g.fillStyle=m.kind==='escala'?'#ced4da':m.kind==='evac'?'#fff':'#f1f3f5';g.fill();const im=eqImg(m.kind);if(im.complete&&im.naturalWidth)g.drawImage(im,x-d*.42,y-d*.42,d*.84,d*.84);
       if(m.text&&!SNAP_PLAIN)darkLabel(g,[m.text],x,y+d/2+4,13*tok);break;}
     case 'div':{const r=8*tok;g.beginPath();g.arc(x,y,r+2,0,Math.PI*2);g.fillStyle='#000';g.fill();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(x,y,r*.45,0,Math.PI*2);g.fillStyle='#111';g.fill();
-      const t=divLabel(m),fs=12*tok;g.font=FONT(800,fs);const w=g.measureText(t).width+fs*.8,h=fs*1.45,bx=x+r+5,by=y-h/2;rr(g,bx,by,w,h,4);g.fillStyle='rgba(15,15,15,.9)';g.fill();centerText(g,t,bx+w/2,y,FONT(800,fs),'#fff');break;}
+      if(SNAP_PLAIN)break;const t=divLabel(m),fs=12*tok;g.font=FONT(800,fs);const w=g.measureText(t).width+fs*.8,h=fs*1.45,bx=x+r+5,by=y-h/2;rr(g,bx,by,w,h,4);g.fillStyle='rgba(15,15,15,.9)';g.fill();centerText(g,t,bx+w/2,y,FONT(800,fs),'#fff');break;}
     case 'poi':{const r=15*tok;g.beginPath();g.arc(x,y,r+2.5,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle='#7b2ff7';g.fill();centerText(g,'i',x,y+1,'italic 900 '+Math.round(19*tok)+'px Georgia, serif','#fff');if(m.text)darkLabel(g,[m.text],x,y+r+6,13*tok);break;}
     case 'texto':{const fs=20*tok;centerText(g,(m.text||'TEXTO').toUpperCase(),x,y,FONT(800,fs),'#fff',{w:4,c:'#000'});break;}
   }
 }
 async function renderSnapshot(scale,opt){
   if(!mapReady)throw new Error('el mapa aún no carga');opt=opt||{};const FORM=!!opt.form;   // FORM: imagen para formulario (sin encabezado ni etiqueta de vista, con escala)
-  scale=scale||2;const cont=map.getContainer();const W=cont.clientWidth,H=cont.clientHeight,narrow=W<760,HEAD=FORM?0:narrow?108:70;
+  scale=scale||2;const cont=map.getContainer(),RC=opt.rect||null;const W=RC?RC.w:cont.clientWidth,H=RC?RC.h:cont.clientHeight,OX=RC?RC.x:0,OY=RC?RC.y:0,narrow=W<760,HEAD=FORM?0:narrow?108:70;
   try{await document.fonts.load(FONT(800,20));await document.fonts.load(FONT(700,14));}catch(e){}
   const prev=typeof map.getPixelRatio==='function'?map.getPixelRatio():window.devicePixelRatio||1;
   const canPR=typeof map.setPixelRatio==='function';
@@ -3690,7 +3690,7 @@ async function renderSnapshot(scale,opt){
   const cv=document.createElement('canvas');cv.width=Math.round(W*scale);cv.height=Math.round((H+HEAD)*scale);
   const g=cv.getContext('2d');g.scale(scale,scale);
   g.fillStyle='#111';g.fillRect(0,0,W,HEAD);
-  try{g.drawImage(map.getCanvas(),0,HEAD,W,H);}catch(e){console.warn(e);}
+  try{const mc=map.getCanvas(),k=mc.width/cont.clientWidth;if(RC)g.drawImage(mc,OX*k,OY*k,W*k,H*k,0,HEAD,W,H);else g.drawImage(mc,0,HEAD,W,H);}catch(e){console.warn(e);}
   if(canPR&&prev<scale)map.setPixelRatio(prev);
   // encabezado
   const now=new Date();const snapAddr=fork?`Copia de terreno (tomada ${hhmm(forkAt)})${state.address?' · '+state.address:''}`:(state.address||'');const {tray,scene}=groups();const cnt=st=>scene.filter(u=>u.status===st).length;
@@ -3711,7 +3711,7 @@ async function renderSnapshot(scale,opt){
     g.font='500 13px Barlow, Arial, sans-serif';g.fillStyle='#bdbdbd';g.fillText(fit(snapAddr,W-w2-48),14,56);
   }
   g.save();g.translate(0,HEAD);g.beginPath();g.rect(0,0,W,H);g.clip();
-  const P=c=>{const p=map.project(c);return [p.x,p.y];};
+  const P=c=>{const p=map.project(c);return [p.x-OX,p.y-OY];};
   const inView=([x,y])=>x>-80&&y>-80&&x<W+80&&y<H+80;
   const vw=settings.view==='estr'?'estr':'terr';
   const visM=m=>!(vw==='terr'&&(scaleOf(m.kind)==='estr'||interiorOnly(m)));
@@ -3721,7 +3721,7 @@ async function renderSnapshot(scale,opt){
   const order=['lado','texto','grifo','piscina','humo','fuego','vent','piton','victima'];
   for(const k of order)for(const m of state.marks.filter(m=>m.kind===k))drawM(m);
   const boxAt=(sp,w,h)=>{const [x,y]=sp.p,t=settings.tok;switch(sp.a){case 'b':return [x-w/2,y-7-h];case 'tl':return [x+6,y+6];case 'l':return [x+9,y-h/2];case 'bb':return [x-w/2,y-11-21*t-h];case 't':return [x-w/2,y+12*t];default:return [x-w/2,y-h/2];}};
-  for(const s of state.shapes){const lt=shapeText(s,vw);if(!lt||!s.coords||s.coords.length<2)continue;if(SNAP_PLAIN&&s.kind==='zhumo')continue;if(vw==='terr'&&(scaleOf(s.kind)==='estr'||s.kind==='ataque'))continue;const sp=labelSpot(s,P);if(!inView(sp.p))continue;
+  for(const s of state.shapes){const lt=shapeText(s,vw);if(!lt||!s.coords||s.coords.length<2)continue;if(SNAP_PLAIN&&s.kind==='zhumo')continue;if(vw==='terr'&&(scaleOf(s.kind)==='estr'||s.kind==='ataque'))continue;const sp=labelSpot(s,P);if(!inView(sp.p))continue;if(SNAP_PLAIN&&!sp.zrm)continue;
     g.save();if(vw==='estr'&&scaleOf(s.kind)==='terr')g.globalAlpha=.38;if(isDim(s))g.globalAlpha=.16;
     if(sp.zrm){const fs=24*settings.tok;g.font=FONT(800,fs);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.22;g.strokeStyle='#fff';g.strokeText(lt,sp.p[0],sp.p[1]);g.fillStyle=sp.zcol||'#ff1f1f';g.fillText(lt,sp.p[0],sp.p[1]);g.restore();continue;}
     const fs=(sp.z?13:16)*settings.tok,fw=sp.z?600:700,bar=sp.z?4:0;g.font=FONT(fw,fs);const w=g.measureText(lt).width+fs*.9+bar,h=fs*1.3;const [bx,by]=boxAt(sp,w,h);
@@ -3762,7 +3762,7 @@ async function renderSnapshot(scale,opt){
   const br=map.getBearing(),nk=FORM?1.7:1;g.save();g.translate(W-40*nk,40*nk);g.scale(nk,nk);g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.92)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
   g.rotate(-br*Math.PI/180);g.beginPath();g.moveTo(0,-15);g.lineTo(6,4);g.lineTo(0,1);g.lineTo(-6,4);g.closePath();g.fillStyle='#d62828';g.fill();centerText(g,'N',0,11,FONT(800,11),'#111');g.restore();
   if(FORM){   // barra de escala abajo a la izquierda
-    const y=H/2,a=map.unproject([W/2-50,y]),b=map.unproject([W/2+50,y]),mpp=distM([a.lng,a.lat],[b.lng,b.lat])/100;
+    const y=OY+H/2,a=map.unproject([OX+W/2-50,y]),b=map.unproject([OX+W/2+50,y]),mpp=distM([a.lng,a.lat],[b.lng,b.lat])/100;
     const nice=[5,10,20,25,50,100,200,250,500,1000].reverse().find(v=>v/mpp<=W*.28)||5,len=nice/mpp,x0=16,y0=H-30;
     g.save();rr(g,x0-8,y0-26,len+16+52,40,6);g.fillStyle='rgba(255,255,255,.92)';g.fill();
     g.fillStyle='#111';g.fillRect(x0,y0,len,6);g.fillStyle='#fff';g.fillRect(x0+len/2,y0+1.2,len/2-1.2,3.6);g.fillRect(x0+1.2,y0+1.2,len/2-2.4,3.6);g.fillStyle='#111';g.fillRect(x0+len/2,y0+1.2,len/2-1.2,3.6);
@@ -4208,7 +4208,7 @@ async function sciDPOCI(tpl){
   await K.page(3);   // reverso en blanco (impresión a doble cara)
   // ---- Planilla C
   pg=await K.page(4);head(pg);
-  try{const cv=await sciMapImage();const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
+  try{const cv=await sciMapImage(715/470);const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
     const bx=36,by=114,bw=715,bh=470,sc=Math.min(bw/jpg.width,bh/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
     pg.drawImage(jpg,{x:bx+(bw-w)/2,y:H-(by+(bh-h)/2)-h,width:w,height:h});}
   catch(e){console.warn('croquis',e);K.line(pg,'(no se pudo insertar el croquis)',40,130,300,9);}
@@ -4260,7 +4260,7 @@ async function sciAddress(p,fast){
 async function sciInstText(k){const m=state.marks.find(x=>x.kind===k);if(!m)return '';const a=await sciAddress(m.pos);
   return [a||sciCoord(m.pos),m.text||''].filter(Boolean).join(' · ');}
 /* mapa situacional: vista de calles (no satélite), escala territorial, centrado en la estructura */
-async function sciMapImage(){
+async function sciMapImage(aspect){const tok0=settings.tok;
   if(!mapReady)throw new Error('el mapa aún no carga');
   const ests=state.shapes.filter(x=>x.kind==='estructura'&&x.coords&&x.coords.length>=3);
   const sel=selected&&selected.type==='shape'&&getShape(selected.id);
@@ -4275,17 +4275,28 @@ async function sciMapImage(){
     if(map.getLayer('streets'))map.setLayoutProperty('streets','visibility','visible');
     for(const id of ['zhumo-fill','zhumo-line','zhumo-arrow'])if(map.getLayer(id)){lay.push([id,vis(id)||'visible']);map.setLayoutProperty(id,'visibility','none');}   // vista general: sin zona de humo
     SNAP_PLAIN=true;
-    if(main){const g=clusterOf(main),b=new maplibregl.LngLatBounds(main.coords[0],main.coords[0]);g.forEach(x=>x.coords.forEach(c=>b.extend(c)));
-      // alrededor de la estructura, con calles suficientes para ubicarse (al menos ~180 m de lado)
-      const c=b.getCenter(),P=localProj([c.lng,c.lat]),half=Math.max(90,1.8*Math.max(...g.flatMap(x=>x.coords).map(q=>Math.max(...P.to(q).map(Math.abs)))));
-      const sw=P.from([-half,-half]),ne=P.from([half,half]);
-      const camB=map.cameraForBounds(new maplibregl.LngLatBounds(sw,ne),{padding:30,bearing:0});map.jumpTo(Object.assign({},camB,{bearing:0,pitch:0}));}
-    else map.jumpTo({bearing:0,pitch:0});
+    let rect=null;
+    {const g=main?clusterOf(main):ests,pts=[];g.forEach(x=>x.coords.forEach(c=>pts.push(c)));
+      const c0=pts.length?pts[0]:(state.units.find(u=>u.pos)||{}).pos||state.center;
+      if(c0){const P=localProj(c0),near=q=>{const v=P.to(q);return Math.hypot(v[0],v[1])<260;};
+        for(const u of state.units)if(u.pos&&u.status!=='retirado'&&near(u.pos))pts.push(u.pos);
+        for(const m of state.marks)if(m.pos&&m.kind!=='lado'&&near(m.pos))pts.push(m.pos);
+        for(const x of state.shapes)if(['ataque','abast','acceso','colapso','fuego','humo','zrm'].includes(x.kind))for(const q of x.coords||[])if(near(q))pts.push(q);
+        const V=(pts.length?pts:[c0]).map(q=>P.to(q));let x0=Math.min(...V.map(v=>v[0])),x1=Math.max(...V.map(v=>v[0])),y0=Math.min(...V.map(v=>v[1])),y1=Math.max(...V.map(v=>v[1]));
+        // margen para las piezas y el norte/escala, mínimo ~80 m de lado, y la proporción del recuadro de la planilla
+        let cx=(x0+x1)/2,cy=(y0+y1)/2,hw=Math.max(40,(x1-x0)/2*1.12+14),hh=Math.max(40,(y1-y0)/2*1.12+14);const A=aspect||1.5;
+        if(hw/hh<A)hw=hh*A;else hh=hw/A;
+        const sw=P.from([cx-hw,cy-hh]),ne=P.from([cx+hw,cy+hh]);
+        const camB=map.cameraForBounds(new maplibregl.LngLatBounds(sw,ne),{padding:16,bearing:0});map.jumpTo(Object.assign({},camB,{bearing:0,pitch:0}));
+        const a2=map.project(P.from([cx-hw,cy+hh])),b2=map.project(P.from([cx+hw,cy-hh])),cont=map.getContainer();
+        rect={x:Math.max(0,Math.round(a2.x)),y:Math.max(0,Math.round(a2.y))};rect.w=Math.min(cont.clientWidth-rect.x,Math.round(b2.x-a2.x));rect.h=Math.min(cont.clientHeight-rect.y,Math.round(b2.y-a2.y));}
+      else map.jumpTo({bearing:0,pitch:0});}
     renderMapOnly();
     {const sg=shapesGeo();sg.features=sg.features.filter(f=>f.properties.kind!=='zhumo');map.getSource('shapes').setData(sg);}   // sin la zona de humo (se restaura al final con render)
-    return await renderSnapshot(2,{form:true});
+    settings.tok=Math.min(tok0,.62);
+    return await renderSnapshot(rect?3:2,{form:true,rect});
   }finally{
-    SNAP_PLAIN=false;
+    SNAP_PLAIN=false;settings.tok=tok0;
     for(const [id,v] of lay)if(v&&map.getLayer(id))map.setLayoutProperty(id,'visibility',v);
     if(view!=='terr'){settings.view=view;floorSel=fs;applyView();}
     selected=selSave;map.jumpTo(cam);render();
@@ -4308,7 +4319,7 @@ async function sci201(tpl){
   sciFooter(K,pg);
   // página 2: el croquis como mapa situacional
   pg=await K.page(1);
-  try{const cv=await sciMapImage();const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
+  try{const cv=await sciMapImage(1);const jpg=await doc.embedJpg(cv.toDataURL('image/jpeg',.9));
     const bx=38,by=116,bw=540,bh=540,sc=Math.min(bw/jpg.width,bh/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
     pg.drawImage(jpg,{x:bx+(bw-w)/2,y:K.H-(by+(bh-h)/2)-h,width:w,height:h});}
   catch(e){console.warn('croquis',e);K.line(pg,'(no se pudo insertar la imagen del croquis)',40,130,300,9);}
