@@ -164,7 +164,8 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
     - **Práctica / Real:** con *Real*, el host ve el incendio real en el mismo minuto transcurrido. Es solo lectura, se ve con borde rojo y la vista avanza sola con el reloj.
     - **Deslizador del real:** en la vista real eliges cualquier minuto del incendio real sin esperar. **● En vivo** vuelve a seguir el reloj del ejercicio.
   - **Salir del modo estudio:** el mismo ítem del menú pasa a decir *Salir del modo estudio…* y recupera el escenario real.
-  - **Reiniciar la práctica desde un minuto** y **Mostrar el real a todos** están en la sección *Modo estudio* del menú del reloj.
+  - **Reiniciar la práctica desde un minuto** está en la sección *Modo estudio* del menú del reloj.
+  - **Jugadores ven el real** (interruptor en el menú, solo durante el estudio): los jugadores dejan de ver la práctica y ven el incendio real en el minuto en que va el ejercicio, en modo solo lectura y con un aviso rojo; se actualiza cada 20 s. Al apagarlo vuelven a su práctica tal como la dejaron. El instructor sigue viendo lo suyo.
   - El real se arma con la grabación del escenario o, si no tiene, con sus fases.
   - **Solo instructor y jugadores.** En estudio no hay niveles: todos los jugadores tienen las facultades del nivel 3 sobre la práctica. El link del lobby lleva `&e=1` y el formulario de unión no pregunta nivel. Si alguien había entrado como nivel 1 o 2, sube solo a jugador.
   - **Formularios SCI y planillas:** los jugadores los ven en blanco al inicio y se llenan con lo que van agregando a la práctica. Nunca ven los del real.

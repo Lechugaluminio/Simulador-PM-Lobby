@@ -157,6 +157,8 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #planPick .ppi img{display:block;width:100%;cursor:crosshair;user-select:none}#planPick .ppi i{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#0b84d8;color:#fff;font:800 12px/22px var(--fb,Arial);text-align:center;font-style:normal;border:2px solid #fff;pointer-events:none}#planPick .ppi i.cur{background:#f59e0b}
 #planPick .ppf{display:flex;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}#planPick .ppf .meta{flex:1;min-width:140px}
 .pp-pin{width:24px;height:24px;border-radius:50%;background:#0b84d8;color:#fff;font:800 12px/24px var(--fb,Arial);text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#menu .mswitch{display:flex;justify-content:space-between;align-items:center;gap:10px}#menu .mswitch i{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;flex:none;transition:background .15s}#menu .mswitch i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}#menu .mswitch.on i{background:#dc2626}#menu .mswitch.on i::after{left:19px}
+body.shown-real #map::after{content:'El instructor está mostrando el incendio REAL';position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#dc2626;color:#fff;font:800 14px/1 var(--fb,Arial);padding:9px 14px;border-radius:10px;z-index:5;pointer-events:none;box-shadow:var(--shadow)}
 #stbar{position:absolute;right:56px;top:10px;z-index:6;background:var(--panel);border:2.5px solid #7c3aed;border-radius:14px;box-shadow:var(--shadow);padding:7px 9px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 420px);min-width:300px}body.study-real #stbar .stt{display:none}
 #stbar button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 14px/1 var(--fb,Arial);padding:8px 11px;border-radius:9px;cursor:pointer;white-space:nowrap}#stbar button.stg{padding:6px 8px;margin-left:auto}#stbar button.stg svg{width:20px;height:20px;display:block}
 #stbar .stc{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--line)}#stbar button small{font-weight:500;opacity:.7}
@@ -701,6 +703,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <hr>
     <div class="mh master-only">Capacitación</div>
     <button data-menu="study" class="master-only">Modo estudio (capacitación)…</button>
+    <button data-menu="studyshow" class="master-only mswitch" style="display:none"><span>Jugadores ven el real</span><i></i></button>
     <hr class="master-only">
     <button data-menu="icbs">Llamados activos (Carros iCBS)…</button>
     <button data-menu="street">Street View</button>
@@ -2875,16 +2878,21 @@ function studyBegin(R,min){if(!R.units.length){toast('El escenario no tiene carr
 function studyDispatch(w){const S=state.study,g=S.groups.find(x=>x.w===w);if(!g||S.sent.includes(w))return;const now=NOW();
   S.real.units.filter(u=>(u.wave||'D')===w).forEach((u,i)=>state.units.push({id:'su'+uid(),code:u.code,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:w}));
   S.sent.push(w);addLog({c:'crit',x:'Central: '+wName(w)+' · '+g.codes.join(', ')});skipLog=true;commit();}
+let showTimer=null;
+function studyShowSnap(){const st=studyRealAt(studyElapsed()),o={};for(const k of ['title','alarm','wind','units','shapes','marks','log'])if(st[k]!==undefined)o[k]=st[k];return {el:studyElapsed(),st:JSON.parse(JSON.stringify(o))};}
+function studyShow(on){if(!inStudy())return;clearInterval(showTimer);showTimer=null;
+  if(on){state.studyShow=studyShowSnap();addLog({c:'esc',x:'El instructor muestra a los jugadores el incendio real (min '+Math.round(studyElapsed()/60000)+')'});
+    showTimer=setInterval(()=>{if(!inStudy()||!state.studyShow){clearInterval(showTimer);return;}const n=studyShowSnap();if(JSON.stringify(n.st)!==JSON.stringify(state.studyShow.st)){state.studyShow=n;skipLog=true;commit();}},20000);}
+  else{delete state.studyShow;addLog({c:'esc',x:'Los jugadores vuelven a la práctica'});}
+  skipLog=true;commit();}
 function studySetView(v){studyView=v;studyCache=null;if(v!=='real')studyPin=null;setReadOnly(v==='real'?4:0);selected=null;render();}
-function studyReveal(){const st=studyRealAt(studyElapsed());for(const k of ['units','shapes','marks','log','title','alarm'])state[k]=JSON.parse(JSON.stringify(st[k]===undefined?(k==='title'?'':[]):st[k]));
-  shiftTimes(state,state.startedAt-state.study.real.startedAt);
-  addLog({c:'esc',x:'Se muestra a todos el incendio real en el minuto '+hms(studyElapsed())});studySetView('prac');skipLog=true;commit();}
 function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',`<p>Vuelves a cargar el escenario real en este navegador. Si estás en el lobby, los demás verán el escenario real.</p><p class="meta">Si quieres conservar la práctica de los estudiantes, guárdala antes con Menú → Exportar.</p>`,[{label:'Cancelar'},{label:'Salir del estudio',cls:'pri',fn:()=>{
   const b=(R.rec||[]).length?recBuild(R.rec,Infinity):{};state=Object.assign(newState(),{title:R.title,address:R.address,center:R.center,startedAt:R.startedAt,units:R.units,rec:R.rec,phases:R.phases},b);if(R.endedAt)state.endedAt=R.endedAt;
   if(R.phases&&R.phases.length){const p=R.phases[R.phases.length-1];Object.assign(state,JSON.parse(JSON.stringify(p.s)));state.phase=p.id;}
   studyView='prac';studyPin=null;studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
 let stSig='';
-function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
+function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
+  const ms=document.querySelector('#menu [data-menu=studyshow]');if(ms){ms.style.display=inStudy()?'':'none';ms.classList.toggle('on',!!(inStudy()&&state.studyShow));}const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
   const S=state.study,pend=S.groups.filter(g=>!S.sent.includes(g.w)),real=studyView==='real',durS=Math.round(studyDur(S.real)/1000);
   const sig=[studyView,pend.map(g=>g.w).join(),durS].join('|');
   if(sig!==stSig){stSig=sig;
@@ -2903,7 +2911,12 @@ function openStudy(){if(inStudy()){studyEnd();return;}
     <div class="meta">Si eliges un minuto mayor que 0, los estudiantes toman el mando con lo que había en el mapa a esa hora: carros, zonas, mangueras y bitácora.</div>
     ${has?'':'<p style="color:#b91c1c"><b>Este croquis no tiene grabación ni fases:</b> el real se verá siempre igual (el croquis final).</p>'}
     <p class="meta">Inicia el estudio y después crea el lobby (o créalo antes: los que estén conectados verán la práctica).</p>`,[{label:'Cancelar'},{label:'Fases del escenario…',fn:()=>setTimeout(openPhases,50)},{label:'Iniciar modo estudio',cls:'pri',fn:()=>{const v=+$('#stMin').value||0;setTimeout(()=>studyStart(v),50);}}]);}
+let showRO=false;
 function render(){
+  const sh=!inStudy()&&state.studyShow&&state.studyShow.st;
+  document.body.classList.toggle('shown-real',!!sh);
+  if(sh&&!RO){showRO=true;setReadOnly(4);}else if(!sh&&showRO){showRO=false;setReadOnly(0);}
+  if(sh){const p=state;state=Object.assign(newState(),p,sh);try{renderCore();}finally{state=p;}renderStudyBar();return;}
   if(inStudy()&&studyView==='real'){const p=state;state=studyRealAt(studyElView());try{renderCore();}finally{state=p;}renderStudyBar();return;}
   renderCore();renderStudyBar();}
 function renderCore(){
@@ -4464,15 +4477,13 @@ function editStart(){
     ${sim?`<div class="seg simseg"><button data-sim="m5">−5 min</button><button data-sim="back">−1 min</button><button data-sim="${state.sim.p!=null?'play':'pause'}">${state.sim.p!=null?'▶ Reanudar':'❚❚ Pausar'}</button><button data-sim="fwd">+1 min</button><button data-sim="p5">+5 min</button></div>
     <label class="l" style="margin-top:10px">Velocidad</label><div class="seg">${SIM_K.map(k=>`<button data-sim="k${k}" class="${(state.sim.k||1)===k?'on':''}">${k}×</button>`).join('')}</div>`:''}
     ${st?`<label class="l" style="margin-top:12px">Reiniciar la práctica desde el minuto</label><div class="row2"><input id="stMin2" type="number" min="0" max="${Math.round(studyDur(state.study.real)/60000)}" step="1" value="${Math.round(studyElapsed()/60000)}"><button id="stRe">Reiniciar</button></div>
-    <div class="meta">Reemplaza la práctica por el incendio real en ese minuto (mapa, carros y bitácora) y el reloj sigue desde ahí. El real dura ${Math.round(studyDur(state.study.real)/60000)} min.</div>
-    <div class="seg" style="margin-top:10px"><button id="stShow">Mostrar el real a todos</button></div>`:''}
+    <div class="meta">Reemplaza la práctica por el incendio real en ese minuto (mapa, carros y bitácora) y el reloj sigue desde ahí. El real dura ${Math.round(studyDur(state.study.real)/60000)} min.</div>`:''}
     ${st?'':`<div class="seg" style="margin-top:10px"><button data-sim="zero">Partir en cero</button>${sim?'<button data-sim="off">Volver a la hora real</button>':''}</div>`}</div>`:''}`,[
     {label:'Cancelar'},{label:'Guardar inicio',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date(sim?NOW():Date.now());n.setHours(H,M,0,0);if(n.getTime()>NOW()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
   $('#mNow').onclick=()=>{const n=new Date(NOW());$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
   document.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{if(ro)return;if(b.dataset.end==='end'){recTick();addLog({c:'esc',x:'🏁 Incendio finalizado · duración '+hms(NOW()-state.startedAt)});recTick();state.endedAt=NOW();}else{delete state.endedAt;addLog({c:'esc',x:'Incidente reabierto'});}
     skipLog=true;commit();closeModal();try{tick();}catch(e){}editStart();});
   if($('#stRe'))$('#stRe').onclick=()=>{const v=+$('#stMin2').value||0,R=state.study.real;closeModal();studyBegin(R,v);};
-  if($('#stShow'))$('#stShow').onclick=()=>{closeModal();studyReveal();};
   document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{if(ro)return;const k=b.dataset.sim;
     if(k==='zero'){setSim(state.startedAt,true);addLog({c:'man',x:'Reloj de ejercicio: parte en cero ('+hhmm(state.startedAt)+')'});skipLog=false;commit();}
     else if(k==='off'){delete state.sim;skipLog=true;commit();}
@@ -4665,7 +4676,7 @@ function bindUI(){
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;$('#menu').classList.remove('open');
     const k=b.dataset.menu;
     if(k==='lobby'&&window.Lobby)Lobby.open();
-    if(k==='new')newIncident();if(k==='phases')openPhases();if(k==='study')openStudy();if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
+    if(k==='new')newIncident();if(k==='phases')openPhases();if(k==='study')openStudy();if(k==='studyshow')studyShow(!state.studyShow);if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
     if(k==='settings')openSettings();if(k==='help')openHelp();if(k==='grifos'&&mapReady)initGrifos(true);if(k==='offline')openOffline();if(k==='localupd'){if(localInfo&&localInfo.updating)return;fetch('/local/update',{method:'POST'}).then(()=>{toast('Actualizando mapa y grifos en segundo plano. Puedes seguir trabajando.');refreshLocalInfo().then(watchLocalUpdate);}).catch(()=>toast('El programa local no responde.'));}if(k==='present')togglePresent();if(k==='street')$('#btnStreet').click();if(k==='full')$('#btnFull').click();if(k==='discard')discardFork();
     if(k==='theme'){settings.theme=settings.theme==='light'?'dark':'light';saveSettings();applySettings();}
     if(k==='sun')toggleSun();
