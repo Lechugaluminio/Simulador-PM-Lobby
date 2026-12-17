@@ -2992,10 +2992,18 @@ function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest=
   for(const e of P.eventos||[]){if(S.fired[e.id]||e.t>T)continue;S.fired[e.id]=1;ch=true;const ok=soloCond(e.si);(S.br=S.br||{})[e.id]=ok?'si':'no';soloApply(ok?e:e.sino);}
   const now=NOW(),lleg=(S.cola||[]).filter(q=>q.at<=now);
   if(lleg.length){S.cola=S.cola.filter(q=>q.at>now);ch=true;const W=state.addWave;
-    for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;state.units.push({id:uid(),code:q.c,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w});}
-    toast('🚒 Llega'+(lleg.length>1?'n':'')+' '+lleg.map(q=>q.c).join(', ')+' · ubícalo'+(lleg.length>1?'s':'')+' en el mapa',null,7000);state.addWave=W;}
+    for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const d=soloRnd(S.tpl.dotacion||[1,8]);state.units.push({id:uid(),code:q.c,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w,dot0:d,dot1:d});}
+    toast('🚒 Llega'+(lleg.length>1?'n':'')+' '+lleg.map(q=>{const u=state.units.find(x=>x.code===q.c);return q.c+(u&&u.dot0!=null?' ('+u.dot0+')':'');}).join(', ')+' · ubícalo'+(lleg.length>1?'s':'')+' en el mapa',null,7000);state.addWave=W;}
+  if(soloRef(now))ch=true;
   if(ch){skipLog=true;commit();}
   if(P.duracion&&T>=P.duracion)soloEnd(true);}
+const soloRnd=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
+/* con la alarma dada, siguen llegando voluntarios (en particular) que se suman a los carros de su compañía en el lugar */
+function soloRef(now){const S=state.solo,l=soloLvl();if(l<1)return false;const R=S.tpl.refuerzos||{cada:[60,180],n:[1,3],max:12};
+  if(!S.nextRef){S.nextRef=now+soloRnd(R.cada)*1000/l;return true;}if(now<S.nextRef)return false;S.nextRef=now+soloRnd(R.cada)*1000/l;
+  const U=state.units.filter(u=>u.status!=='retirado'&&u.status!=='nocumple'&&(u.dot1??u.dot0??0)<R.max);if(!U.length)return true;
+  const u=U[Math.floor(Math.random()*U.length)],a=u.dot1??u.dot0??0,n=Math.min(soloRnd(R.n),R.max-a);if(u.dot0==null)u.dot0=a;u.dot1=a+n;
+  addLog({c:'carro',x:`Llega${n>1?'n':''} ${n} voluntario${n>1?'s':''} y se suma${n>1?'n':''} al ${u.code}: dotación ${a} → ${u.dot1}`});return true;}
 function soloQueue(l){const S=state.solo,L=(S.tpl.despacho||{})[l]||[],now=NOW();S.cola=S.cola||[];
   for(const [c,eta] of L)if(!state.units.some(u=>u.code===c)&&!S.cola.some(q=>q.c===c))S.cola.push({c,w:String(l),at:now+eta*60000});return L.map(x=>x[0]);}
 function soloPedir(){if(!soloOn()||state.solo.ended)return;const l=soloLvl()+1,D=state.solo.tpl.despacho||{};if(!D[l]){toast('No hay más alarmas en esta plantilla');return;}
@@ -3033,9 +3041,10 @@ let soloSig='';
 function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]');if(mi)mi.textContent=soloOn()?(state.solo.ended?'Evaluación del solitario…':'Terminar el solitario…'):'Jugar en solitario…';
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
-  const cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
+  const pers=state.units.filter(u=>u.status!=='retirado').reduce((a,u)=>a+(+(u.dot1??u.dot0)||0),0);
+  const cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
-    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button>`)
+    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar (dotación de los carros que llegaron)">👥 ${pers}</span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button>`)
     +(cola.length&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
   const ms=document.querySelector('#menu [data-menu=studyshow]');if(ms){ms.style.display=inStudy()?'':'none';ms.classList.toggle('on',!!(inStudy()&&state.studyShow));}const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}

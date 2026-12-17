@@ -184,6 +184,7 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 
 - La Central despacha y cada carro **llega a su hora** (aparece en *Por ubicar*, con aviso); la barra naranja muestra los que vienen *en camino*.
 - **Pedir alarma** en esa barra despacha la siguiente (Alarma de incendio, 2ª, 3ª) con sus propios tiempos de llegada.
+- **Dotación al azar:** cada carro llega con entre 1 y 8 bomberos (queda en *Dotación* del panel del carro). Desde que se da la Alarma de incendio siguen llegando voluntarios en particular, de 1 a 3 cada pocos minutos (más seguido con 2ª y 3ª alarma), que se suman a un carro en el lugar; queda anotado en la bitácora y la barra muestra el total 👥 en el lugar.
 - Lo que informan la Central, los vecinos o los oficiales llega como aviso 📻 y queda en la bitácora: humo, víctimas reportadas, propagación, colapsos, cambios de viento.
 - **Algunos eventos dependen de lo que hagas**: sin una línea a tiempo el fuego crece, sin ByR la víctima no sale, sin línea en la colindante el fuego pasa por el entretecho, sin RIT un MAYDAY dura más.
 - El reloj se pausa o acelera con los controles junto a la hora.
