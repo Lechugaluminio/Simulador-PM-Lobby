@@ -2750,8 +2750,7 @@ function renderPanel(){
       h+=`<label class="l">Conexiones</label><div class="conn">${esc(routeOf(s,true))}</div>`+(c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> Tren ${c.n} · ${esc(trenSummary(c).src)}${c.units.length?' · '+c.units.map(u=>esc(u.code)).join(', '):''}</div>`:'')+
         `<div class="meta">Para conectar: <b>Editar puntos</b> y arrastra la punta sobre el carro, grifo, PAP/PAS o la punta de otra manguera.</div>`;}
     if(s.kind==='fuego'){const pv=pvList(s);
-      h+=`<label class="l">Propagación del fuego (hacia dónde avanza)</label><div class="seg">${PV_DIRS.map((a,i)=>`<button data-act="pv" data-v="${a}" class="${pv.includes(a)?'on':''}">${PV_AR[i]} ${dirName(a)}</button>`).join('')}</div>
-        <div class="meta">Se pueden marcar varias. El fuego avanza con el flujo de los gases calientes: de alta a baja presión y de mayor a menor temperatura (aberturas, cajas de escala, ductos, entretechos).</div>`;}
+      h+=`<label class="l">Propagación del fuego</label><div class="seg">${PV_DIRS.map((a,i)=>`<button data-act="pv" data-v="${a}" class="${pv.includes(a)?'on':''}">${PV_AR[i]} ${dirName(a)}</button>`).join('')}</div>`;}
     if(s.kind==='zhumo'){const d=s.hdir==null?'':String(Math.round(s.hdir/45)*45%360),AR='↑↗→↘↓↙←↖';
       h+=`<label class="l">Dirección del humo (hacia dónde va)</label>${segBtns('hdir',[['','Según viento'],...[0,45,90,135,180,225,270,315].map((a,i)=>[String(a),AR[i]+' '+dirName(a)])],d)}`;}
     if(FLOOR_SHAPES.has(s.kind))h+=floorField(s);
