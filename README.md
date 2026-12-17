@@ -134,6 +134,11 @@ El mapa muestra la planta (el techo), así que los pisos se resuelven como en la
 
 La copia de terreno por QR, el respaldo `.json` y la imagen exportada incluyen los pisos.
 
+#### Capacitación: fases del escenario y reloj de ejercicio
+
+- **Fases del escenario** (Menú → *Fases del escenario*). Cada fase guarda una copia completa del croquis (carros, zonas, mangueras, marcas y bitácora) con la hora del incidente en ese momento. Con la barra ◀ ▶ que aparece sobre la barra inferior, el instructor avanza o retrocede entre fases. En el lobby, todos ven la fase que elige el host. Las fases viajan en el archivo `.json` y en el link del escenario.
+- **Reloj de ejercicio** (clic en *Hora* o *Tiempo*). La hora y el contador siguen al incidente simulado: *Partir en cero* (desde el inicio, en pausa), *Pausar / Reanudar*, *−5 / +5 min* y *Volver a la hora real*. Mientras está activo, la hora se ve en ámbar y todo lo que se anota queda con la hora del ejercicio. Al ir a una fase, el reloj queda en la hora de esa fase y en pausa.
+
 #### Edificios de altura (POE-EFEA)
 
 Con un despacho `10-0-2`, o una estructura de **4 o más pisos**, la app aplica el POE-EFEA (ODD 21-07-16). En el panel de la estructura se puede apagar.

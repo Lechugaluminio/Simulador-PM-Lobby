@@ -49,7 +49,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1;padding:3px 8px;font-family:var(--fc);border-radius:8px}
 .clock small{font-family:var(--fb);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:3px}
 .clock b{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums}
-#elapsedBox{cursor:pointer}
+#elapsedBox,#clockBox{cursor:pointer}
+body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}body.simclk .simtag{display:inline;color:#f59e0b}body.simpause #clockBox b,body.simpause #elapsed{opacity:.55}
 #elapsedBox:hover{background:var(--hover)}
 #summary{font-family:var(--fc);font-size:18px;font-weight:600;white-space:nowrap;padding:0 10px;border-left:2px solid var(--line);border-right:2px solid var(--line);line-height:1.15}
 #summary b{font-weight:800;font-size:22px}
@@ -142,6 +143,10 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #tools button svg{width:23px;height:23px}
 #tools button.on{background:var(--acc);color:var(--accInk)}
 #tools .sep{height:1px;background:var(--line);margin:3px 4px;flex:none}
+#phbar{position:absolute;left:10px;bottom:62px;z-index:5;background:var(--panel);border:1.5px solid #f59e0b;border-radius:12px;box-shadow:var(--shadow);padding:3px;display:flex;gap:2px;align-items:stretch}
+#phbar button{border:0;background:none;color:var(--fg);font:700 13px/1 var(--fb,Arial);padding:8px 10px;border-radius:9px;cursor:pointer}#phbar button:hover:not(:disabled){background:var(--hover)}#phbar button:disabled{opacity:.3}#phbar .phc b{color:#f59e0b;margin-right:4px}
+body.ro #phbar{display:none!important}
+.phl .phr{display:flex;gap:6px;align-items:center;margin:4px 0;padding:4px;border-radius:8px}.phl .phr.on{background:rgba(245,158,11,.15)}.phl .pht{font:700 13px/1 var(--fb,Arial);min-width:44px}.phl input{flex:1;min-width:0}.phl button.danger{color:#dc2626}
 #viewbar{position:absolute;left:10px;bottom:10px;z-index:5;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:4px;display:flex;gap:2px;align-items:stretch}
 #viewbar button{display:flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:700;background:transparent;white-space:nowrap}
 #viewbar button:hover{background:var(--hover)}
@@ -640,7 +645,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <div id="results"></div>
   </div>
   <div id="summary"></div>
-  <div class="clock"><small>Hora</small><b id="clock">--:--:--</b></div>
+  <div class="clock" id="clockBox" title="Hora (clic: reloj de ejercicio)"><small>Hora<span class="simtag"> ejercicio</span></small><b id="clock">--:--:--</b></div>
   <div class="clock" id="elapsedBox" title="Tiempo desde el inicio del incidente (clic para ajustar)"><small>Tiempo</small><b id="elapsed">00:00:00</b></div>
   <span id="forkInfo" title="Copia de terreno: los cambios quedan solo en este celular"><small>Copia de terreno</small><b>tomada <span id="forkAt">--:--</span></b></span>
   <button id="btnChanges" class="tbtn" style="display:none" title="Ver qué cambió respecto del croquis del puesto de comando">Cambios <b id="nChanges">0</b></button>
@@ -663,6 +668,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <button data-menu="new" class="master-only">Nuevo incidente…</button>
     <button data-menu="export" class="master-only">Exportar croquis (.json)</button>
     <button data-menu="import" class="master-only">Importar croquis…</button>
+    <button data-menu="phases" class="master-only">Fases del escenario (capacitación)…</button>
     <button data-menu="present" class="master-only">Modo presentación (P)</button>
     <button data-menu="street">Street View</button>
     <button data-menu="full">Pantalla completa</button>
@@ -765,6 +771,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
       <button data-mode="mk:pas" title="Puesto de abastecimiento secundario (0)"><span class="ic"><span class="m-circ acv">PAS</span></span>Puesto de abastecimiento secundario</button>
       <button data-mode="mk:piscina" title="Piscina (estanque) que alimenta a una BT o a un PAP"><span class="ic"><span class="m-pisc"><svg viewBox="0 0 24 14"><path d="M3 5c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span></span>Piscina</button>
     </div>
+    <div id="phbar" style="display:none"></div>
     <nav id="viewbar">
       <button data-act="orient" title="Girar el mapa para que el lado A quede abajo (A)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/></svg>A abajo</button>
       <div class="pair">
@@ -971,15 +978,19 @@ const FLAME_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.7 5.8 5.9 5.8 11
 /* =========================================================
    Estado
    ========================================================= */
+/* reloj de ejercicio: state.sim={base,t0[,p]} → la hora del ejercicio es base + (ahora real − t0); p = hora congelada si está en pausa */
+const simOn=()=>!!(state&&state.sim&&state.sim.base);
+const NOW=()=>{const S=state&&state.sim;if(!S||!S.base)return Date.now();return S.p!=null?S.p:S.base+(Date.now()-S.t0);};
+function setSim(base,paused){state.sim={base,t0:Date.now()};if(paused)state.sim.p=base;}
 function newState(){return {v:1,title:'',address:'',startedAt:Date.now(),center:null,units:[],shapes:[],marks:[],log:[]};}
 /* =========================================================
    Bitácora: el croquis anota solo lo importante (llegadas, estados, MAYDAY, víctimas, fuego, humo, líneas…) con hora real y T+.
    Un cambio dentro del primer minuto corrige la misma línea; lo que se deshace queda tachado.
    ========================================================= */
 const LOG_JOIN=60000;
-function addLog(e,alt){const L=state.log||(state.log=[]);const now=Date.now();
+function addLog(e,alt){const L=state.log||(state.log=[]);const now=Date.now(),sn=NOW();
   if(e.k){for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.k===e.k&&!x.u&&!x.m){if(now-x.t0<LOG_JOIN){x.x=e.x;if(e.p)x.p=e.p;if(e.c)x.c=e.c;return x;}break;}}}
-  const n={id:uid(),t:e.t||now,t0:now,c:e.c||'esc',x:alt||e.x};if(e.k)n.k=e.k;if(e.p)n.p=e.p;if(e.m)n.m=1;L.push(n);return n;}
+  const n={id:uid(),t:e.t||sn,t0:now,c:e.c||'esc',x:alt||e.x};if(e.k)n.k=e.k;if(e.p)n.p=e.p;if(e.m)n.m=1;L.push(n);return n;}
 const fT=m=>m.piso?' · '+floorTag(m.piso):'';
 const INST_LOG={pm:'7-0 · Puesto de Comando establecido',espera:'12-13 · Zona de espera establecida',acv:'ACV instalada',pap:'PAP instalado',pas:'PAS instalado',piscina:'Piscina instalada'};
 function markLog(m){const t=m.text?' · '+m.text:'';
@@ -1015,7 +1026,7 @@ function syncFnMarks(u,before){
     if(L.includes(f)&&!before.includes(f)&&u.pos){
       if(!state.marks.some(m=>m.kind===k&&m.pos&&distM(m.pos,u.pos)<30)){
         const dy=12/111320,dx=12/(111320*Math.cos(u.pos[1]*Math.PI/180)),side=k==='pap'?1:-1;
-        state.marks.push({id:uid(),kind:k,pos:[u.pos[0]+side*dx,u.pos[1]+dy],text:'',at:Date.now(),fnU:u.id});}}
+        state.marks.push({id:uid(),kind:k,pos:[u.pos[0]+side*dx,u.pos[1]+dy],text:'',at:NOW(),fnU:u.id});}}
     else if(!L.includes(f)&&before.includes(f))state.marks=state.marks.filter(m=>!(m.kind===k&&m.fnU===u.id));}}
 const fnList=u=>(u&&u.fn||'').split(' · ').filter(Boolean);   // un carro puede cumplir varias funciones a la vez
 const hasFn=(u,f)=>fnList(u).includes(f);
@@ -1030,7 +1041,7 @@ function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
     if(!o){added.push(u);continue;}
     if(!o.pos&&u.pos)addLog({c:'carro',k:'ua:'+u.id,x:u.code+(o.arrivedAt?' ubicado de nuevo en el mapa':' llegó a escena'+(u.t63?' (6-3)':'')),p:u.pos,t:u.arrivedAt&&!o.arrivedAt?u.arrivedAt:undefined});
     else if(o.pos&&!u.pos)addLog({c:'carro',x:u.code+' quitado del mapa'});
-    if(o.status!==u.status){if(u.status==='retirado')u.retAt=Date.now();else if(o.status==='retirado')delete u.retAt;}   // hora de desmovilización (SCI-211)
+    if(o.status!==u.status){if(u.status==='retirado')u.retAt=NOW();else if(o.status==='retirado')delete u.retAt;}   // hora de desmovilización (SCI-211)
     if(o.status!==u.status||(o.fn||'')!==(u.fn||''))addLog({c:'carro',k:'us:'+u.id,x:unitLog(u),p:u.pos||undefined});
     if(o.code!==u.code)addLog({c:'carro',k:'uc:'+u.id,x:o.code+' corregido a '+u.code});}
   if(added.length){const byW={};for(const u of added)(byW[u.wave||'D']=byW[u.wave||'D']||[]).push(u.code);
@@ -1042,7 +1053,7 @@ function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
     if(!o){if(d)addLog({k:'m:'+m.id,x:d[0],c:d[1],p:m.pos});continue;}
     if(m.kind==='victima'&&(o.vstate||'')!==(m.vstate||''))addLog({c:'crit',k:'mr:'+m.id,x:(m.vstate==='rescatada'?((m.n||1)>1?m.n+' víctimas rescatadas':'Víctima rescatada'):'Víctima confirmada otra vez')+fT(m),p:m.pos});
     else if((m.kind==='fuego'&&(o.fstate||'')!==(m.fstate||''))||(m.kind==='humo'&&(o.hstate||'')!==(m.hstate||''))){const d2=markLog(m);addLog({c:'esc',k:'mr:'+m.id,x:d2[0]+(m.fstate||m.hstate?'':' (otra vez)'),p:m.pos});}
-    else if(m.kind==='mayday'&&(o.mstate||'')!==(m.mstate||'')){const dur=m.at?Math.round((Date.now()-m.at)/60000):null;
+    else if(m.kind==='mayday'&&(o.mstate||'')!==(m.mstate||'')){const dur=m.at?Math.round((NOW()-m.at)/60000):null;
       addLog({c:'crit',k:'mr:'+m.id,x:(m.mstate==='resuelto'?'MAYDAY resuelto'+fT(m)+(dur!=null?' · duró '+dur+' min':''):'MAYDAY activo otra vez'+fT(m)),p:m.pos});}
     else{const od=markLog(o);if(d&&(!od||od[0]!==d[0]))addLog({k:'m:'+m.id,x:d[0],c:d[1],p:m.pos},(od?'Cambio: ':'')+d[0]);}}
   for(const o of a.marks||[])if(!bM.has(o.id)){if(dropRecent('m:'+o.id))continue;const d=markLog(o);if(d)addLog({c:d[1]==='crit'?'crit':'esc',x:(o.kind==='grifo'?'Grifo desmarcado':'Se quitó: '+d[0])});}
@@ -1087,7 +1098,7 @@ function exportLog(kind){const L=(state.log||[]).slice().sort((p,q)=>p.t-q.t),d=
 /* recordatorio de PAR (opcional, en Ajustes) */
 let parShown=0;
 function checkPAR(){const mins=+settings.parMin||0;if(!mins||fork)return;const L=state.log||[];let last=state.startedAt;for(const e of L)if(!e.u&&/^PAR realizado/i.test(e.x)&&e.t>last)last=e.t;
-  if(Date.now()-last>=mins*60000&&parShown!==last){parShown=last;toast('PAR: control de personal ('+mins+' min)',[{label:'PAR realizado',fn:()=>logManual('PAR realizado')}],120000,{key:'par'});}}
+  if(NOW()-last>=mins*60000&&parShown!==last){parShown=last;toast('PAR: control de personal ('+mins+' min)',[{label:'PAR realizado',fn:()=>logManual('PAR realizado')}],120000,{key:'par'});}}
 function loadState(){
   try{const s=JSON.parse(LS.get(KEY_STATE)||'null');if(s&&Array.isArray(s.units)&&Array.isArray(s.shapes)&&Array.isArray(s.marks))return normState(s);}catch(e){}
   return newState();
@@ -1236,7 +1247,7 @@ function fg(hex){
 function addUnitsFromText(txt){
   const codes=parseCodes(txt);
   if(!codes.length){toast('No encontré códigos de carros (ej: B-21, BX-22, Q-7)');return;}
-  const added=[],dup=[];const now=Date.now();
+  const added=[],dup=[];const now=NOW();
   codes.forEach((c,i)=>{if(state.units.some(u=>u.code===c)){dup.push(c);return;}
     state.units.push({id:uid(),code:c,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:now+i,wave:state.addWave||'D'});added.push(c);});
   if(added.length)commit();
@@ -1333,7 +1344,7 @@ function openDispatch(d,raw){
       <div class="dsp-u">${d.units.map(u=>{const t=typeOf(u.code);return `<span class="dsp-c${have.has(u.code)?' old':''}"><b style="background:${t.color};color:${fg(t.color)}">${esc(u.code)}</b>${u.fn?`<i>${esc(u.fn)}</i>`:''}${u.note?`<em>${esc(u.note)}</em>`:''}</span>`;}).join('')}</div>
     </div>`,
     [{label:'Cancelar'},{label:nNew?`Agregar ${nNew} carro${nNew>1?'s':''}`:'Aplicar',cls:'pri',fn:()=>{
-      const wave=($('#dspWave .on')||{}).dataset?.dw||d.wave,addr=$('#dspAddr').value.trim(),now=Date.now(),added=[];
+      const wave=($('#dspWave .on')||{}).dataset?.dw||d.wave,addr=$('#dspAddr').value.trim(),now=NOW(),added=[];
       d.units.forEach((x,i)=>{if(state.units.some(u=>u.code===x.code))return;
         state.units.push({id:uid(),code:x.code,status:'lugar',fn:x.fn||'',side:'',note:x.note||'',pos:null,arrivedAt:null,addedAt:now+i,wave});added.push(x.code);});
       if(added.length)addLog({c:'esc',x:'Despacho'+(d.tipo?' ('+d.tipo+')':'')+': '+added.join(', ')});
@@ -1346,7 +1357,7 @@ function openDispatch(d,raw){
 }
 function placeUnit(id,pos){
   const u=getUnit(id);if(!u)return;
-  const had=!!u.pos;u.pos=pos;if(!u.arrivedAt)u.arrivedAt=Date.now();if(u.status==='retirado'){u.status='lugar';u.fn='';}
+  const had=!!u.pos;u.pos=pos;if(!u.arrivedAt)u.arrivedAt=NOW();if(u.status==='retirado'){u.status='lugar';u.fn='';}
   if(!had&&u.fn){if(u.status==='lugar')u.status='trabajando';try{syncFnMarks(u,[]);}catch(e){}}
   selected={type:'unit',id};commit();
 }
@@ -1707,7 +1718,7 @@ function fpvGeo(){const fs=[];
     const c=polyCenter(x.coords),P=localProj(c),pts=x.coords.map(P.to);
     for(const d of dirs){const t=d*Math.PI/180,ux=Math.sin(t),uy=Math.cos(t);
       const e=Math.max(3,...pts.map(p=>p[0]*ux+p[1]*uy));            // hasta dónde llega el área en esa dirección
-      const a0=e*0.2,a1=e+Math.max(5,Math.min(25,e*0.45)),h=Math.max(3.5,Math.min(14,(a1-a0)*0.32));   // la punta sale del área: hacia allá avanza
+      const a0=e*0.3,a1=e+Math.max(2.5,Math.min(7,e*0.12)),h=Math.max(3,Math.min(10,(a1-a0)*0.3));   // la punta sale del área: hacia allá avanza
       const tip=[ux*a1,uy*a1],tail=[ux*a0,uy*a0],L=[tip[0]-h*(ux*.82+uy*.57),tip[1]-h*(uy*.82-ux*.57)],R=[tip[0]-h*(ux*.82-uy*.57),tip[1]-h*(uy*.82+ux*.57)];
       fs.push({type:'Feature',properties:{id:x.id,d},geometry:{type:'MultiLineString',coordinates:[[tail,tip].map(P.from),[L,tip,R].map(P.from)]}});}}
   return {type:'FeatureCollection',features:fs};}
@@ -2620,10 +2631,32 @@ function deleteSelected(){
 /* =========================================================
    Render general
    ========================================================= */
+/* ---- fases del escenario (capacitación): fotos del croquis en distintos momentos del incidente ---- */
+const PH_KEYS=['title','address','alarm','units','shapes','marks','log','wind'];
+const phases=()=>Array.isArray(state.phases)?state.phases:[];
+function phaseSnap(){const o={};for(const k of PH_KEYS)if(state[k]!==undefined)o[k]=JSON.parse(JSON.stringify(state[k]));return o;}
+function phaseGo(i){const P=phases()[i];if(!P)return;const keep={phases:state.phases,startedAt:state.startedAt,center:state.center};
+  for(const k of PH_KEYS)delete state[k];Object.assign(state,JSON.parse(JSON.stringify(P.s)),keep);state.phase=P.id;
+  setSim(P.t,true);selected=null;editingId=null;skipLog=true;commit();try{tick();}catch(e){}toast(`Fase ${i+1}/${phases().length} · ${hhmm(P.t)}${P.n?' · '+P.n:''}`,null,3500);}
+function phaseIdx(){return phases().findIndex(p=>p.id===state.phase);}
+function renderPhaseBar(){const b=$('#phbar');if(!b)return;const L=phases(),i=phaseIdx();b.style.display=L.length?'':'none';if(!L.length)return;
+  const P=L[i];b.innerHTML=`<button data-ph="prev" ${i<=0?'disabled':''} title="Fase anterior">◀</button><button data-ph="list" class="phc" title="Fases del escenario">${P?`<b>${i+1}/${L.length}</b> ${hhmm(P.t)}${P.n?' · '+esc(P.n):''}`:`<b>${L.length} fases</b> · fuera de fase`}</button><button data-ph="next" ${i>=L.length-1?'disabled':''} title="Fase siguiente">▶</button>`;}
+function openPhases(){const L=phases(),i=phaseIdx();
+  openModal('Fases del escenario',`<p class="meta" style="margin-top:0">Cada fase guarda el croquis completo (carros, zonas, mangueras, bitácora) en un momento del incidente. Al ir a una fase, el reloj de ejercicio queda en esa hora y en pausa.</p>
+    <div class="phl">${L.map((p,k)=>`<div class="phr${k===i?' on':''}"><span class="pht">${hhmm(p.t)}</span><input data-phn="${k}" value="${esc(p.n||'')}" placeholder="Nombre de la fase"><button data-phg="${k}">Ir</button><button data-phu="${k}" title="Reemplazar con el croquis actual">↻</button><button data-phd="${k}" title="Borrar" class="danger">✕</button></div>`).join('')||'<div class="meta">Aún no hay fases.</div>'}</div>
+    <label class="l" style="margin-top:12px">Nueva fase con el croquis actual</label>
+    <div class="row2"><input id="phT" type="time" step="1" value="${new Date(NOW()).toLocaleTimeString('es-CL',{hour12:false})}" title="Hora del incidente en esta fase"><input id="phN" placeholder="Ej.: 2ª alarma"><button id="phAdd" class="pri">Guardar fase</button></div>`,[{label:'Cerrar'}]);
+  const ref=()=>{closeModal();openPhases();};
+  $('#phAdd').onclick=()=>{const v=$('#phT').value.split(':').map(Number);const d=new Date(NOW());d.setHours(v[0]||0,v[1]||0,v[2]||0,0);let t=d.getTime();if(t<state.startedAt-12*3600e3)t+=864e5;
+    const p={id:uid(),t,n:$('#phN').value.trim(),s:phaseSnap()};state.phases=[...phases(),p].sort((a,b)=>a.t-b.t);state.phase=p.id;skipLog=true;commit();ref();};
+  document.querySelectorAll('[data-phg]').forEach(b=>b.onclick=()=>{closeModal();phaseGo(+b.dataset.phg);});
+  document.querySelectorAll('[data-phu]').forEach(b=>b.onclick=()=>{const p=phases()[+b.dataset.phu];p.s=phaseSnap();state.phase=p.id;skipLog=true;commit();toast('Fase actualizada con el croquis actual');ref();});
+  document.querySelectorAll('[data-phd]').forEach(b=>b.onclick=()=>{const p=phases()[+b.dataset.phd];state.phases=phases().filter(x=>x!==p);if(state.phase===p.id)delete state.phase;if(!state.phases.length)delete state.phases;skipLog=true;commit();ref();});
+  document.querySelectorAll('[data-phn]').forEach(x=>x.onchange=()=>{phases()[+x.dataset.phn].n=x.value.trim();skipLog=true;commit();});}
 function render(){
   TR=computeTrenes();
   if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();syncHandles();}
-  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();
+  renderLists();renderPanel();renderSummary();renderLegend();renderForkUI();syncLive();syncSaac();renderEnRuta();renderLog();renderTrenes();renderPhaseBar();
   const ti=$('#title');if(document.activeElement!==ti)ti.value=state.title||'';
 }
 function renderMapOnly(){TR=computeTrenes();if(mapReady){syncGrifoMoves();syncUnits();syncMarks();pushShapes();syncLabels();syncCols();}renderLists();renderSummary();renderLog();}
@@ -2792,7 +2825,7 @@ function onPanelClick(ev){
     case 'pvi':vicIdx=+v;renderPanel();break;
     case 'pvsex':{const q=vicPac(o);q.sexo=q.sexo===v?'':v;commit();break;}
     case 'pvtri':{const q=vicPac(o);q.tri=q.tri===v?'':v;commit();break;}
-    case 'pvnow':{const q=vicPac(o);q.t=Date.now();commit();break;}
+    case 'pvnow':{const q=vicPac(o);q.t=NOW();commit();break;}
     case 'vstate':o.vstate=v;commit();break;
     case 'earth':{const g=clusterOf(o),all=g.flatMap(x=>x.coords),c=g.length>1?(()=>{const Q=localProj(o.coords[0]);let ax=0,ay=0,aw=0;for(const x of g){const a=areaM2(x.coords)||1e-6,q=Q.to(polyCenter(x.coords));ax+=q[0]*a;ay+=q[1]*a;aw+=a;}return Q.from([ax/aw,ay/aw]);})():polyCenter(o.coords),P=localProj(c),r=Math.max(...all.map(q=>Math.hypot(...P.to(q)))),az=o.azA!=null?o.azA:180,k='ABCD'.indexOf(v);
       const hd=k>=0?(az+90*k+180)%360:0,rg=Math.max(120,r*3.2);
@@ -2809,7 +2842,7 @@ function onPanelClick(ev){
     case 'piso':if(v)o.piso=v;else delete o.piso;commit();break;
     case 'pisoStep':{const sid=sidAt(posOf(o)),st=sid&&getShape(sid);const fl=(st?floorsOf(st):['T','3','2','1']).slice().reverse();let i=fl.indexOf(o.piso||'1');if(i<0)i=fl.indexOf('1');i=Math.max(0,Math.min(fl.length-1,i+(o.piso?+v:0)));o.piso=fl[i];commit();break;}
     case 'efea':{state.efea=!efeaOn();if(state.efea===efeaAuto())delete state.efea;addLog({c:'esc',x:'POE-EFEA '+(efeaOn()?'activado':'desactivado')+' (funciones pre-asignadas)'});commit();break;}
-    case 'lck':{const ck=o.lck=o.lck||{},t=(LOBBY_CK.find(x=>x[0]===v)||[])[1];if(ck[v])delete ck[v];else ck[v]=Date.now();if(!Object.keys(ck).length)delete o.lck;
+    case 'lck':{const ck=o.lck=o.lck||{},t=(LOBBY_CK.find(x=>x[0]===v)||[])[1];if(ck[v])delete ck[v];else ck[v]=NOW();if(!Object.keys(ck).length)delete o.lck;
       addLog({c:'esc',x:'Lobby: '+(ck[v]?'✓ ':'✗ desmarcado: ')+t});commit();break;}
     case 'pisos':{const n=Math.max(1,Math.min(99,(+o.pisos||1)+(+v)));if(n>1)o.pisos=n;else delete o.pisos;commit();break;}
     case 'subt':{const n=Math.max(0,Math.min(20,(+o.subt||0)+(+v)));if(n)o.subt=n;else delete o.subt;commit();break;}
@@ -2833,7 +2866,7 @@ function onPanelInput(ev){
   if(id==='pnCargo'){o.cargo=ev.target.value;delete o.cargoAuto;}
   if(id==='pnDot0'||id==='pnDot1'){const n=ev.target.value===''?null:Math.max(0,Math.round(+ev.target.value));const k=id==='pnDot0'?'dot0':'dot1';if(k==='dot0')delete o.dot0Auto;if(n==null)delete o[k];else o[k]=n;}
   if(id==='pnText'){o.text=ev.target.value;renderMapOnly();}
-  if(VIC_FIELDS[id]){const q=vicPac(o),k=VIC_FIELDS[id];q[k]=ev.target.value;if((k==='lugar'||k==='por')&&q[k].trim()&&!q.t){q.t=Date.now();const el=$('#pvT');if(el)el.textContent=sciFecha(q.t)+' '+hhmm(q.t)+' (automático)';}}
+  if(VIC_FIELDS[id]){const q=vicPac(o),k=VIC_FIELDS[id];q[k]=ev.target.value;if((k==='lugar'||k==='por')&&q[k].trim()&&!q.t){q.t=NOW();const el=$('#pvT');if(el)el.textContent=sciFecha(q.t)+' '+hhmm(q.t)+' (automático)';}}
   if(id==='pnLabel'){o.label=ev.target.value;if(mapReady)syncLabels();}
   if(id==='pnEName'){o.ename=ev.target.value;if(mapReady)syncLabels();}
   if(id==='pnDesc')o.desc=ev.target.value;
@@ -2945,7 +2978,7 @@ function ventGuess(pos,vt){const sid=sidAt(pos)||(()=>{let b=null,bd=80;for(cons
 /* centro de la estructura; si ya hay algo ahí, se corre un poco en espiral para que no queden encima */
 function floorSpot(st){const c=polyCenter(st.coords),P=localProj(c);let n=0;while(n<40){const a=n*2.4,r=n?2.6*Math.sqrt(n):0,q=P.from([Math.cos(a)*r,Math.sin(a)*r]);if(!state.marks.some(m=>m.pos&&distM(m.pos,q)<1.6))return q;n++;}return c;}
 function placeMark(k,pos,piso){
-  const m={id:uid(),kind:k,pos,text:'',at:Date.now()};if(k==='victima'){m.n=1;m.vstate='confirmada';}if(k==='vent'){m.vt=lastVent;m.rot=ventGuess(pos,m.vt);}autoFloor(m);if(piso)m.piso=piso;
+  const m={id:uid(),kind:k,pos,text:'',at:NOW()};if(k==='victima'){m.n=1;m.vstate='confirmada';}if(k==='vent'){m.vt=lastVent;m.rot=ventGuess(pos,m.vt);}autoFloor(m);if(piso)m.piso=piso;
   state.marks.push(m);selected={type:'mark',id:m.id};setMode('select');commit();
   if(k==='texto'||k==='rit'||k==='poi')focusPanel('#pnText');}
 /* Los botones de marcadores (foco, humo, víctima, MAYDAY, instalaciones…) también se pueden arrastrar al mapa, como los carros */
@@ -3005,7 +3038,7 @@ function openWind(){let sel=state.wind&&state.wind.dir!=null?String(Math.round(s
     [{label:'Actualizar pronóstico',fn:()=>{windAt=0;loadWind(true);}},
      ...(state.wind?[{label:'Quitar observado',fn:()=>{delete state.wind;addLog({c:'esc',x:'Viento observado quitado: se usa el pronóstico'});commit();renderWind();}}]:[]),
      {label:'Guardar observado',cls:'pri',fn:()=>{const k=+$('#wKmh').value;if(sel===''){toast('Elige desde dónde viene el viento');return;}
-       state.wind={dir:+sel,kmh:isFinite(k)?k:0,t:Date.now()};addLog({c:'esc',x:`Viento observado: del ${dirName(+sel)}, ${Math.round(state.wind.kmh)} km/h`});commit();renderWind();}}]);
+       state.wind={dir:+sel,kmh:isFinite(k)?k:0,t:NOW()};addLog({c:'esc',x:`Viento observado: del ${dirName(+sel)}, ${Math.round(state.wind.kmh)} km/h`});commit();renderWind();}}]);
   $('#mBody').onclick=(e=>{const b=e.target.closest('[data-wd]');if(!b)return;sel=b.dataset.wd;$$('#mBody [data-wd]').forEach(x=>x.classList.toggle('on',x===b));});}
 function addFire(pos){state.marks.push({id:uid(),kind:'fuego',pos,text:''});commit();}
 function goTo(pos,label,msg,approx){
@@ -4145,10 +4178,25 @@ function askDispatch(){   // al empezar: pegar la publicación de la Central (10
   ta.addEventListener('paste',()=>setTimeout(()=>{const v=ta.value.trim();if(v&&(TWEET_RE.test(v)||(parseDispatch(v)||{}).isDispatch)){closeModal();dispatchFromInput(v);}},0));
 }
 function editStart(){
-  const d=new Date(state.startedAt);
-  openModal('Inicio del incidente',`<p>El contador “Tiempo” corre desde esta hora.</p><div class="row2"><input id="mStart" type="time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"><button id="mNow">Ahora</button></div>`,[
-    {label:'Cancelar'},{label:'Guardar',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date();n.setHours(H,M,0,0);if(n.getTime()>Date.now()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
-  $('#mNow').onclick=()=>{const n=new Date();$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
+  const d=new Date(state.startedAt),sim=simOn(),ro=document.body.classList.contains('ro');
+  const dd=x=>{const t=new Date(x);return pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()+' '+t.toLocaleTimeString('es-CL',{hour12:false});};
+  openModal('Inicio y reloj',`<p>El contador “Tiempo” corre desde el inicio del incidente${sim?' (con la hora del ejercicio)':''}.</p>
+    <label class="l">Inicio del incidente</label><div class="row2"><input id="mStart" type="time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"><button id="mNow">Ahora</button></div>
+    <label class="l" style="margin-top:14px">Reloj de ejercicio</label>
+    <div class="meta" style="margin-bottom:6px">${sim?`Activo · hora del ejercicio <b>${dd(NOW())}</b>${state.sim.p!=null?' · <b>en pausa</b>':''}`:'Para capacitación: la hora y el tiempo siguen al incidente simulado y no al reloj real. Lo que anotes queda con la hora del ejercicio.'}</div>
+    <div class="seg simseg">
+      <button data-sim="zero">Partir en cero</button>
+      ${sim?`<button data-sim="${state.sim.p!=null?'play':'pause'}">${state.sim.p!=null?'▶ Reanudar':'⏸ Pausar'}</button><button data-sim="m5">−5 min</button><button data-sim="p5">+5 min</button><button data-sim="off">Volver a la hora real</button>`:''}
+    </div>`,[
+    {label:'Cancelar'},{label:'Guardar inicio',cls:'pri',fn:()=>{const v=$('#mStart').value;if(!v)return;const [H,M]=v.split(':').map(Number);const n=new Date(sim?NOW():Date.now());n.setHours(H,M,0,0);if(n.getTime()>NOW()+60000)n.setDate(n.getDate()-1);state.startedAt=n.getTime();commit();}}]);
+  $('#mNow').onclick=()=>{const n=new Date(NOW());$('#mStart').value=pad(n.getHours())+':'+pad(n.getMinutes());};
+  document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{if(ro)return;const k=b.dataset.sim,n=NOW();
+    if(k==='zero'){setSim(state.startedAt,true);addLog({c:'man',x:'Reloj de ejercicio: parte en cero ('+hhmm(state.startedAt)+')'});}
+    else if(k==='pause'){state.sim.p=n;}
+    else if(k==='play'){setSim(n);}
+    else if(k==='m5'||k==='p5'){const v=n+(k==='p5'?5:-5)*60000;setSim(Math.max(state.startedAt,v),state.sim.p!=null);}
+    else if(k==='off'){delete state.sim;}
+    skipLog=k!=='zero';commit();closeModal();try{tick();}catch(e){}if(k!=='off')editStart();});
 }
 function openSettings(){
   const rows=settings.types.map(t=>`<tr><td><input class="tp" type="text" value="${esc(t.prefix)}" maxlength="6" style="width:72px;text-transform:uppercase"></td><td><input class="tn" type="text" value="${esc(t.name)}" style="width:100%"></td><td><input class="tc" type="color" value="${esc(t.color)}"></td><td><button class="tdel" title="Quitar">✕</button></td></tr>`).join('');
@@ -4332,7 +4380,7 @@ function bindUI(){
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;$('#menu').classList.remove('open');
     const k=b.dataset.menu;
     if(k==='lobby'&&window.Lobby)Lobby.open();
-    if(k==='new')newIncident();if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
+    if(k==='new')newIncident();if(k==='phases')openPhases();if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
     if(k==='settings')openSettings();if(k==='help')openHelp();if(k==='grifos'&&mapReady)initGrifos(true);if(k==='offline')openOffline();if(k==='localupd'){if(localInfo&&localInfo.updating)return;fetch('/local/update',{method:'POST'}).then(()=>{toast('Actualizando mapa y grifos en segundo plano. Puedes seguir trabajando.');refreshLocalInfo().then(watchLocalUpdate);}).catch(()=>toast('El programa local no responde.'));}if(k==='present')togglePresent();if(k==='street')$('#btnStreet').click();if(k==='full')$('#btnFull').click();if(k==='discard')discardFork();
     if(k==='theme'){settings.theme=settings.theme==='light'?'dark':'light';saveSettings();applySettings();}
     if(k==='sun')toggleSun();
@@ -4362,7 +4410,8 @@ function bindUI(){
   $('#exitPresent').onclick=togglePresent;
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
-  $('#elapsedBox').onclick=editStart;
+  $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
+  $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
   $('#viewTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view,true);});
   $('#baseSeg').addEventListener('click',e=>{const b=e.target.closest('[data-base]');if(!b)return;settings.base=b.dataset.base;saveSettings();applySettings();});
   $('#chkLabels').onchange=e=>{settings.labels=e.target.checked;saveSettings();applySettings();};
@@ -4404,7 +4453,8 @@ function onKey(e){
   if(k==='?'||k==='h')openHelp();
 }
 
-function tick(){checkPAR();$('#clock').textContent=new Date().toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Date.now()-state.startedAt);}
+function tick(){checkPAR();const sim=simOn(),n=NOW();$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(Math.max(0,n-state.startedAt));
+  document.body.classList.toggle('simclk',sim);document.body.classList.toggle('simpause',sim&&state.sim.p!=null);}
 
 /* =========================================================
    Arranque
