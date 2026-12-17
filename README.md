@@ -394,6 +394,7 @@ Quedan en blanco: quién pidió el recurso (1), el **tipo** (4, aún no normado)
 - **Planilla A · Labores por máquina:** un carro por renglón en orden de llegada, con máquina, quién está a cargo, personal (dotación de inicio y final si cambió), si está armado a grifo (*Sí* o *Seco*), función (o su estado si no está trabajando) y ubicación (lado y calle donde está el carro). Más de 26 carros agregan hojas.
 - **Planilla B · Trenes de abastecimiento:** cada tren como en la vista de trenes de la app. A la izquierda, en *Máquinas de ataque*, los carros más cerca del fuego con sus pitones y su grifo (ej: *2P/G*; una trifurcación que solo reparte a pitones se suma a su carro); hacia la derecha los que los alimentan, con conexiones, piscinas y diámetros, hasta el PAP y el PAS.
 - **Planilla C · Croquis del área de trabajo:** la misma vista de calles centrada en la estructura del SCI-201.
+- **Imagen del croquis en las planillas:** se recorta a lo desplegado (estructuras, carros, equipos, líneas y grifos en uso a menos de ~260 m) con la proporción del recuadro de cada planilla, con piezas más chicas, sin rótulos negros y con las pastillas de lados A–D pequeñas, para que se lea bien impreso.
 
 Queda en blanco el nombre y código del oficial de Comandancia que completó el registro. La calle de cada carro se busca en OpenStreetMap (Photon) solo con su ubicación.
 
