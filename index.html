@@ -3759,7 +3759,7 @@ async function renderSnapshot(scale,opt){
     pillBox(g,cx,cy,txt,{fs,h,padX:1.2,bg:'#fff',border:'#111',outer:'#fff',bw:2.5});centerText(g,txt,cx,cy+fs*.03,FONT(800,fs),t.v?'#c00000':'#111');}
   if(!FORM){const vt=vw==='estr'?'VISTA ESTRUCTURA':'VISTA TERRITORIO';g.font=FONT(800,15);const w=g.measureText(vt).width+20;rr(g,10,10,w,26,6);g.fillStyle='rgba(17,17,17,.85)';g.fill();centerText(g,vt,10+w/2,23,FONT(800,15),'#fff');}
   // norte y créditos
-  const br=map.getBearing(),nk=FORM?1.7:1;g.save();g.translate(W-40*nk,40*nk);g.scale(nk,nk);g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.92)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
+  const DF=RC?Math.max(.6,Math.min(1,W/1000)):1,br=map.getBearing(),nk=FORM?1.7*DF:1;g.save();g.translate(W-40*nk,40*nk);g.scale(nk,nk);g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.92)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
   g.rotate(-br*Math.PI/180);g.beginPath();g.moveTo(0,-15);g.lineTo(6,4);g.lineTo(0,1);g.lineTo(-6,4);g.closePath();g.fillStyle='#d62828';g.fill();centerText(g,'N',0,11,FONT(800,11),'#111');g.restore();
   if(FORM){   // barra de escala abajo a la izquierda
     const y=OY+H/2,a=map.unproject([OX+W/2-50,y]),b=map.unproject([OX+W/2+50,y]),mpp=distM([a.lng,a.lat],[b.lng,b.lat])/100;
@@ -3767,12 +3767,12 @@ async function renderSnapshot(scale,opt){
     g.save();rr(g,x0-8,y0-26,len+16+52,40,6);g.fillStyle='rgba(255,255,255,.92)';g.fill();
     g.fillStyle='#111';g.fillRect(x0,y0,len,6);g.fillStyle='#fff';g.fillRect(x0+len/2,y0+1.2,len/2-1.2,3.6);g.fillRect(x0+1.2,y0+1.2,len/2-2.4,3.6);g.fillStyle='#111';g.fillRect(x0+len/2,y0+1.2,len/2-1.2,3.6);
     g.textAlign='left';g.textBaseline='alphabetic';g.font=FONT(800,13);g.fillText('0',x0-3,y0-6);g.textAlign='center';g.fillText(nice>=1000?(nice/1000)+' km':nice+' m',x0+len,y0-6);g.restore();}
-  {const w=settings.wind!==false&&windShown();if(w){const R=26,cw=178,ch=66,x0=W-cw-10,y0=H-18-ch-8;g.save();rr(g,x0,y0,cw,ch,10);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
+  {const w=settings.wind!==false&&windShown();if(w){const R=26,cw=178,ch=66,x0=W-cw-10,y0=H-18-ch-8;g.save();if(DF!==1){g.translate(W,H);g.scale(DF,DF);g.translate(-W,-H);}g.save();rr(g,x0,y0,cw,ch,10);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=1.5;g.strokeStyle='#111';g.stroke();
     const cx=x0+8+R,cy=y0+ch/2;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.stroke();
     g.save();g.translate(cx,cy);g.rotate(-br*Math.PI/180);g.textAlign='center';g.textBaseline='middle';['N','E','S','O'].forEach((l,i)=>{const an=i*Math.PI/2;g.fillStyle=i?'#555':'#d62828';g.font=FONT(800,9);g.fillText(l,Math.sin(an)*(R-7),-Math.cos(an)*(R-7));});g.restore();
     g.save();g.translate(cx,cy);g.rotate((w.dir+180-br)*Math.PI/180);const k=R/32;g.scale(k,k);const ar=new Path2D('M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z');g.fillStyle='#0b84d8';g.fill(ar);g.lineWidth=1.4;g.strokeStyle='#fff';g.stroke(ar);g.restore();
     g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#111';g.font=FONT(800,20);g.fillText(Math.round(w.kmh)+' km/h',cx+R+10,y0+26);g.font=FONT(700,12);g.fillStyle='#444';g.fillText('del '+dirName(w.dir)+(!w.obs&&w.gust!=null?' · ráfagas '+Math.round(w.gust):''),cx+R+10,y0+43);
-    g.font='500 10px Arial, sans-serif';g.fillStyle='#777';g.fillText(w.obs?'viento observado':'viento: Open-Meteo',cx+R+10,y0+58);g.restore();}}
+    g.font='500 10px Arial, sans-serif';g.fillStyle='#777';g.fillText(w.obs?'viento observado':'viento: Open-Meteo',cx+R+10,y0+58);g.restore();g.restore();}}
   g.font='500 11px Arial, sans-serif';g.textAlign='right';g.textBaseline='alphabetic';const cred='Imágenes y calles © Esri · Grifos: Aguas Andinas'+(windData&&settings.wind!==false?' · Viento: Open-Meteo':'')+' · Croquis PM';
   const cw=g.measureText(cred).width+12;g.fillStyle='rgba(255,255,255,.8)';g.fillRect(W-cw,H-18,cw,18);g.fillStyle='#222';g.fillText(cred,W-6,H-5);
   // leyenda de trenes de abastecimiento (si la vista de trenes está activa)
@@ -4293,7 +4293,7 @@ async function sciMapImage(aspect){const tok0=settings.tok;
       else map.jumpTo({bearing:0,pitch:0});}
     renderMapOnly();
     {const sg=shapesGeo();sg.features=sg.features.filter(f=>f.properties.kind!=='zhumo');map.getSource('shapes').setData(sg);}   // sin la zona de humo (se restaura al final con render)
-    settings.tok=Math.min(tok0,.62);
+    settings.tok=Math.min(tok0,.52);
     return await renderSnapshot(rect?3:2,{form:true,rect});
   }finally{
     SNAP_PLAIN=false;settings.tok=tok0;
