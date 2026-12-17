@@ -297,6 +297,7 @@ body:not(.view-terr) .sumb{display:none}
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
 .dirs button{padding:5px 0;font-size:16px}
 .dirs button.on{background:var(--acc);color:var(--accInk)}
+.persb{font:600 13px/1.3 var(--fb,Arial);padding:6px 8px;margin:-2px 0 6px;border-radius:8px;background:var(--hover)}
 .cnt{display:flex;align-items:center;gap:8px}.cnt b{font-size:22px;min-width:28px;text-align:center}.cnt button{width:40px;font-size:20px;padding:4px 0}
 #tools .grp{position:relative}
 #tools .grp .chev{position:absolute;right:3px;top:12px;font-size:10px;opacity:.7}
@@ -745,6 +746,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     </div>
     <div class="sec" style="flex:1">
       <h3>En escena <span class="n" id="nScene">0</span></h3>
+      <div id="persBar" class="persb" style="display:none"></div>
       <div id="sceneList"></div>
     </div>
     <div class="sec">
@@ -1097,9 +1099,10 @@ function shapeLog(x){const l=x.label?' · '+x.label:'';
 const FN_ONLY={'Respaldo':['B','BX','BM'],'iRIT':['Q','B','BX','BM','R'],'Rescate exterior':['M','MX','BM','Q'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J'],'Transporte':['K','J'],'Logística':['K','J']};
 const FN_EXCL=new Set(['S','K','J']);          // estos carros solo tienen sus funciones propias (no las generales como Ventilación)
 const FN_ALIAS={UD:'H'};                        // la UD (descontaminación masiva) se trata como H
-const FN_MULTI={QR:['Q','R']};                  // la QR reúne las funciones de la Q y de la R
+const FN_MULTI={QR:['Q','R'],RX:['RX','R']};                  // la QR reúne las funciones de la Q y de la R
 const unitPrefix=u=>{const p=(String(u&&u.code||'').toUpperCase().match(/^[A-Z]+/)||[''])[0];return FN_ALIAS[p]||p;};
-const fnFor=u=>{const p=unitPrefix(u),ps=FN_MULTI[p]||[p];return settings.functions.filter(f=>FN_ONLY[f]?ps.some(x=>FN_ONLY[f].includes(x)):!ps.every(x=>FN_EXCL.has(x)));};
+const FN_SUG={R:['RIT','ByR'],RX:['RIT','ByR'],QR:['RIT','ByR']};   // funciones propuestas primero según el tipo de carro
+const fnFor=u=>{const p=unitPrefix(u),ps=FN_MULTI[p]||[p],sg=FN_SUG[p]||[];const L=settings.functions.filter(f=>FN_ONLY[f]?ps.some(x=>FN_ONLY[f].includes(x)):!ps.every(x=>FN_EXCL.has(x)));return [...sg.filter(f=>L.includes(f)),...L.filter(f=>!sg.includes(f))];};
 /* función PAP / PAS: pone la pastilla junto al carro si no hay una cerca; si se quita la función, se va la que se puso sola */
 const FN_MARK={'PAP':'pap','PAS':'pas'};
 function syncFnMarks(u,before){
@@ -1759,9 +1762,12 @@ function addShapeLayers(){
   map.addSource('zharrow',{type:'geojson',data:EMPTY});
   map.addSource('fpv',{type:'geojson',data:EMPTY});
   map.addSource('plume',{type:'geojson',data:EMPTY});
+  map.addSource('colhl',{type:'geojson',data:EMPTY});
   const K=k=>['==',['get','kind'],k];
   const L=l=>map.addLayer(l);
   const D=v=>dimP(v);
+  L({id:'colhl-fill',type:'fill',source:'colhl',paint:{'fill-color':'#ffd60a','fill-opacity':.22}});
+  L({id:'colhl-line',type:'line',source:'colhl',paint:{'line-color':'#ffd60a','line-width':4}});
   L({id:'plume-fill',type:'fill',source:'plume',paint:{'fill-color':'#e5e7eb','fill-opacity':['*',['get','o'],2]}});
   L({id:'plume-line',type:'line',source:'plume',filter:['==',['get','edge'],1],paint:{'line-color':'#f3f4f6','line-width':2,'line-dasharray':[3,2],'line-opacity':.9}});
   L({id:'colapso-fill',type:'fill',source:'shapes',filter:K('colapso'),paint:{'fill-color':'#ffd60a','fill-opacity':D(0.13)}});
@@ -2385,6 +2391,18 @@ const mkUnits=new Map(),mkMarks=new Map(),mkLabels=new Map();let vHandles=[];
 /* tiempo dentro con ERA por equipo (pitones, RIT, ByR, escalas, remoción, especialidades): aviso a los 2/3 del tiempo elegido en Ajustes y al cumplirlo */
 const eraMin=()=>+settings.eraMin||30;
 const ERA_MK=new Set([...EQ_KINDS,'rit']);
+/* personal: dotación de los carros (S y X no cuentan: hacen labores propias) y bomberos asignados a cada equipo */
+const NOPERS=new Set(['S','X']);
+const persOk=u=>u.status!=='retirado'&&u.status!=='nocumple'&&!NOPERS.has(unitPrefix(u));
+const dotOf=u=>{const v=u.dot1!=null&&u.dot1!==''?u.dot1:u.dot0;return +v||0;};
+const PER_DEF={byr:2,rit:4,escala:2,evac:2,remocion:2,vent:2,usar:4,hazmat:4,grimp:4,patrim:2,ataque:2};
+const perOk=o=>!!o&&(o.coords?o.kind==='ataque':(ERA_MK.has(o.kind)||o.kind==='vent'));
+const perOf=o=>o.per!=null?+o.per:(PER_DEF[o.kind]||0);
+const perEqs=()=>[...state.marks.filter(m=>m.pos&&(ERA_MK.has(m.kind)||m.kind==='vent')),...state.shapes.filter(x=>x.kind==='ataque')];
+const perUnit=o=>{const cs=parseCodes(o.coords?o.label||'':o.text||'');return cs.find(c=>state.units.some(u=>u.code===c))||null;};
+function persTot(){const U=state.units.filter(persOk),tot=U.reduce((a,u)=>a+dotOf(u),0),eq=perEqs().reduce((a,o)=>a+perOf(o),0);return {tot,eq,disp:tot-eq,hay:U.some(u=>u.dot0!=null&&u.dot0!=='')};}
+const eqName=o=>o.coords?'Línea'+(o.label?' '+o.label:''):o.kind==='vent'?'Ventilación':(MARK_LABEL[o.kind]||o.kind);
+function perBlock(o){const u=perUnit(o);return `<label class="l">Bomberos en el equipo</label><div class="cnt"><button data-act="per" data-v="-1">−</button><b>${perOf(o)}</b><button data-act="per" data-v="1">+</button><span class="meta" style="margin:0">${u?'del '+esc(u):'escribe el carro en el rótulo para descontarlos de su dotación'}</span></div>`;}
 const eraOk=o=>!!o&&(o.coords?o.kind==='ataque':ERA_MK.has(o.kind));
 const eraName=o=>o.coords?'Pitón'+(o.label?' '+o.label:''):(MARK_LABEL[o.kind]||o.kind)+(o.text?' '+o.text:'');
 const eraPos=o=>o.coords?o.coords[o.coords.length-1]:o.pos;
@@ -2516,6 +2534,8 @@ function syncLabels(){
 }
 /* ---- columna de pisos (vista Estructura): un corte del edificio con lo que pasa en cada piso ---- */
 const mkCols=new Map(),colExp=new Set(),colCol=new Set();
+/* al pasar sobre un cuadro de pisos se resalta su estructura en el mapa */
+function colHl(sid){try{const st=sid&&getShape(sid),src=map&&map.getSource('colhl');if(src)src.setData(st?{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[...st.coords,st.coords[0]]]}}]}:EMPTY);}catch(e){}}
 function syncCols(){
   if(!mapReady)return;const seen=new Set(),mc=map.getContainer();
   for(const c of floorCols()){seen.add(c.sid);let r=mkCols.get(c.sid);const isNew=!r;
@@ -2531,6 +2551,7 @@ function syncCols(){
           selected={type:'shape',id:x.id};setMode('select');commit();if(kind==='ataque')focusPanel('#pnLabel');toast((kind==='ataque'?'Pitón':'Acceso')+' en '+floorTag(f)+' (al centro de la estructura): muévelo o conéctalo con Editar puntos');return;}}
         floorSel=!f||(floorSel&&floorSel.sid===el._sid&&floorSel.f===f)?null:{sid:el._sid,f};floorChanged();});
       for(const t of ['mousedown','pointerdown','touchstart','dblclick','contextmenu'])inn.addEventListener(t,ev=>ev.stopPropagation());
+      inn.addEventListener('mouseenter',()=>colHl(el._sid));inn.addEventListener('mouseleave',()=>colHl(null));
       inn.addEventListener('wheel',ev=>{const fl=inn.querySelector('.fl');if(fl&&fl.scrollHeight>fl.clientHeight+1)ev.stopPropagation();},{passive:true});
       inn.addEventListener('pointerdown',ev=>{const hd=ev.target.closest('.fh');if(!hd||ev.target.closest('button')||ev.button>0)return;ev.preventDefault();
         const rc=inn.getBoundingClientRect(),mr=mc.getBoundingClientRect(),x0=rc.left-mr.left,y0=rc.top-mr.top,sx=ev.clientX,sy=ev.clientY;let moved=false,px=null;
@@ -2545,7 +2566,7 @@ function syncCols(){
     r.el._sid=c.sid;
     const sel=floorSel&&floorSel.sid===c.sid?floorSel.f:null,exp=colExp.has(c.sid),col=colCol.has(c.sid),rows=colRows(c.rows,col,sel),tall=rows.length>9,anyEmpty=c.rows.some(x=>x.empty);
     const fl0=r.in.querySelector('.fl'),keep=fl0?fl0.scrollTop:0;
-    const h=`<div class="fh"><span title="Arrastra para mover · doble clic para volver junto al edificio">Pisos</span><span class="hb">${sel?'<button data-f="">Ver todos</button>':''}${anyEmpty||col?`<button data-c="1" class="${col?'act':''}" title="${col?'Mostrar todos los pisos':'Mostrar solo los pisos con algo'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></button>`:''}${tall||exp?`<button data-x="1" title="${exp?'Achicar':'Ver el edificio completo'}">${exp?'⤡':'⤢'}</button>`:''}</span></div>`+
+    const stc=getShape(c.sid),stn=stc&&stc.label?stc.label.split('·')[0].trim():'';const h=`<div class="fh"><span title="Arrastra para mover · doble clic para volver junto al edificio${stc&&stc.label?' · '+esc(stc.label):''}">Pisos${stn?`<small class="fhn"> · ${esc(stn.length>22?stn.slice(0,21)+'…':stn)}</small>`:''}</span><span class="hb">${sel?'<button data-f="">Ver todos</button>':''}${anyEmpty||col?`<button data-c="1" class="${col?'act':''}" title="${col?'Mostrar todos los pisos':'Mostrar solo los pisos con algo'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></button>`:''}${tall||exp?`<button data-x="1" title="${exp?'Achicar':'Ver el edificio completo'}">${exp?'⤡':'⤢'}</button>`:''}</span></div>`+
       '<div class="fl">'+(rows.length?'':'<div class="fgap" style="padding:.4em .55em">Sin novedades aún</div>')+rows.map(x=>x.gap?`<div class="fgap">⋮ ${x.gap} piso${x.gap>1?'s':''}</div>`:`<div class="fr${x.fire?' fire':''}${x.base?' base':''}${sel===x.f?' on':''}${sel&&sel!==x.f?' off':''}" data-f="${x.f}" title="${esc(rowTitle(x))}"><b class="fn">${x.name}</b><span class="ics">${x.base?'<span class="fbase">F−2</span>':''}${
         rowIcons(x).map(([k,n])=>k==='mayday'?'<span class="fmay">MAYDAY</span>':k==='rit'?'<span class="fpill">RIT</span>':k==='mayok'?'<span class="fpill" title="MAYDAY resuelto">✓ MAYDAY</span>':`<i class="fi${k==='victima'?' v':k==='victimaok'?' ok':''}">${ficSVG(k)}${n>1||k==='victima'||k==='victimaok'?'<b>'+n+'</b>':''}</i>`).join('')}${x.notes&&x.notes.length?`<span class="fnote">${esc(x.notes.join(' · '))}</span>`:''}${!x.base&&x.empty?'<span class="fnone">·</span>':''}</span></div>`).join('')+'</div>';
     const changed=r.in._h!==h;if(changed){r.in.innerHTML=h;r.in._h=h;}
@@ -2992,7 +3013,7 @@ function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest=
   for(const e of P.eventos||[]){if(S.fired[e.id]||e.t>T)continue;S.fired[e.id]=1;ch=true;const ok=soloCond(e.si);(S.br=S.br||{})[e.id]=ok?'si':'no';soloApply(ok?e:e.sino);}
   const now=NOW(),lleg=(S.cola||[]).filter(q=>q.at<=now);
   if(lleg.length){S.cola=S.cola.filter(q=>q.at>now);ch=true;const W=state.addWave;
-    for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const d=soloRnd(S.tpl.dotacion||[1,8]);state.units.push({id:uid(),code:q.c,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w,dot0:d,dot1:d});}
+    for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const nu={id:uid(),code:q.c,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w};if(!NOPERS.has(unitPrefix(nu))){const d=soloRnd(S.tpl.dotacion||[1,8]);nu.dot0=d;nu.dot1=d;}state.units.push(nu);}
     toast('🚒 Llega'+(lleg.length>1?'n':'')+' '+lleg.map(q=>{const u=state.units.find(x=>x.code===q.c);return q.c+(u&&u.dot0!=null?' ('+u.dot0+')':'');}).join(', ')+' · ubícalo'+(lleg.length>1?'s':'')+' en el mapa',null,7000);state.addWave=W;}
   if(soloRef(now))ch=true;
   if(ch){skipLog=true;commit();}
@@ -3001,7 +3022,7 @@ const soloRnd=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
 /* con la alarma dada, siguen llegando voluntarios (en particular) que se suman a los carros de su compañía en el lugar */
 function soloRef(now){const S=state.solo,l=soloLvl();if(l<1)return false;const R=S.tpl.refuerzos||{cada:[60,180],n:[1,3],max:12};
   if(!S.nextRef){S.nextRef=now+soloRnd(R.cada)*1000/l;return true;}if(now<S.nextRef)return false;S.nextRef=now+soloRnd(R.cada)*1000/l;
-  const U=state.units.filter(u=>u.status!=='retirado'&&u.status!=='nocumple'&&(u.dot1??u.dot0??0)<R.max);if(!U.length)return true;
+  const U=state.units.filter(u=>persOk(u)&&dotOf(u)<R.max);if(!U.length)return true;
   const u=U[Math.floor(Math.random()*U.length)],a=u.dot1??u.dot0??0,n=Math.min(soloRnd(R.n),R.max-a);if(u.dot0==null)u.dot0=a;u.dot1=a+n;
   addLog({c:'carro',x:`Llega${n>1?'n':''} ${n} voluntario${n>1?'s':''} y se suma${n>1?'n':''} al ${u.code}: dotación ${a} → ${u.dot1}`});return true;}
 function soloQueue(l){const S=state.solo,L=(S.tpl.despacho||{})[l]||[],now=NOW();S.cola=S.cola||[];
@@ -3041,10 +3062,10 @@ let soloSig='';
 function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]');if(mi)mi.textContent=soloOn()?(state.solo.ended?'Evaluación del solitario…':'Terminar el solitario…'):'Jugar en solitario…';
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
-  const pers=state.units.filter(u=>u.status!=='retirado').reduce((a,u)=>a+(+(u.dot1??u.dot0)||0),0);
+  const PT=persTot(),pers=PT.tot+'|'+PT.eq;
   const cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
-    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar (dotación de los carros que llegaron)">👥 ${pers}</span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button>`)
+    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button>`)
     +(cola.length&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
   const ms=document.querySelector('#menu [data-menu=studyshow]');if(ms){ms.style.display=inStudy()?'':'none';ms.classList.toggle('on',!!(inStudy()&&state.studyShow));}const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
@@ -3094,7 +3115,7 @@ function groups(){
 }
 function renderLists(){
   const {tray,scene,out}=groups();
-  $('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;$('#nOut').textContent=out.length;
+  $('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay)pb.innerHTML=`👥 <b>${P.tot}</b> bomberos · <b>${P.eq}</b> en equipos · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> disponibles`;}$('#nOut').textContent=out.length;
   $('#tray').innerHTML=tray.length?tray.map(u=>`<span class="trayit">${chipHTML(u)}${waveTag(u)}</span>`).join(''):'<div class="empty">Sin carros pendientes</div>';
   renderWaveSeg();
   $('#sceneList').innerHTML=scene.length?scene.map(rowHTML).join(''):'<div class="empty">Ningún carro ubicado aún</div>';
@@ -3146,6 +3167,8 @@ function renderPanel(){
       <label class="l">Dotación (bomberos en el carro)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Inicio <input id="pnDot0" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot0??''}" class="dotn"></label>
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Final <input id="pnDot1" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot1??''}" class="dotn"></label></div>
+      ${(()=>{if(!persOk(u))return NOPERS.has(unitPrefix(u))?'<div class="meta">No suma al personal del incendio (labores propias).</div>':'';const E=perEqs().filter(o=>perUnit(o)===u.code&&perOf(o));if(!E.length&&!dotOf(u))return '';const a=E.reduce((x,o)=>x+perOf(o),0);
+        return `<div class="meta">En equipos: <b>${a}</b>${E.length?' ('+E.map(o=>esc(eqName(o))+' '+perOf(o)).join(' · ')+')':''} · disponibles: <b style="color:${dotOf(u)-a<0?'#d00000':'inherit'}">${dotOf(u)-a}</b></div>`;})()}
       <label class="l">Nota (se muestra bajo el carro)</label><input id="pnNote" type="text" value="${esc(u.note)}" placeholder="ej: piso 2 · línea 70 mm · techo">
       ${(()=>{const c=TR&&TR.byUnit.get(u.id);return c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> <b>Tren ${c.n}</b> · ${esc(trenSummary(c).src)}${c.units.length>1?' · con '+c.units.filter(x=>x.id!==u.id).map(x=>esc(x.code)).join(', '):''}</div>`:'';})()}
       ${u.vid?`<div class="meta icm">Central: <b>${esc(ESTADO_TXT[u.est]||u.est||'—')}</b>${u.t63?' · 6-3 '+hhmm(u.t63):''}${u.esp?' · '+esc(u.esp):''}${!u.pos&&u.gps&&!u.t63?' · <b>en camino</b> (GPS)':''}</div>`:''}
@@ -3168,6 +3191,7 @@ function renderPanel(){
       h+=`<label class="l">Compañía / carro (opcional)</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="${m.kind==='escala'?'ej: Q-7 · escala de 10 m lado B':'ej: 7ª Cía. · piso 2'}">`+
         (sc.length?`<div class="seg" style="margin-top:6px">${sc.map(u=>`<button data-act="qtext" data-v="${esc(u.code)}" class="${m.text===u.code?'on':''}">${esc(u.code)}</button>`).join('')}</div>`:'');}
     if(m.kind==='rit')h+=`<label class="l">Compañía / carro a cargo</label><input id="pnText" type="text" value="${esc(m.text||'')}" placeholder="ej: 19ª Cía. · B-19">`;
+    if(perOk(m))h+=perBlock(m);
     if(ERA_MK.has(m.kind))h+=eraBlock(m);
     if(m.kind==='div'){const {inn,out}=hosesAt(m.id);const auto=divAuto(m);
       h+=`<label class="l">Tipo</label>${segBtns('dtype',[['','Automático ('+DIV_T[auto]+')'],...Object.entries(DIV_T)],divT(m)||'')}
@@ -3195,7 +3219,7 @@ function renderPanel(){
       ${s.kind==='zesp'?zespPanel(s):''}<label class="l"${s.kind==='zesp'?' style="display:none"':''}>Rótulo</label><input id="pnLabel" type="text"${s.kind==='zesp'?' style="display:none"':''} value="${esc(s.label||'')}" placeholder="${({ataque:'ej: 52 mm · B-1 (carro o compañía)',abast:'ej: 75 mm · grifo → Z-3 → B-1',corte:'ej: cortada por Carabineros',muro:'ej: muro lado C · 2 pisos',humo:'ej: humo denso piso 2',zhumo:'ej: humo negro denso'})[s.kind]||'ej: Casa 2 pisos · bodega'}">`;
     if(s.kind==='ataque'||s.kind==='abast'){const cur=((s.label||'').match(/\b\d{2,3}\s?mm\b/)||[''])[0].replace(/\s?mm/,' mm');
       h+=`<label class="l">Diámetro</label><div class="seg">${(s.kind==='abast'?ABAST_MM:ATAQUE_MM).map(q=>`<button data-act="quick" data-v="${esc(q)}" class="${q===cur?'on':''}">${esc(q)}</button>`).join('')}</div>`;}
-    if(s.kind==='ataque')h+=eraBlock(s);
+    if(s.kind==='ataque')h+=perBlock(s)+eraBlock(s);
     if(s.kind==='ataque'){
       h+=`<label class="l">Pitón (punta de la línea)</label>${segBtns('lpt',[['','Manual'],['monitor','Monitor'],['espuma','Espuma']],s.pt||'')}`;
       h+=`<label class="l">Color</label><div class="colors">${LINE_COLORS.map(c=>`<button data-act="color" data-v="${c}" class="${c===(s.color||LINE_COLORS[0])?'on':''}" style="--c:${c}" title="${c}"></button>`).join('')}</div>`;
@@ -3251,6 +3275,7 @@ function onPanelClick(ev){
     case 'dtype':if(v)o.dtype=v;else delete o.dtype;delete o.auto;commit();break;
     case 'ptype':o.ptype=v;lastPiton=v;commit();break;
     case 'prot':o.rot=+v;commit();break;
+    case 'per':if(!perOk(o))break;o.per=Math.max(0,perOf(o)+(+v));skipLog=true;commit();break;
     case 'vn':o.n=Math.max(1,(o.n||1)+(+v));if(o.pac&&o.pac.length>o.n)o.pac.length=o.n;if(vicIdx>=o.n)vicIdx=o.n-1;commit();break;
     case 'pvi':vicIdx=+v;renderPanel();break;
     case 'pvsex':{const q=vicPac(o);q.sexo=q.sexo===v?'':v;commit();break;}

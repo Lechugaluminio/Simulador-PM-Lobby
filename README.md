@@ -97,6 +97,10 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
 - **Panel del carro:** estado, una o varias funciones, quién está **a cargo** y la **dotación** al inicio y al final (bomberos en el carro). Estos datos alimentan los formularios SCI-211 y la Planilla A del DPOCI.
 - **Colores y funciones:** se editan en *Ajustes*.
 
+#### Personal: dotación, equipos y disponibles
+
+Cada carro tiene su *Dotación* (inicio y final). Los equipos (líneas de ataque, ByR, RIT, escalas, ventilación, evacuación, remoción y especialidades) tienen un campo **Bomberos en el equipo** con un valor por defecto (2; RIT y especialidades 4) que se ajusta con − y +. Si el rótulo del equipo nombra un carro (`B-9`, `52 mm · B-2`), esos bomberos se descuentan de su dotación. En *Carros → En escena* aparece el resumen **👥 bomberos · en equipos · disponibles**, y el panel de cada carro muestra en qué equipos está su gente y cuántos le quedan (en rojo si asignaste más de los que tiene). Las ambulancias (S) y los carros X no suman al personal: hacen labores propias.
+
 ### 3.2 Estados
 
 | Estado | Cómo se ve | Equivale en la pizarra a |
@@ -128,7 +132,7 @@ El mapa muestra la planta (el techo), así que los pisos se resuelven como en la
 |---|---|
 | Pisos de la estructura | En su panel: pisos (1–99) y subterráneos |
 | Piso de cada elemento | Víctimas, foco, MAYDAY, RIT, texto, fuego, humo, colapso, muro y líneas de ataque tienen botones de *Piso* (S1… P1, P2… Techo). En el mapa llevan la etiqueta `P2`, `S1` o `Techo` |
-| Columna de pisos | Junto al edificio, en la vista Estructura: una fila por piso con **íconos** de lo que pasa en él: llama (fuego), nube (humo), víctima con su cantidad, línea con flecha (líneas trabajando, con cantidad), ventilador azul (inyecta) o gris (extrae), exutorio, triángulo (riesgo de colapso), pastilla RIT, escalas, ByR, remoción y especialidades (USAR, HazMat, GRIMP), víctimas rescatadas en verde, el texto de las notas de ese piso (por ejemplo *Red seca rota*) y pastilla MAYDAY. El **piso fuego −2** se marca solo con la etiqueta `F−2`: ahí se conecta la línea que sube al piso del fuego y espera el RIT. En edificios altos la lista se desplaza con la rueda del mouse y el botón ⤢ la abre completa; al abrirse muestra el piso con fuego. El botón del embudo deja solo los pisos con algo (los demás se resumen como `⋮ 5 pisos`) |
+| Columna de pisos | Junto al edificio, en la vista Estructura. El encabezado dice a qué estructura corresponde (*Pisos · Casa incidente*) y al pasar el mouse sobre el cuadro la estructura se resalta en amarillo en el mapa. Una fila por piso con **íconos** de lo que pasa en él: llama (fuego), nube (humo), víctima con su cantidad, línea con flecha (líneas trabajando, con cantidad), ventilador azul (inyecta) o gris (extrae), exutorio, triángulo (riesgo de colapso), pastilla RIT, escalas, ByR, remoción y especialidades (USAR, HazMat, GRIMP), víctimas rescatadas en verde, el texto de las notas de ese piso (por ejemplo *Red seca rota*) y pastilla MAYDAY. El **piso fuego −2** se marca solo con la etiqueta `F−2`: ahí se conecta la línea que sube al piso del fuego y espera el RIT. En edificios altos la lista se desplaza con la rueda del mouse y el botón ⤢ la abre completa; al abrirse muestra el piso con fuego. El botón del embudo deja solo los pisos con algo (los demás se resumen como `⋮ 5 pisos`) |
 | Mover la columna | Se arrastra desde su encabezado negro y queda en ese lugar respecto del edificio, aunque se cambie de vista o de zoom; doble clic en el encabezado la devuelve a su lugar |
 | Ver un piso | Clic en una fila: todo lo que está dentro del perímetro del edificio y no es de ese piso se atenúa, incluidos pitones, mangueras y accesos sin piso (de una línea que entra desde la calle solo se atenúa el tramo de adentro) (lo de afuera y la vista Territorio no cambian; un MAYDAY activo nunca se atenúa) y lo que se agregue dentro del edificio queda en ese piso. *Ver todos* vuelve a mostrar todo |
 
@@ -184,7 +188,7 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 
 - La Central despacha y cada carro **llega a su hora** (aparece en *Por ubicar*, con aviso); la barra naranja muestra los que vienen *en camino*.
 - **Pedir alarma** en esa barra despacha la siguiente (Alarma de incendio, 2ª, 3ª) con sus propios tiempos de llegada.
-- **Dotación al azar:** cada carro llega con entre 1 y 8 bomberos (queda en *Dotación* del panel del carro). Desde que se da la Alarma de incendio siguen llegando voluntarios en particular, de 1 a 3 cada pocos minutos (más seguido con 2ª y 3ª alarma), que se suman a un carro en el lugar; queda anotado en la bitácora y la barra muestra el total 👥 en el lugar.
+- **Dotación al azar:** cada carro llega con entre 1 y 8 bomberos (S y X no llevan conteo) (queda en *Dotación* del panel del carro). Desde que se da la Alarma de incendio siguen llegando voluntarios en particular, de 1 a 3 cada pocos minutos (más seguido con 2ª y 3ª alarma), que se suman a un carro en el lugar; queda anotado en la bitácora y la barra muestra el total 👥 en el lugar.
 - Lo que informan la Central, los vecinos o los oficiales llega como aviso 📻 y queda en la bitácora: humo, víctimas reportadas, propagación, colapsos, cambios de viento.
 - **Algunos eventos dependen de lo que hagas**: sin una línea a tiempo el fuego crece, sin ByR la víctima no sale, sin línea en la colindante el fuego pasa por el entretecho, sin RIT un MAYDAY dura más.
 - El reloj se pausa o acelera con los controles junto a la hora.
