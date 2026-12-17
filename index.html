@@ -112,6 +112,7 @@ body.side-log #sideCarros{display:none}body.side-log #sideLog{display:flex}
 #logList{flex:1;overflow:auto;min-height:120px;margin:0 -14px;border-top:1px solid var(--line)}
 .lg{display:flex;gap:9px;padding:7px 14px 7px 10px;border-bottom:1px solid var(--line);border-left:4px solid transparent;font-size:14px;line-height:1.25;cursor:default}
 .mw .era.mk,.lblw .era{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);background:#0b84d8;color:#fff;font:800 11px/1 var(--fb,Arial);padding:3px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none}.lblw .era{position:static;display:inline-block;transform:none;margin-left:5px;vertical-align:middle}
+.tok .wlv{position:absolute;left:8%;right:8%;bottom:-6px;height:5px;background:rgba(0,0,0,.55);border-radius:3px;overflow:hidden;border:1px solid #fff}.tok .wlv i{display:block;height:100%;width:100%;background:#0b84d8}
 .tok .era{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);background:#0b84d8;color:#fff;font:800 11px/1 var(--fb,Arial);padding:3px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}.era.warn{background:#f59e0b!important;color:#111!important}.era.max{background:#dc2626!important;color:#fff!important;animation:blink 1s steps(2) infinite}
 #panel .era-p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#panel .era-p .era{background:#0b84d8;color:#fff;font:800 15px/1 var(--fb,Arial);padding:6px 9px;border-radius:8px}
 .lg .lstar{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0 2px;opacity:0}.lg:hover .lstar,.lg .lstar.on{opacity:1}.lg .lstar.on{color:#f59e0b}.lg:has(.lstar.on){background:rgba(245,158,11,.08)}body.ro .lg .lstar:not(.on){display:none}
@@ -1007,7 +1008,7 @@ function autoFloor(o){if(!floorSel||settings.view!=='estr'||!canFloor(o))return;
 function floorField(o){const sid=sidAt(posOf(o)),st=sid&&getShape(sid);const fl=(st?floorsOf(st):['T','3','2','1']).slice().reverse();
   if(fl.length<=9)return `<label class="l">Piso</label>${segBtns('piso',[['','Sin piso'],...fl.map(f=>[f,floorTag(f)])],o.piso||'')}`;
   return `<label class="l">Piso</label><div class="cnt"><button data-act="pisoStep" data-v="-1">−</button><b style="min-width:70px">${o.piso?floorTag(o.piso):'Sin piso'}</b><button data-act="pisoStep" data-v="1">+</button><button data-act="piso" data-v="" style="width:auto;font-size:14px;padding:6px 10px">Sin piso</button></div>`;}
-const shapeText=(x,vw)=>x.kind==='zrm'?['ZRM',x.label||''].filter(Boolean).join(' · '):x.kind==='zesp'?zespName(x):[(vw||settings.view)==='estr'&&FLOOR_SHAPES.has(x.kind)&&x.piso?floorTag(x.piso):'',x.label||''].filter(Boolean).join(' · ');
+const shapeText=(x,vw)=>x.kind==='zrm'?['ZRM',x.label||''].filter(Boolean).join(' · '):x.kind==='zesp'?zespName(x):[(vw||settings.view)==='estr'&&FLOOR_SHAPES.has(x.kind)&&x.piso?floorTag(x.piso):'',x.label||'',x.kind==='ataque'&&!lineWet(x)?'sin agua':''].filter(Boolean).join(' · ');
 function withMM(label,v){label=(label||'').trim().replace(/\bLDH\s*/i,'');const re=/\b\d{2,3}\s?mm\b/;if(re.test(label))return label.replace(re,v);return label?v+' · '+label:v;}
 const DIRS=[['0','↑'],['45','↗'],['90','→'],['135','↘'],['180','↓'],['225','↙'],['270','←'],['315','↖']];
 const ACC_COLOR='#111111';   // accesos: flecha cuyo cuerpo es una escala
@@ -1816,8 +1817,8 @@ function addShapeLayers(){
   L({id:'acceso-rung',type:'line',source:'shapes',filter:K('acceso'),paint:{'line-color':ACC_COLOR,'line-width':12.5,'line-dasharray':[0.26,1.25],'line-opacity':D(1)},layout:{'line-cap':'butt','line-join':'round'}});
   L({id:'acceso-rail1',type:'line',source:'shapes',filter:K('acceso'),paint:{'line-color':ACC_COLOR,'line-width':2.8,'line-offset':6,'line-opacity':D(1)},layout:{'line-join':'round'}});
   L({id:'acceso-rail2',type:'line',source:'shapes',filter:K('acceso'),paint:{'line-color':ACC_COLOR,'line-width':2.8,'line-offset':-6,'line-opacity':D(1)},layout:{'line-join':'round'}});
-  L({id:'ataque-casing',type:'line',source:'shapes',filter:K('ataque'),paint:{'line-color':'#ffffff','line-width':9,'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
-  L({id:'ataque-line',type:'line',source:'shapes',filter:K('ataque'),paint:{'line-color':['get','color'],'line-width':5,'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
+  L({id:'ataque-casing',type:'line',source:'shapes',filter:K('ataque'),paint:{'line-color':'#ffffff','line-width':9,'line-opacity':['case',['==',['get','seco'],1],.35,D(1)]},layout:{'line-cap':'round','line-join':'round'}});
+  L({id:'ataque-line',type:'line',source:'shapes',filter:K('ataque'),paint:{'line-color':['case',['==',['get','seco'],1],'#9ca3af',['get','color']],'line-width':5,'line-opacity':['case',['==',['get','seco'],1],.6,D(1)]},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'tren-casing',type:'line',source:'shapes',filter:['has','tc'],paint:{'line-color':'#000','line-width':13,'line-opacity':D(.85)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'tren-line',type:'line',source:'shapes',filter:['has','tc'],paint:{'line-color':['get','tc'],'line-width':7,'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'arrows',type:'symbol',source:'arrows',layout:{'icon-image':['get','icon'],'icon-size':['case',['==',['get','acc'],1],1.5,1],'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true},paint:{'icon-opacity':D(1)}});
@@ -1850,7 +1851,7 @@ const EST_TONES=['#ffb703','#ffc53d','#f5a300','#ffcf5c','#ffad14','#ffbd2e','#f
 function estTones(st){const m=new Map();for(const g of structClusters(st))g.forEach((s,i)=>m.set(s.id,EST_TONES[i%EST_TONES.length]));return m;}
 function shapesGeo(){const fs=[];const ET=estTones();
   for(const s of state.shapes){if(!s.coords||s.coords.length<2)continue;
-    const props=Object.assign({id:s.id,kind:s.kind,color:s.color||LINE_COLORS[0],dim:isDim(s)?1:0},s.kind==='estructura'&&ET.has(s.id)?{ec:ET.get(s.id)}:{},s.kind==='zesp'?{ecolor:zespColor(s)}:{},isLDH(s)?{ldh:1}:{},trenOn()&&TR&&TR.byShape.get(s.id)?{tc:trenColor(TR.byShape.get(s.id))}:{});
+    const props=Object.assign({id:s.id,kind:s.kind,seco:s.kind==='ataque'&&!lineWet(s)?1:0,color:s.color||LINE_COLORS[0],dim:isDim(s)?1:0},s.kind==='estructura'&&ET.has(s.id)?{ec:ET.get(s.id)}:{},s.kind==='zesp'?{ecolor:zespColor(s)}:{},isLDH(s)?{ldh:1}:{},trenOn()&&TR&&TR.byShape.get(s.id)?{tc:trenColor(TR.byShape.get(s.id))}:{});
     if(POLY_KINDS.includes(s.kind)&&s.coords.length>=3){fs.push({type:'Feature',properties:props,geometry:{type:'Polygon',coordinates:[[...s.coords,s.coords[0]]]}});continue;}
     // con un piso elegido, de una línea que no es de ese piso solo se atenúa el tramo dentro del edificio
     const st=props.dim&&LINE_SPLIT.has(s.kind)&&floorSel&&getShape(floorSel.sid);
@@ -2433,7 +2434,7 @@ function tokenHTML(u,mini){
   const t=typeOf(u.code);
   const badge=[u.status==='retirandose'?'Se retira':(u.status==='nocumple'?'No cumple':''),u.fn].filter(Boolean).join(' · ');
   const bd=(!mini&&(badge||u.note))?`<span class="bd">${esc(badge)}${u.note?`<i>${esc(u.note)}</i>`:''}</span>`:'';
-  return `<div class="tok st-${u.status}${hasFn(u,'RIT')?' rit':''}" style="--c:${t.color};--fg:${fg(t.color)}">${XSTAT.includes(u.status)?XSVG:''}<span class="cd">${esc(u.code)}</span>${bd}</div>`;
+  return `<div class="tok st-${u.status}${hasFn(u,'RIT')?' rit':''}" style="--c:${t.color};--fg:${fg(t.color)}">${XSTAT.includes(u.status)?XSVG:''}<span class="cd">${esc(u.code)}</span>${bd}${!mini&&aguaOn()&&pumpOf(u)?`<span class="wlv" data-agua="${u.id}" style="display:none"><i></i></span>`:''}</div>`;
 }
 const PITON_SVG='<svg viewBox="0 0 24 24"><path d="M12 2.5l5 7.5h-3.2v11.5h-3.6V10H7z" fill="#fff" stroke="#0a2a66" stroke-width="1" stroke-linejoin="round"/></svg>';
 const VIC_SVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="3" fill="#111"/><path d="M12 9.5v6.5M7 12.5h10M8.5 22l3.5-6 3.5 6" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2973,6 +2974,75 @@ function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',
   studyView='prac';studyPin=null;studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
 let stSig='';
 /* =========================================================
+   Control de agua: cada bomba tiene estanque y capacidad de bomba; las líneas de ataque gastan según su diámetro;
+   los grifos y las líneas de abastecimiento traen agua. Si sale más de lo que entra, el estanque baja; vacío, las líneas
+   pierden presión ("sin agua"). Siempre activo en solitario; en un incidente se enciende en Ajustes.
+   Valores aproximados, editables por plantilla ("agua": {...}).
+   ========================================================= */
+const AGUA_DEF={pump:{B:[3000,3000],BX:[2500,2000],BM:[2000,3000],BT:[10000,3000],Z:[15000,1500]},   // [estanque L, bomba L/min]
+  line:{38:350,45:450,52:500,70:900,monitor:1900},hose:{75:1200,110:2500,125:4000},grifo:1500,wet:.6};
+const aguaCfg=()=>{const t=soloOn()&&state.solo.tpl&&typeof state.solo.tpl.agua==='object'?state.solo.tpl.agua:{};return {pump:Object.assign({},AGUA_DEF.pump,t.pump),line:Object.assign({},AGUA_DEF.line,t.line),hose:Object.assign({},AGUA_DEF.hose,t.hose),grifo:t.grifo||AGUA_DEF.grifo,wet:t.wet||AGUA_DEF.wet};};
+const aguaOn=()=>!!(settings.agua||(soloOn()&&state.solo.tpl&&state.solo.tpl.agua!==false));
+const pumpOf=u=>aguaCfg().pump[unitPrefix(u)]||null;
+const lineQ=s=>{const C=aguaCfg();if(s.pt==='monitor')return C.line.monitor;const mm=mmOf(s);return C.line[mm]||C.line[52];};
+const hoseQ=s=>{const C=aguaCfg(),mm=isLDH(s)?125:mmOf(s);return C.hose[mm]||(mm>=125?C.hose[125]:mm>=110?C.hose[110]:C.hose[75]);};
+let AG={line:{},unit:{}};   // último cálculo (no se guarda)
+function aguaCalc(dtS){
+  const C=aguaCfg(),A=state.agua=state.agua||{L:{},f:{}};A.L=A.L||{};A.f=A.f||{};
+  const U=new Map(state.units.filter(u=>u.pos&&u.status!=='retirado').map(u=>['u:'+u.id,u])),M=new Map(state.marks.map(m=>['m:'+m.id,m]));
+  const key=r=>r&&(r.t+':'+r.id),isG=k=>{const m=M.get(k);return !!m&&m.kind==='grifo';};
+  const E=[],L=[],out=new Map(),inc=new Map(),add=(m,k,v)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(v);};
+  for(const s of state.shapes){
+    if(s.kind==='abast'&&s.att){let seq=Object.keys(s.att).map(Number).sort((a,b)=>a-b).map(i=>key(s.att[i])).filter(k=>U.has(k)||M.has(k));
+      if(seq.length>=2&&isG(seq[seq.length-1])&&!isG(seq[0]))seq.reverse();
+      for(let i=0;i+1<seq.length;i++){const e={a:seq[i],b:seq[i+1],cap:hoseQ(s),s};E.push(e);add(out,e.a,e);add(inc,e.b,e);}}
+    if(s.kind==='ataque'){const k=s.att&&key(s.att[0]);const l={s,src:k&&(U.has(k)||M.has(k))?k:null,q:lineQ(s),f:0};L.push(l);if(l.src)add(out,l.src,l);}}
+  const pump=k=>{const u=U.get(k);return u?pumpOf(u):null;};
+  const memo=new Map(),dem=(k,d)=>{if(memo.has(k))return memo.get(k);if(d>30)return 0;memo.set(k,0);
+    let v=0;for(const o of out.get(k)||[])v+=o.q!=null?o.q:Math.min(o.cap,dem(o.b,d+1));const p=pump(k);if(p)v=Math.min(v,p[1]);memo.set(k,v);return v;};
+  // orden: desde los grifos hacia abajo
+  const nodes=new Set([...U.keys(),...[...M.keys()].filter(k=>{const m=M.get(k);return m.kind==='grifo'||m.kind==='div';})]);
+  const indeg=new Map([...nodes].map(k=>[k,(inc.get(k)||[]).filter(e=>nodes.has(e.a)).length])),Q=[...nodes].filter(k=>!indeg.get(k)),ord=[];
+  while(Q.length){const k=Q.shift();ord.push(k);for(const e of out.get(k)||[])if(e.b&&nodes.has(e.b)){indeg.set(e.b,indeg.get(e.b)-1);if(!indeg.get(e.b))Q.push(e.b);}}
+  for(const k of nodes)if(!ord.includes(k))ord.push(k);
+  const flowIn=new Map(),res={line:{},unit:{}};
+  for(const k of ord){const inflow=flowIn.get(k)||0,O=out.get(k)||[];let raw=0;for(const o of O)raw+=o.q!=null?o.q:Math.min(o.cap,dem(o.b,0));
+    const m=M.get(k),p=pump(k);let avail;
+    if(m&&m.kind==='grifo')avail=m.seco?0:(m.q!=null?+m.q:C.grifo);
+    else if(p){const id=k.slice(2);if(A.L[id]==null)A.L[id]=p[0];avail=A.L[id]>0?p[1]:Math.min(p[1],inflow);}
+    else avail=inflow;
+    const o2=Math.min(avail,raw),r=raw>0?o2/raw:0;
+    for(const o of O){if(o.q!=null)o.f=o.q*r;else{const f=Math.min(o.cap,dem(o.b,0))*r;flowIn.set(o.b,(flowIn.get(o.b)||0)+f);}}
+    if(p){const id=k.slice(2);A.L[id]=Math.max(0,Math.min(p[0],A.L[id]+(inflow-o2)*dtS/60));res.unit[id]={tank:A.L[id],cap:p[0],pump:p[1],in:inflow,out:o2,dem:raw};}
+    else if(U.has(k))res.unit[k.slice(2)]={in:inflow,out:o2,dem:raw,nopump:1};}
+  for(const l of L)res.line[l.s.id]={q:l.q,f:l.src?l.f:0,src:l.src,r:l.src?l.f/l.q:0};
+  return res;}
+const lineWet=s=>!aguaOn()||!s||s.kind!=='ataque'||((AG.line[s.id]||{}).r||0)>=aguaCfg().wet;
+let aguaSave=0,aguaSig='';
+function aguaTick(){if(!aguaOn()){if(aguaSig){aguaSig='';AG={line:{},unit:{}};}return;}
+  const A=state.agua=state.agua||{L:{},f:{}},now=NOW(),dt=A.t?Math.max(0,Math.min(600,(now-A.t)/1000)):0;A.t=now;
+  AG=aguaCalc(dt);aguaDom();
+  const host=!((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork);let ch=false;
+  if(host){A.f=A.f||{};
+    for(const [id,x] of Object.entries(AG.unit)){if(x.nopump)continue;const u=state.units.find(q=>q.id===id);if(!u)continue;const pc=x.tank/x.cap,net=x.out-x.in;
+      if(pc<=.25&&net>0&&!A.f['w25:'+id]){A.f['w25:'+id]=1;ch=true;addLog({c:'crit',x:`${u.code}: estanque al ${Math.round(pc*100)}% (quedan ~${Math.max(1,Math.round(x.tank/net))} min de agua)`,p:u.pos});toast(`💧 ${u.code}: estanque al ${Math.round(pc*100)}%`,null,8000);}
+      if(pc>.5&&A.f['w25:'+id]){delete A.f['w25:'+id];ch=true;}
+      if(x.tank<=0&&x.dem>x.in+1&&!A.f['w0:'+id]){A.f['w0:'+id]=1;ch=true;addLog({c:'crit',x:`${u.code} sin agua en el estanque: sus líneas solo reciben lo que entra (${Math.round(x.in)} L/min de ${Math.round(x.dem)})`,p:u.pos});toast(`💧 ${u.code} sin agua en el estanque`,null,10000);}
+      if(x.tank>0&&A.f['w0:'+id]){delete A.f['w0:'+id];ch=true;}}
+    for(const s of state.shapes){if(s.kind!=='ataque')continue;const w=lineWet(s),k='dry:'+s.id;
+      if(!w&&!A.f[k]){A.f[k]=1;ch=true;const x=AG.line[s.id];addLog({c:'crit',x:`Línea ${s.label||''} ${x&&x.src?'sin presión (recibe '+Math.round(x.f)+' de '+x.q+' L/min)':'sin agua: no está conectada a un carro'}`.replace(/\s+/g,' '),p:s.coords[s.coords.length-1]});}
+      else if(w&&A.f[k]){delete A.f[k];ch=true;addLog({c:'esc',x:`Línea ${s.label||''} con agua otra vez`.replace(/\s+/g,' '),p:s.coords[s.coords.length-1]});}}}
+  const sig=state.shapes.filter(s=>s.kind==='ataque').map(s=>s.id+(lineWet(s)?1:0)).join();
+  if(sig!==aguaSig){aguaSig=sig;try{pushShapes();syncLabels();}catch(e){}if(selected)try{renderPanel();}catch(e){}}
+  if(host&&(ch||Date.now()-aguaSave>15000)){aguaSave=Date.now();skipLog=true;commit();}}
+function aguaDom(){document.querySelectorAll('[data-agua]').forEach(el=>{const x=AG.unit[el.dataset.agua];if(!x||x.nopump){el.style.display='none';return;}el.style.display='';const pc=Math.round(x.tank/x.cap*100);
+  const i=el.firstElementChild;i.style.width=pc+'%';i.style.background=pc>50?'#0b84d8':pc>25?'#f59e0b':'#dc2626';el.title=`Estanque ${Math.round(x.tank)} / ${x.cap} L · entra ${Math.round(x.in)} · sale ${Math.round(x.out)} L/min`;});}
+const nf=v=>Math.round(v).toLocaleString('es-CL');
+function aguaUnitHTML(u){if(!aguaOn())return '';const x=AG.unit[u.id],p=pumpOf(u);if(!p)return '';if(!x)return `<div class="meta">💧 Estanque ${nf(p[0])} L · bomba ${nf(p[1])} L/min (al ubicarlo en el mapa)</div>`;
+  const net=x.out-x.in;return `<div class="meta">💧 Estanque <b>${nf(x.tank)}</b> / ${nf(x.cap)} L · entra <b>${nf(x.in)}</b> · sale <b>${nf(x.out)}</b> L/min · bomba ${nf(x.pump)} L/min${net>1&&x.tank>0?` · <b style="color:#d97706">se vacía en ~${Math.max(1,Math.round(x.tank/net))} min</b>`:''}${x.tank<=0&&x.dem>x.in+1?' · <b style="color:#d00000">sin agua en el estanque</b>':''}</div>`;}
+function aguaLineHTML(s){if(!aguaOn())return '';const x=AG.line[s.id];if(!x)return '';
+  return `<div class="meta">💧 Caudal ${nf(x.q)} L/min${mmOf(s)?' ('+mmOf(s)+' mm)':s.pt==='monitor'?' (monitor)':' (52 mm por defecto)'} · ${!x.src?'<b style="color:#d00000">sin agua: conéctala a un carro con Editar puntos</b>':x.r>=aguaCfg().wet?'recibe <b>'+nf(x.f)+'</b>':'<b style="color:#d00000">sin presión: recibe '+nf(x.f)+'</b>'}</div>`;}
+/* =========================================================
    Modo solitario: una plantilla de escenario corre sola con el reloj del ejercicio.
    La Central despacha, los carros llegan a su hora, los eventos ocurren (algunos según lo que hizo el jugador)
    y el jugador responde con las herramientas normales: ubicar carros, desplegar equipos, pedir alarmas.
@@ -2994,8 +3064,8 @@ function soloCond(c){if(!c)return true;const S=state.solo,T=soloMin(),seen=S.see
     else if(k==='alarmaAntes')ok=Object.entries(v).every(([l,m])=>S.req&&S.req[l]!=null&&(S.req[l]-state.startedAt)/60000<=m);
     else if(k==='equipo')ok=[].concat(v).every(q=>state.marks.some(m=>m.kind===q&&m.pos));
     else if(k==='antes')ok=Object.entries(v).every(([q,m])=>seen[q]!=null&&seen[q]<=m);
-    else if(k==='lineas')ok=state.shapes.filter(s=>s.kind==='ataque').length>=v;
-    else if(k==='lineaEn')ok=[].concat(v).every(id=>{const p=soloObj(id);return p&&p.coords&&state.shapes.some(s=>s.kind==='ataque'&&s.coords&&s.coords.length&&soloPip(s.coords[s.coords.length-1],p.coords));});
+    else if(k==='lineas')ok=state.shapes.filter(s=>s.kind==='ataque'&&lineWet(s)).length>=v;
+    else if(k==='lineaEn')ok=[].concat(v).every(id=>{const p=soloObj(id);return p&&p.coords&&state.shapes.some(s=>s.kind==='ataque'&&lineWet(s)&&s.coords&&s.coords.length&&soloPip(s.coords[s.coords.length-1],p.coords));});
     else if(k==='enEscena')ok=state.units.filter(u=>u.pos).length>=v;
     else if(k==='nota')ok=(state.log||[]).some(e=>!e.u&&(e.m||e.les)&&new RegExp(v,'i').test(e.x));
     else if(k==='rama')ok=Object.entries(v).every(([id,r])=>(S.br||{})[id]===r);
@@ -3008,9 +3078,9 @@ function soloCond(c){if(!c)return true;const S=state.solo,T=soloMin(),seen=S.see
   return true;}
 /* registra el primer minuto en que aparece cada equipo y la cantidad de líneas, para las condiciones "antes" */
 function soloSeen(){const S=state.solo,T=Math.round(soloMin()*10)/10;S.seen=S.seen||{};let ch=false;const put=k=>{if(S.seen[k]==null){S.seen[k]=T;ch=true;}};
-  for(const m of state.marks)if(m.pos)put(m.kind);const nl=state.shapes.filter(s=>s.kind==='ataque').length;for(let i=1;i<=nl;i++)put('lineas'+i);
+  for(const m of state.marks)if(m.pos)put(m.kind);const nl=state.shapes.filter(s=>s.kind==='ataque'&&lineWet(s)).length;for(let i=1;i<=nl;i++)put('lineas'+i);
   if(state.units.some(u=>u.pos))put('carro');
-  for(const s of state.shapes)if(s.kind==='ataque'&&s.coords&&s.coords.length)for(const p of state.shapes)if(p.kind==='estructura'&&soloPip(s.coords[s.coords.length-1],p.coords))put('linea@'+p.id);
+  for(const s of state.shapes)if(s.kind==='ataque'&&lineWet(s)&&s.coords&&s.coords.length)for(const p of state.shapes)if(p.kind==='estructura'&&soloPip(s.coords[s.coords.length-1],p.coords))put('linea@'+p.id);
   return ch;}
 function soloApply(b){if(!b)return;
   if(b.add){for(const m of b.add.marks||[])if(!soloObj(m.id))state.marks.push(JSON.parse(JSON.stringify(m)));for(const s of b.add.shapes||[])if(!soloObj(s.id))state.shapes.push(JSON.parse(JSON.stringify(s)));}
@@ -3184,6 +3254,7 @@ function renderPanel(){
       <label class="l">Dotación (bomberos en el carro)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Inicio <input id="pnDot0" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot0??''}" class="dotn"></label>
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Final <input id="pnDot1" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot1??''}" class="dotn"></label></div>
+      ${aguaUnitHTML(u)}
       ${(()=>{if(!persOk(u))return NOPERS.has(unitPrefix(u))?'<div class="meta">No suma al personal del incendio (labores propias).</div>':'';const E=perEqs().filter(o=>perUnit(o)===u.code&&perOf(o));if(!E.length&&!dotOf(u))return '';const a=E.reduce((x,o)=>x+perOf(o),0);
         return `<div class="meta">En equipos: <b>${a}</b>${E.length?' ('+E.map(o=>esc(eqName(o))+' '+perOf(o)).join(' · ')+')':''} · disponibles: <b style="color:${dotOf(u)-a<0?'#d00000':'inherit'}">${dotOf(u)-a}</b></div>`;})()}
       <label class="l">Nota (se muestra bajo el carro)</label><input id="pnNote" type="text" value="${esc(u.note)}" placeholder="ej: piso 2 · línea 70 mm · techo">
@@ -3237,7 +3308,7 @@ function renderPanel(){
       ${s.kind==='zesp'?zespPanel(s):''}<label class="l"${s.kind==='zesp'?' style="display:none"':''}>Rótulo</label><input id="pnLabel" type="text"${s.kind==='zesp'?' style="display:none"':''} value="${esc(s.label||'')}" placeholder="${({ataque:'ej: 52 mm · B-1 (carro o compañía)',abast:'ej: 75 mm · grifo → Z-3 → B-1',corte:'ej: cortada por Carabineros',muro:'ej: muro lado C · 2 pisos',humo:'ej: humo denso piso 2',zhumo:'ej: humo negro denso'})[s.kind]||'ej: Casa 2 pisos · bodega'}">`;
     if(s.kind==='ataque'||s.kind==='abast'){const cur=((s.label||'').match(/\b\d{2,3}\s?mm\b/)||[''])[0].replace(/\s?mm/,' mm');
       h+=`<label class="l">Diámetro</label><div class="seg">${(s.kind==='abast'?ABAST_MM:ATAQUE_MM).map(q=>`<button data-act="quick" data-v="${esc(q)}" class="${q===cur?'on':''}">${esc(q)}</button>`).join('')}</div>`;}
-    if(s.kind==='ataque')h+=perBlock(s)+eraBlock(s);
+    if(s.kind==='ataque')h+=aguaLineHTML(s)+perBlock(s)+eraBlock(s);
     if(s.kind==='ataque'){
       h+=`<label class="l">Pitón (punta de la línea)</label>${segBtns('lpt',[['','Manual'],['monitor','Monitor'],['espuma','Espuma']],s.pt||'')}`;
       h+=`<label class="l">Color</label><div class="colors">${LINE_COLORS.map(c=>`<button data-act="color" data-v="${c}" class="${c===(s.color||LINE_COLORS[0])?'on':''}" style="--c:${c}" title="${c}"></button>`).join('')}</div>`;
@@ -4712,6 +4783,7 @@ function openSettings(){
     <div class="set-sys"><button id="sTheme">${settings.theme==='light'?'☾ Cambiar a tema oscuro':'☀ Cambiar a tema claro'}</button>${RO?'':'<button id="sGrifos">Actualizar grifos desde Aguas Andinas</button>'}<button id="sOffline">Descargar versión sin conexión (Windows)…</button></div>
     <div class="row2"><label>Tamaño de las piezas <input id="sTok" type="range" min="0.7" max="2" step="0.05" value="${settings.tok}"></label>
     <label><input id="sHide" type="checkbox" ${settings.hideRetired?'checked':''}> Ocultar retirados del mapa</label>
+    <label title="Estanques de las bombas, caudal de cada línea y agua que entra por grifos y abastecimiento. En solitario está siempre activo."><input id="sAgua" type="checkbox" ${settings.agua?'checked':''}> Control de agua (estanques y caudal)</label>
     <label><input id="sWind" type="checkbox" ${settings.wind!==false?'checked':''}> Mostrar viento</label>
     <label>Tiempo con ERA <select id="sEra">${[20,30,45,60].map(v=>`<option value="${v}" ${eraMin()===v?'selected':''}>${v} min (aviso a los ${Math.round(v*2/3)})</option>`).join('')}</select></label>
     <label>Recordatorio de PAR <select id="sPar">${[[0,'No'],[10,'cada 10 min'],[15,'cada 15 min'],[20,'cada 20 min'],[30,'cada 30 min']].map(([v,l])=>`<option value="${v}" ${(+settings.parMin||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -4727,7 +4799,7 @@ function openSettings(){
     <textarea id="sFns">${esc(settings.functions.join('\n'))}</textarea>
     <p class="help">Restaurar valores originales: <button id="sReset" style="padding:3px 8px">Restaurar</button></p>`,
     [{label:'Cancelar'},{label:'Guardar',cls:'pri',fn:()=>{
-      settings.icbsToken=$('#sIcbs').value.trim();settings.tok=+$('#sTok').value;settings.hideRetired=$('#sHide').checked;settings.parMin=+$('#sPar').value||0;settings.eraMin=+$('#sEra').value||30;settings.wind=$('#sWind').checked;if(settings.wind){windAt=0;loadWind(true);}renderWind();
+      settings.icbsToken=$('#sIcbs').value.trim();settings.tok=+$('#sTok').value;settings.hideRetired=$('#sHide').checked;settings.agua=$('#sAgua').checked;settings.parMin=+$('#sPar').value||0;settings.eraMin=+$('#sEra').value||30;settings.wind=$('#sWind').checked;if(settings.wind){windAt=0;loadWind(true);}renderWind();
       const normP=v=>{v=v.trim().toUpperCase();return /\d/.test(v)?(parseCodes(v)[0]||''):v.replace(/[^A-ZÑ]/g,'');};
       settings.types=$$('#sTypes tr').map(tr=>({prefix:normP($('.tp',tr).value),name:$('.tn',tr).value.trim(),color:$('.tc',tr).value})).filter(t=>t.prefix).map(t=>({...t,name:t.name||t.prefix}));
       settings.functions=$('#sFns').value.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -4972,7 +5044,7 @@ function onKey(e){
   if(k==='?'||k==='h')openHelp();
 }
 
-function tick(){try{soloTick();renderSoloBar();}catch(e){console.warn('solo',e);}tickClock();if(inStudy()&&studyView==='real'&&studyPin==null&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();}
+function tick(){try{aguaTick();}catch(e){console.warn('agua',e);}try{soloTick();renderSoloBar();}catch(e){console.warn('solo',e);}tickClock();if(inStudy()&&studyView==='real'&&studyPin==null&&studyCache&&Math.floor((state.study.real.startedAt+studyElapsed())/3000)!==studyCache.k)render();else if(inStudy())renderStudyBar();checkPAR();}
 function tickClock(){try{eraTick();}catch(e){}const sim=simOn(),rv=inStudy()&&studyView==='real',n=rv?state.study.real.startedAt+studyElView():(state.endedAt||NOW());document.body.classList.toggle('realclk',rv);document.body.classList.toggle('ended',!!state.endedAt);$('#clock').textContent=new Date(n).toLocaleTimeString('es-CL',{hour12:false});$('#elapsed').textContent=hms(rv?studyElView():Math.max(0,n-state.startedAt));
   document.body.classList.toggle('simclk',sim);document.body.classList.toggle('simpause',sim&&state.sim.p!=null);}
 

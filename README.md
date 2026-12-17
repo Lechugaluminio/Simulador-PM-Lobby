@@ -97,6 +97,17 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
 - **Panel del carro:** estado, una o varias funciones, quién está **a cargo** y la **dotación** al inicio y al final (bomberos en el carro). Estos datos alimentan los formularios SCI-211 y la Planilla A del DPOCI.
 - **Colores y funciones:** se editan en *Ajustes*.
 
+#### Control de agua (estanques y caudal)
+
+Siempre activo en **Jugar en solitario**; en un incidente real o en el modo estudio se enciende en *Ajustes → Control de agua*. Sirve para que el ejercicio no permita sacar líneas sin límite:
+
+- Cada bomba tiene **estanque** y **capacidad de bomba**: B 3.000 L y 3.000 L/min · BX 2.500 L y 2.000 L/min · BM 2.000 L y 3.000 L/min · BT 10.000 L y 3.000 L/min · Z 15.000 L y 1.500 L/min. Los demás carros no bombean.
+- Cada **línea de ataque gasta** según su diámetro: 38 mm 350 · 45 mm 450 · 52 mm 500 · 70 mm 900 L/min · monitor 1.900 L/min (sin diámetro en el rótulo cuenta como 52 mm). Tiene que estar **conectada a un carro** (o a una división) para tener agua.
+- El agua **entra** por las líneas de abastecimiento desde un grifo (1.500 L/min; 0 si está marcado sin agua) o desde otro carro, limitada por la manguera: 75 mm 1.200 · 110 mm 2.500 · LDH 125 mm 4.000 L/min. Las divisiones y manifolds reparten lo que les llega.
+- Si sale más de lo que entra, el **estanque baja**: la pieza muestra una barrita (azul, ámbar, roja) y el panel del carro dice cuánto entra, cuánto sale y en cuántos minutos se vacía. Al 25 % y al quedar vacío se anota en la bitácora.
+- Con el estanque vacío, las líneas reciben solo lo que entra, repartido entre todas. Bajo el 60 % de su caudal quedan **sin presión**: se ven grises con el rótulo *sin agua* y en solitario **no cuentan** para los eventos ni la evaluación.
+- Son valores aproximados; una plantilla puede cambiarlos (`"agua": {"pump": {...}, "line": {...}, "hose": {...}, "grifo": 1500}`).
+
 #### Personal: dotación, equipos y disponibles
 
 Cada carro tiene su *Dotación* (inicio y final). Los equipos (líneas de ataque, ByR, RIT, escalas, ventilación, evacuación, remoción y especialidades) tienen un campo **Bomberos en el equipo** con un valor por defecto (2; RIT y especialidades 4) que se ajusta con − y +. Si el rótulo del equipo nombra un carro (`B-9`, `52 mm · B-2`), esos bomberos se descuentan de su dotación. En *Carros → En escena* aparece el resumen **👥 bomberos · en equipos · disponibles**, y el panel de cada carro muestra en qué equipos está su gente y cuántos le quedan (en rojo si asignaste más de los que tiene). Las ambulancias (S) y los carros X no suman al personal: hacen labores propias.
