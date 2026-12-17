@@ -271,7 +271,7 @@ body.present #viewbar{display:flex!important}
 #flyInst .ic>*{--tok:.62;box-shadow:none}
 #tools .grp.on{background:var(--acc);color:var(--accInk)}
 /* ---- dos escalas: Territorio / Estructura ---- */
-#viewTabs{position:absolute;right:var(--wr,150px);bottom:6px;z-index:5;display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:4px;gap:3px}
+#viewTabs{position:absolute;right:var(--wr,150px);bottom:var(--wb,6px);z-index:5;display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:4px;gap:3px}
 #viewTabs button{display:flex;align-items:center;gap:7px;border:0;border-radius:8px;padding:7px 13px;font-size:14px;font-weight:800;background:transparent;color:var(--ink)}
 #viewTabs button svg{width:20px;height:20px}
 #viewTabs button:hover{background:var(--hover)}
@@ -3577,7 +3577,9 @@ function windAlt(){const n=tallFloors();if(n<8||!windData||!windData.alt)return 
 function roseSVG(dir,bearing,has,fc){const rot=((dir+180)-bearing),L=['N','E','S','O'],AR='M0 -19 L7.5 -6 L2.6 -7 L2.6 16 L-2.6 16 L-2.6 -7 L-7.5 -6 Z';   // fc: dirección del pronóstico cuando la principal es la observada
   return `<svg viewBox="-32 -32 64 64"><circle r="30" fill="#fff" stroke="#111" stroke-width="1.6"/><g transform="rotate(${-bearing})">${L.map((l,i)=>`<text transform="rotate(${i*90}) translate(0 -21) rotate(${-i*90+bearing})" text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="10" fill="${i?'#555':'#d62828'}">${l}</text>`).join('')}${[45,135,225,315].map(a=>`<path transform="rotate(${a})" d="M0 -29v4" stroke="#999" stroke-width="1.4"/>`).join('')}</g>`+
     (has?(fc!=null?`<g transform="rotate(${(fc+180)-bearing}) scale(.82)" opacity=".75"><path d="${AR}" fill="#0b84d8" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'')+`<g transform="rotate(${rot})"><path d="${AR}" fill="${fc!=null?'#f97316':'#0b84d8'}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></g>`:'<text text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,Arial" font-weight="800" font-size="18" fill="#999">?</text>')+'</svg>';}
-function placeViewTabs(){try{const w=$('#wind'),r=w&&w.firstChild?w.getBoundingClientRect().width:0;document.documentElement.style.setProperty('--wr',(r?Math.round(r)+14:10)+'px');}catch(e){}}
+function placeViewTabs(){try{const w=$('#wind'),r=w&&w.firstChild?w.getBoundingClientRect().width:0,R=document.documentElement.style;R.setProperty('--wr',(r?Math.round(r)+14:10)+'px');R.setProperty('--wb','6px');
+  const t=$('#viewTabs'),vb=$('#viewbar');if(t&&vb&&innerWidth>900){const a=t.getBoundingClientRect(),b=vb.getBoundingClientRect();if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)R.setProperty('--wb',Math.round(b.height+16)+'px');}}catch(e){}}
+addEventListener('resize',()=>setTimeout(placeViewTabs,50));
 function renderWind(){pushPlume();setTimeout(placeViewTabs,0);const el=$('#wind');if(!el)return;if(settings.wind===false){el.innerHTML='';return;}
   const w=windShown(),b=map?map.getBearing():0,hh=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
   el.classList.toggle('obs',!!(w&&w.obs));
