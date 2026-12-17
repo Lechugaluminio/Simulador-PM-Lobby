@@ -1753,8 +1753,8 @@ function addShapeLayers(){
   const K=k=>['==',['get','kind'],k];
   const L=l=>map.addLayer(l);
   const D=v=>dimP(v);
-  L({id:'plume-fill',type:'fill',source:'plume',paint:{'fill-color':'#6b7280','fill-opacity':['get','o']}});
-  L({id:'plume-line',type:'line',source:'plume',filter:['==',['get','edge'],1],paint:{'line-color':'#4b5563','line-width':1.6,'line-dasharray':[3,2],'line-opacity':.8}});
+  L({id:'plume-fill',type:'fill',source:'plume',paint:{'fill-color':'#e5e7eb','fill-opacity':['*',['get','o'],2]}});
+  L({id:'plume-line',type:'line',source:'plume',filter:['==',['get','edge'],1],paint:{'line-color':'#f3f4f6','line-width':2,'line-dasharray':[3,2],'line-opacity':.9}});
   L({id:'colapso-fill',type:'fill',source:'shapes',filter:K('colapso'),paint:{'fill-color':'#ffd60a','fill-opacity':D(0.13)}});
   L({id:'zrm-fill',type:'fill',source:'shapes',filter:K('zrm'),paint:{'fill-color':'#ff2a2a','fill-opacity':0.26}});
   L({id:'estructura-fill',type:'fill',source:'shapes',filter:K('estructura'),paint:{'fill-color':['coalesce',['get','ec'],'#ffb703'],'fill-opacity':0.2}});
@@ -4634,6 +4634,7 @@ function applySettings(){
   $('#rngDim').value=settings.dim;$('#chkGrifos').checked=!!settings.grifos;$('#chkPlume').checked=settings.plume!==false;
   if(mapReady){
     map.setLayoutProperty('sat','visibility',settings.base==='sat'?'visible':'none');
+    try{const dk=settings.base!=='sat';map.setPaintProperty('plume-fill','fill-color',dk?'#4b5563':'#e5e7eb');map.setPaintProperty('plume-line','line-color',dk?'#374151':'#f3f4f6');}catch(e){}
     map.setLayoutProperty('streets','visibility',settings.base==='streets'?'visible':'none');
     map.setLayoutProperty('labels','visibility',settings.base==='sat'&&settings.labels?'visible':'none');
     for(const id of LOC_LAYERS)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',settings.base==='local'?'visible':'none');
