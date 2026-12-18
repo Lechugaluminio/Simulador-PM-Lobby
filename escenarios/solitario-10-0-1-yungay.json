@@ -329,7 +329,23 @@
       "n": 1,
       "vstate": "confirmada",
       "text": "Pieza 6 · adulto mayor (reportado)",
-      "piso": "azar"
+      "piso": "azar",
+      "rescate": {
+       "busca": 2,
+       "vivo": 11,
+       "fallece": 20,
+       "de": "Q-12",
+       "txt": {
+        "consciente": "Pieza 6 · rescatado consciente",
+        "inconsciente": "Pieza 6 · rescatado inconsciente",
+        "fallece": "Pieza 6 · sin signos vitales"
+       },
+       "msg": {
+        "consciente": "Encontramos al caballero de la pieza 6 en el suelo, consciente, con inhalación de humo. Lo sacamos al patio.",
+        "inconsciente": "Sacamos al caballero de la pieza 6: inconsciente, respira. Necesita ambulancia ya.",
+        "fallece": "Encontramos al adulto mayor de la pieza 6 sin signos vitales."
+       }
+      }
      }
     ]
    }
@@ -465,27 +481,6 @@
    ]
   },
   {
-   "t": 11,
-   "id": "rescate",
-   "si": {
-    "equipo": "byr"
-   },
-   "de": "ByR",
-   "msg": "Encontramos al caballero de la pieza 6 en el suelo, consciente, con inhalación de humo. Lo sacamos al patio.",
-   "set": [
-    {
-     "id": "v1",
-     "vstate": "rescatada",
-     "text": "Pieza 6 · rescatado consciente"
-    }
-   ],
-   "sino": {
-    "de": "Vecina",
-    "c": "crit",
-    "msg": "¡El caballero sigue adentro! ¿Nadie lo va a buscar?"
-   }
-  },
-  {
    "t": 13,
    "id": "ladoB",
    "si": {
@@ -526,48 +521,6 @@
      ]
     }
    }
-  },
-  {
-   "t": 14,
-   "id": "rescate2",
-   "si": {
-    "equipo": "byr",
-    "campo": {
-     "id": "v1",
-     "k": "vstate",
-     "v": "confirmada"
-    }
-   },
-   "de": "ByR",
-   "c": "crit",
-   "msg": "Sacamos al caballero de la pieza 6: inconsciente, respira. Necesita ambulancia ya.",
-   "set": [
-    {
-     "id": "v1",
-     "vstate": "rescatada",
-     "text": "Pieza 6 · rescatado inconsciente"
-    }
-   ]
-  },
-  {
-   "t": 20,
-   "id": "victima",
-   "si": {
-    "campo": {
-     "id": "v1",
-     "k": "vstate",
-     "v": "confirmada"
-    }
-   },
-   "de": "Q-12",
-   "c": "crit",
-   "msg": "Encontramos al adulto mayor de la pieza 6 sin signos vitales.",
-   "set": [
-    {
-     "id": "v1",
-     "text": "Pieza 6 · sin signos vitales"
-    }
-   ]
   },
   {
    "t": 15,
@@ -632,6 +585,13 @@
    }
   },
   {
+   "t": 17.5,
+   "id": "crujidos",
+   "de": "Exterior",
+   "c": "crit",
+   "msg": "Se escuchan crujidos y cae material de la techumbre sobre las piezas del fondo."
+  },
+  {
    "t": 19,
    "id": "colapso",
    "de": "Interior",
@@ -664,91 +624,13 @@
       "piso": "T"
      }
     ]
-   }
-  },
-  {
-   "t": 19.1,
-   "id": "mayday",
-   "si": {
-    "alguno": [
-     {
-      "eraDentro": true
-     },
-     {
-      "lineaEn": "e1"
-     }
-    ],
-    "no": {
-     "equipo": "rit"
-    }
    },
-   "de": "Radio",
-   "c": "crit",
-   "msg": "MAYDAY: un bombero que trabajaba al fondo quedó atrapado bajo la techumbre. No hay RIT establecida.",
-   "add": {
-    "marks": [
-     {
-      "id": "m1",
-      "kind": "mayday",
-      "pos": [
-       -70.676248,
-       -33.440628
-      ],
-      "mstate": "activo",
-      "text": "Atrapado bajo techumbre",
-      "piso": "azar"
-     }
-    ]
+   "atrapa": {
+    "zona": "c1",
+    "id": "m1",
+    "text": "Atrapado bajo techumbre",
+    "libre": "Colapsa la techumbre del fondo; no había nadie debajo."
    }
-  },
-  {
-   "t": 19.2,
-   "id": "maydayRit",
-   "si": {
-    "alguno": [
-     {
-      "eraDentro": true
-     },
-     {
-      "lineaEn": "e1"
-     }
-    ],
-    "equipo": "rit"
-   },
-   "de": "Radio",
-   "c": "crit",
-   "msg": "MAYDAY: un bombero quedó atrapado bajo la techumbre. La RIT entra a buscarlo.",
-   "add": {
-    "marks": [
-     {
-      "id": "m1",
-      "kind": "mayday",
-      "pos": [
-       -70.676248,
-       -33.440628
-      ],
-      "mstate": "activo",
-      "text": "Atrapado bajo techumbre",
-      "piso": "azar"
-     }
-    ]
-   }
-  },
-  {
-   "t": 21,
-   "id": "ritSale",
-   "si": {
-    "existe": "m1",
-    "equipo": "rit"
-   },
-   "de": "RIT",
-   "msg": "Sacamos al bombero: golpe en el hombro, sin quemaduras. MAYDAY resuelto.",
-   "set": [
-    {
-     "id": "m1",
-     "mstate": "resuelto"
-    }
-   ]
   },
   {
    "t": 22,
@@ -759,26 +641,6 @@
     "dir": 270,
     "kmh": 16
    }
-  },
-  {
-   "t": 24,
-   "id": "maydaySinRit",
-   "si": {
-    "campo": {
-     "id": "m1",
-     "k": "mstate",
-     "v": "activo"
-    }
-   },
-   "de": "Q-12",
-   "c": "crit",
-   "msg": "Sacamos al compañero después de 5 minutos bajo la techumbre. MAYDAY resuelto.",
-   "set": [
-    {
-     "id": "m1",
-     "mstate": "resuelto"
-    }
-   ]
   },
   {
    "t": 26,
@@ -906,13 +768,13 @@
    "por": "Sin ataque temprano, el fuego toma todas las piezas del fondo."
   },
   {
-   "txt": "ByR buscando al adulto mayor antes del minuto 11",
+   "txt": "Adulto mayor de la pieza 6 rescatado consciente",
    "si": {
-    "antes": {
-     "byr": 11
+    "rama": {
+     "v1": "consciente"
     }
    },
-   "por": "La vecina lo informó al minuto 4: sacarlo inconsciente o no depende de eso."
+   "por": "La vecina lo informó al minuto 4: el ByR tiene que buscar en esa casa y en el piso correcto; en otro piso no lo encuentra."
   },
   {
    "txt": "Línea protegiendo la casa del lado B antes del minuto 13",
@@ -966,22 +828,29 @@
    }
   },
   {
-   "txt": "Sin MAYDAY, o MAYDAY resuelto por la RIT",
+   "txt": "Nadie bajo la techumbre del fondo al colapsar (minuto 19)",
    "si": {
-    "alguno": [
-     {
-      "no": {
-       "existe": "m1"
-      }
-     },
-     {
-      "rama": {
-       "maydayRit": "si"
-      }
+    "no": {
+     "rama": {
+      "mayday": "si"
      }
-    ]
+    }
    },
-   "por": "Al colapsar la techumbre había personal dentro y no había RIT: el rescate demoró 5 minutos."
+   "por": "A los crujidos del minuto 17 había que sacar a los equipos de las piezas del fondo."
+  },
+  {
+   "txt": "Si hubo MAYDAY, lo resolvió la RIT",
+   "aplica": {
+    "rama": {
+     "mayday": "si"
+    }
+   },
+   "si": {
+    "rama": {
+     "maydayRit": "si"
+    }
+   },
+   "por": "Sin RIT, otra cuadrilla tardó 6 minutos en sacarlo."
   },
   {
    "txt": "2ª Alarma cuando el fuego pasó a la colindante (antes del minuto 16)",

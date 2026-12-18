@@ -2509,7 +2509,9 @@ const perOk=o=>!!o&&(o.coords?o.kind==='ataque':(ERA_MK.has(o.kind)||o.kind==='v
 const perOf=o=>o.per!=null?+o.per:(PER_DEF[o.kind]||0);
 const perEqs=()=>[...state.marks.filter(m=>m.pos&&(ERA_MK.has(m.kind)||m.kind==='vent')),...state.shapes.filter(x=>x.kind==='ataque')];
 const perUnit=o=>{const cs=parseCodes(o.coords?o.label||'':o.text||'');return cs.find(c=>state.units.some(u=>u.code===c))||null;};
-function persTot(){const U=state.units.filter(persOk),tot=U.reduce((a,u)=>a+dotOf(u),0),eq=perEqs().reduce((a,o)=>a+perOf(o),0);return {tot,eq,disp:tot-eq,hay:U.some(u=>u.dot0!=null&&u.dot0!=='')};}
+const descMin=()=>+((soloOn()&&state.solo.tpl&&state.solo.tpl.descanso)||settings.descMin||15);
+const descAct=()=>(state.descanso||[]).filter(d=>d.hasta>NOW());
+function persTot(){const U=state.units.filter(persOk),tot=U.reduce((a,u)=>a+dotOf(u),0),eq=perEqs().reduce((a,o)=>a+perOf(o),0),desc=descAct().reduce((a,d)=>a+d.n,0);return {tot,eq,desc,disp:tot-eq-desc,hay:U.some(u=>u.dot0!=null&&u.dot0!=='')};}
 const eqName=o=>o.coords?'Línea'+(o.label?' '+o.label:''):o.kind==='vent'?'Ventilación':(MARK_LABEL[o.kind]||o.kind);
 function perBlock(o){const u=perUnit(o);return `<label class="l">Bomberos en el equipo</label><div class="cnt"><button data-act="per" data-v="-1">−</button><b>${perOf(o)}</b><button data-act="per" data-v="1">+</button><span class="meta" style="margin:0">${u?'del '+esc(u):'escribe el carro en el rótulo para descontarlos de su dotación'}</span></div>`;}
 const eraOk=o=>!!o&&(o.coords?o.kind==='ataque':ERA_MK.has(o.kind));
@@ -2519,9 +2521,11 @@ const eraAll=()=>[...state.marks.filter(m=>m.inAt&&ERA_MK.has(m.kind)),...state.
 function eraLvl(u){if(!u.inAt)return '';const m=(NOW()-u.inAt)/60000,M=eraMin();return m>=M?'max':m>=M*2/3?'warn':'';}
 const eraTxt=u=>{const s=Math.max(0,Math.floor((NOW()-u.inAt)/1000));return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0');};
 const eraSpan=o=>o.inAt?`<span class="era ${eraLvl(o)}" data-era="${o.id}">🫁 ${eraTxt(o)}</span>`:'';
-function eraBlock(o){return `<label class="l">Equipo dentro con ERA</label>`+(o.inAt?`<div class="era-p">${eraSpan(o)}<span class="meta">entró ${hhmm(o.inAt)} · aviso a los ${Math.round(eraMin()*2/3)} y ${eraMin()} min</span><button data-act="eraOut">Salió</button></div>`
+function eraBlock(o){return `<label class="l">Equipo dentro con ERA</label>`+(o.inAt?`<div class="era-p">${eraSpan(o)}<span class="meta">entró ${hhmm(o.inAt)} · aviso a los ${Math.round(eraMin()*2/3)} y ${eraMin()} min</span><button data-act="eraRel" title="Entran bomberos de refresco con aire nuevo; los que salen van a descanso (${descMin()} min). La línea o el equipo sigue igual en el mapa.">🔄 Relevo</button><button data-act="eraOut">Salió</button></div>`
   :`<div class="acts" style="margin-top:0"><button data-act="eraIn">🫁 Ingresa con ERA</button></div>`);}
-function eraTick(){const A=eraAll(),by=new Map(A.map(o=>[o.id,o]));
+function descTick(){if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;const L=state.descanso||[];if(!L.length)return;const now=NOW(),fin=L.filter(d=>d.hasta<=now);if(!fin.length)return;
+  state.descanso=L.filter(d=>d.hasta>now);for(const d of fin)addLog({c:'carro',x:`Vuelven del descanso ${d.n} bomberos${d.u?' del '+d.u:''} (relevo de ${d.de})`});skipLog=true;commit();}
+function eraTick(){try{descTick();}catch(e){}const A=eraAll(),by=new Map(A.map(o=>[o.id,o]));
   document.querySelectorAll('[data-era]').forEach(el=>{const o=by.get(el.dataset.era);if(!o){el.remove();return;}el.textContent='🫁 '+eraTxt(o);el.className='era '+eraLvl(o);});
   if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;let ch=false;const M=eraMin();
   for(const o of A){const m=(NOW()-o.inAt)/60000,n=eraName(o),p=eraPos(o)||undefined;
@@ -3221,6 +3225,35 @@ function soloSeen(){const S=state.solo,T=Math.round(soloMin()*10)/10;S.seen=S.se
   if(state.units.some(u=>u.pos))put('carro');
   for(const s of state.shapes)if(s.kind==='ataque'&&lineWet(s)&&s.coords&&s.coords.length)for(const p of state.shapes)if(p.kind==='estructura'&&soloPip(s.coords[s.coords.length-1],p.coords))put('linea@'+p.id);
   return ch;}
+/* reglas de lugar del solitario: víctimas con "rescate" (las encuentra un ByR en su estructura y su piso),
+   colapsos que "atrapan" (MAYDAY solo si hay alguien debajo) y la RIT (preestablecida, en el piso, con personal) */
+const pisoOf=o=>String((o&&o.piso)||'1');
+const eqVivo=m=>!(m.inAt&&(NOW()-m.inAt)/60000>=eraMin());   // un equipo que pasó su tiempo de ERA ya no cuenta
+const pisoTxt=f=>f==='T'?'el techo':'el '+floorTag(f);
+function soloLugar(now){const S=state.solo;let ch=false;S.bus=S.bus||{};S.br=S.br||{};const T=(now-state.startedAt)/60000;
+  for(const v of state.marks){const R=v.rescate;if(!R||v.kind!=='victima'||v.vstate==='rescatada'||v.fin)continue;
+    const sid=inStruct(v.pos),B=state.marks.filter(m=>m.kind==='byr'&&m.pos&&eqVivo(m)&&sid&&inStruct(m.pos)===sid),ok=B.find(m=>pisoOf(m)===pisoOf(v));
+    for(const m of B){if(m===ok)continue;const k=v.id+':'+m.id+':'+pisoOf(m);if(S.bus[k]==null){S.bus[k]=now;ch=true;}
+      else if(S.bus[k]>0&&now-S.bus[k]>=(R.busca||2)*60000){S.bus[k]=-1;ch=true;soloRadio('ByR',`Revisamos ${pisoTxt(pisoOf(m))}: no hay nadie.`,'esc');addLog({c:'esc',x:`ByR: ${floorTag(pisoOf(m))} revisado, sin víctimas`,p:m.pos});}}
+    const k=v.id+':ok';
+    if(ok){if(S.bus[k]==null){S.bus[k]=now;ch=true;}
+      if(now-S.bus[k]>=((R.busca||2)+(perOf(ok)<2?3:0))*60000){const st=T<=R.vivo?'consciente':'inconsciente';v.vstate='rescatada';v.text=(R.txt||{})[st]||v.text;S.br[v.id]=st;ch=true;
+        soloRadio('ByR',(R.msg||{})[st]||`Encontramos a la víctima: ${st}.`,st==='consciente'?'esc':'crit');}}
+    else if(S.bus[k]!=null){delete S.bus[k];ch=true;}   // el ByR dejó el piso: la búsqueda vuelve a empezar
+    if(v.vstate!=='rescatada'&&R.fallece&&T>=R.fallece){v.fin=1;S.br[v.id]='fallece';v.text=(R.txt||{}).fallece||v.text;ch=true;soloRadio(R.de||'Interior',(R.msg||{}).fallece||'Encontramos a la víctima sin signos vitales.','crit');}}
+  const md=S.md;
+  if(md&&!md.fin){const rits=state.marks.filter(m=>m.kind==='rit'&&m.pos&&eqVivo(m)),mk=state.marks.find(m=>m.id===md.id);
+    if(rits.length){if(md.rt==null){const pre=S.seen&&S.seen.rit!=null&&state.startedAt+S.seen.rit*60000<=md.t;md.rt=pre?md.t:now;md.pre=pre;ch=true;
+        if(!pre)soloRadio('RIT','Se arma la RIT: entramos en unos minutos.','crit');}
+      const here=rits.find(m=>inStruct(m.pos)===md.sid&&pisoOf(m)===md.piso),r=here||rits[0],need=(md.pre?2:4)+(perOf(r)<4?2:0)-(here?1:0);
+      if(now-md.rt>=need*60000){md.fin=1;S.br.maydayRit='si';if(mk)mk.mstate='resuelto';ch=true;soloRadio('RIT',`Sacamos al bombero de ${md.eq}: golpe en el hombro, sin quemaduras. MAYDAY resuelto.`,'esc');}}
+    else if(now-md.t>=6*60000){md.fin=1;S.br.maydayRit='no';if(mk)mk.mstate='resuelto';ch=true;soloRadio('Q-12','Sacamos al compañero después de 6 minutos bajo la techumbre, sin RIT. MAYDAY resuelto.','crit');}}
+  return ch;}
+function soloAtrapa(A){const S=state.solo,z=soloObj(A.zona);S.br=S.br||{};if(!z||!z.coords)return;
+  const C=[...state.marks.filter(m=>m.pos&&m.inAt&&ERA_MK.has(m.kind)&&eqVivo(m)).map(m=>({o:m,p:m.pos})),...state.shapes.filter(x=>x.kind==='ataque'&&lineWet(x)&&x.coords&&x.coords.length).map(x=>({o:x,p:x.coords[x.coords.length-1]}))].filter(c=>soloPip(c.p,z.coords));
+  if(!C.length){S.br.mayday='no';soloRadio(A.de||'Interior',A.libre||'Nadie quedó bajo el colapso.','esc');return;}
+  const c=C[0],piso=pisoOf(c.o),mk={id:A.id||'m1',kind:'mayday',pos:c.p.slice(),mstate:'activo',text:A.text||'Bombero atrapado',piso};state.marks.push(mk);S.br.mayday='si';
+  S.md={t:NOW(),id:mk.id,sid:inStruct(c.p),piso,eq:eraName(c.o)};soloRadio('Radio',`MAYDAY, MAYDAY: un bombero de ${eraName(c.o)} quedó atrapado bajo la techumbre, en ${pisoTxt(piso)}.`,'crit');}
 /* piso de lo que agrega el escenario: fijo ("1", "T"), una lista para sortear (["2","T"]) o "azar" (cualquier piso de la estructura donde cae) */
 function soloPiso(o){const v=o.piso;if(v==null)return o;let L=Array.isArray(v)?v.map(String):null;
   if(v==='azar'){const pos=o.pos||(o.coords&&polyCenter(o.coords)),sid=pos&&inStruct(pos),st=sid&&getShape(sid),n=Math.max(1,+(st&&st.pisos)||1);L=Array.from({length:n},(_,i)=>String(i+1));}
@@ -3231,6 +3264,7 @@ function soloApply(b){if(!b)return;
   if(b.del){state.marks=state.marks.filter(m=>!b.del.includes(m.id));state.shapes=state.shapes.filter(s=>!b.del.includes(s.id));}
   if(b.viento){state.wind=Object.assign({t:NOW(),obs:1},b.viento);setTimeout(renderWind,0);}
   if(b.msg){const x=(b.de?b.de+': ':'')+b.msg;addLog({c:b.c||'esc',x,p:b.p||undefined});soloRadio(b.de||'',b.msg,b.c);}
+  if(b.atrapa)soloAtrapa(b.atrapa);
   if(b.fin)setTimeout(()=>soloEnd(true),400);}
 /* mensajes de la Central y del escenario: quedan en la barra naranja (los 3 últimos), parpadean al llegar y suenan */
 function soloRadio(de,msg,c){const S=state.solo;S.radio=S.radio||[];S.radio.push({t:NOW(),de,msg,c:c||'esc'});if(S.radio.length>30)S.radio.shift();soloBeep(c==='crit');}
@@ -3240,6 +3274,7 @@ function soloBeep(crit){if(settings.soloMute)return;try{soloAC=soloAC||new (wind
 function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;
   const S=state.solo,P=S.tpl,T=soloMin();let ch=soloSeen();S.fired=S.fired||{};
   for(const e of P.eventos||[]){if(S.fired[e.id]||e.t>T)continue;S.fired[e.id]=1;ch=true;const ok=soloCond(e.si);(S.br=S.br||{})[e.id]=ok?'si':'no';soloApply(ok?e:e.sino);}
+  try{if(soloLugar(NOW()))ch=true;}catch(e){console.warn('lugar',e);}
   const now=NOW(),lleg=(S.cola||[]).filter(q=>q.at<=now);
   if(lleg.length){S.cola=S.cola.filter(q=>q.at>now);ch=true;const W=state.addWave;
     for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const nu={id:uid(),code:q.c,status:'lugar',fn:q.fn||'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w};if(!NOPERS.has(unitPrefix(nu))){const d=soloRnd(S.tpl.dotacion||[1,8]);nu.dot0=d;nu.dot1=d;}state.units.push(nu);}
@@ -3311,10 +3346,10 @@ let soloSig='';
 function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]');if(mi)mi.textContent=soloOn()?(state.solo.ended?'Evaluación del solitario…':'Terminar el solitario…'):'Jugar en solitario…';
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
-  const PT=persTot(),pers=PT.tot+'|'+PT.eq;
+  const PT=persTot(),pers=PT.tot+'|'+PT.eq+'|'+PT.desc;
   const EX=(S.ext||[]).filter(x=>!x.done),RD=S.radio||[],R3=RD.slice(-1),FQ=S.req.F!=null?1:0,cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[FQ,EX.map(x=>x.n+Math.ceil((x.at-now)/60000)).join(),RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
-    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D.F&&S.req.F==null&&l<1?`<button data-so="fuego" title="Evaluación inicial: informar a la Central que hay fuego (completa el despacho según la pauta)">🔥 Fuego confirmado</button>`:''}${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
+    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · ${PT.desc?PT.desc+' descansando · ':''}</small>${PT.disp}<small> libres</small></span>${D.F&&S.req.F==null&&l<1?`<button data-so="fuego" title="Evaluación inicial: informar a la Central que hay fuego (completa el despacho según la pauta)">🔥 Fuego confirmado</button>`:''}${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
     +(R3.length?`<div class="srad">${R3.map((r,i)=>`<div class="sr ${r.c==='crit'?'crit':''}${i===0&&now-r.t<45000*((state.sim&&state.sim.k)||1)?' new':''}"><b>📻 T+${Math.max(0,Math.floor((r.t-state.startedAt)/60000))}′${r.de?' · '+esc(r.de):''}</b>${esc(r.msg)}</div>`).join('')}</div>`:'')
     +((cola.length||EX.length)&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}${EX.map(x=>`<span class="sct ext">${esc(x.n)} <small>${Math.max(0,Math.ceil((x.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
@@ -3365,7 +3400,7 @@ function groups(){
 }
 function renderLists(){
   const {tray,scene,out}=groups();
-  try{renderPauta();}catch(e){console.warn('pauta',e);}$('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay){pb.title='Bomberos en el lugar · asignados a equipos · disponibles';pb.innerHTML=`👥 <b>${P.tot}</b> · <b>${P.eq}</b> en equipos · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> libres`;}}$('#nOut').textContent=out.length;
+  try{renderPauta();}catch(e){console.warn('pauta',e);}$('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay){pb.title='Bomberos en el lugar · asignados a equipos · disponibles';pb.innerHTML=`👥 <b>${P.tot}</b> · <b>${P.eq}</b> en equipos${P.desc?` · <b>${P.desc}</b> descansando`:''} · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> libres`;}}$('#nOut').textContent=out.length;
   $('#tray').innerHTML=tray.length?tray.map(u=>`<span class="trayit">${chipHTML(u)}${waveTag(u)}</span>`).join(''):'<div class="empty">Sin carros pendientes</div>';
   renderWaveSeg();
   $('#sceneList').innerHTML=scene.length?scene.map(rowHTML).join(''):'<div class="empty">Ningún carro ubicado aún</div>';
@@ -3418,8 +3453,8 @@ function renderPanel(){
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Inicio <input id="pnDot0" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot0??''}" class="dotn"></label>
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Final <input id="pnDot1" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot1??''}" class="dotn"></label></div>
       ${aguaUnitHTML(u)}
-      ${(()=>{if(!persOk(u))return NOPERS.has(unitPrefix(u))?'<div class="meta">No suma al personal del incendio (labores propias).</div>':'';const E=perEqs().filter(o=>perUnit(o)===u.code&&perOf(o));if(!E.length&&!dotOf(u))return '';const a=E.reduce((x,o)=>x+perOf(o),0);
-        return `<div class="meta">En equipos: <b>${a}</b>${E.length?' ('+E.map(o=>esc(eqName(o))+' '+perOf(o)).join(' · ')+')':''} · disponibles: <b style="color:${dotOf(u)-a<0?'#d00000':'inherit'}">${dotOf(u)-a}</b></div>`;})()}
+      ${(()=>{if(!persOk(u))return NOPERS.has(unitPrefix(u))?'<div class="meta">No suma al personal del incendio (labores propias).</div>':'';const E=perEqs().filter(o=>perUnit(o)===u.code&&perOf(o));if(!E.length&&!dotOf(u))return '';const a=E.reduce((x,o)=>x+perOf(o),0),dd=descAct().filter(d=>d.u===u.code).reduce((x,d)=>x+d.n,0),lib=dotOf(u)-a-dd;
+        return `<div class="meta">En equipos: <b>${a}</b>${E.length?' ('+E.map(o=>esc(eqName(o))+' '+perOf(o)).join(' · ')+')':''}${dd?` · descansando: <b>${dd}</b>`:''} · disponibles: <b style="color:${lib<0?'#d00000':'inherit'}">${lib}</b></div>`;})()}
       <label class="l">Nota (se muestra bajo el carro)</label><input id="pnNote" type="text" value="${esc(u.note)}" placeholder="ej: piso 2 · línea 70 mm · techo">
       ${(()=>{const c=TR&&TR.byUnit.get(u.id);return c?`<div class="meta"><span class="sw" style="background:${c.color}"></span> <b>Tren ${c.n}</b> · ${esc(trenSummary(c).src)}${c.units.length>1?' · con '+c.units.filter(x=>x.id!==u.id).map(x=>esc(x.code)).join(', '):''}</div>`:'';})()}
       ${u.vid?`<div class="meta icm">Central: <b>${esc(ESTADO_TXT[u.est]||u.est||'—')}</b>${u.t63?' · 6-3 '+hhmm(u.t63):''}${u.esp?' · '+esc(u.esp):''}${!u.pos&&u.gps&&!u.t63?' · <b>en camino</b> (GPS)':''}</div>`:''}
@@ -3542,6 +3577,9 @@ function onPanelClick(ev){
     case 'pv':{const d=+v,pv=pvList(o),on=!pv.includes(d);o.pv=(on?[...pv,d]:pv.filter(x=>x!==d)).sort((a,b)=>a-b);if(!o.pv.length)delete o.pv;
       addLog({c:'esc',k:'pv:'+o.id,x:o.pv?'Propagación del fuego'+(o.label?' ('+o.label+')':'')+' hacia el '+pvTxt(o):'Propagación del fuego'+(o.label?' ('+o.label+')':'')+': sin dirección marcada',p:polyCenter(o.coords)});commit();break;}
     case 'eraIn':if(!eraOk(o))break;o.inAt=NOW();delete o.eraW;delete o.eraM;addLog({c:'esc',x:eraName(o)+': ingresa con ERA',p:eraPos(o)||undefined});commit();break;
+    case 'eraRel':{if(!o.inAt)break;const n=perOf(o)||2,P=persTot();if(P.hay&&P.disp<n){toast(`No hay ${n} bomberos libres para el relevo (hay ${Math.max(0,P.disp)})`);break;}
+      const m=Math.round((NOW()-o.inAt)/60000);(state.descanso=state.descanso||[]).push({id:uid(),n,hasta:NOW()+descMin()*60000,u:perUnit(o),de:eraName(o)});o.inAt=NOW();delete o.eraW;delete o.eraM;
+      addLog({c:'esc',x:`Relevo en ${eraName(o)}: entran ${n} bomberos con aire nuevo; los ${n} que salen (${m} min con ERA) van a descanso ${descMin()} min`,p:eraPos(o)||undefined});commit();break;}
     case 'eraOut':{if(!o.inAt)break;const m=Math.round((NOW()-o.inAt)/60000);delete o.inAt;delete o.eraW;delete o.eraM;addLog({c:'esc',x:`${eraName(o)}: sale (${m} min con ERA)`,p:eraPos(o)||undefined});commit();break;}
     case 'planimp':planImport(o);break;
     case 'planalign':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;if(!planImg.has(p.id)){toast('La imagen de este plano no está en este aparato');break;}planAlignStart(o,p);break;}
