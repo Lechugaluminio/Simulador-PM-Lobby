@@ -3197,16 +3197,27 @@ function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest=
     for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const nu={id:uid(),code:q.c,status:'lugar',fn:q.fn||'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w};if(!NOPERS.has(unitPrefix(nu))){const d=soloRnd(S.tpl.dotacion||[1,8]);nu.dot0=d;nu.dot1=d;}state.units.push(nu);}
     toast('🚒 Llega'+(lleg.length>1?'n':'')+' '+lleg.map(q=>{const u=state.units.find(x=>x.code===q.c);return q.c+(u&&u.dot0!=null?' ('+u.dot0+')':'');}).join(', ')+' · ubícalo'+(lleg.length>1?'s':'')+' en el mapa',null,7000);state.addWave=W;}
   if(soloRef(now))ch=true;
+  S.apo=S.apo||{};for(const e of state.log||[]){if(!e.m||e.u||S.apo[e.id]||e.t<state.startedAt)continue;S.apo[e.id]=1;ch=true;try{soloApoyo(e);}catch(_){}}
   if(S.req.F==null&&state.marks.some(m=>m.kind==='fuego'&&m.pos)&&soloFuego(true))ch=true;
   if(ch){skipLog=true;commit();}
   if(P.duracion&&T>=P.duracion)soloEnd(true);}
 const soloRnd=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
 /* con la alarma dada, siguen llegando voluntarios (en particular) que se suman a los carros de su compañía en el lugar */
-function soloRef(now){const S=state.solo,l=soloLvl();if(l<1)return false;const R=S.tpl.refuerzos||{cada:[60,180],n:[1,3],max:12};
+function soloRef(now){const S=state.solo,ex=S.extra>0,l=Math.max(soloLvl(),ex?2:0);if(l<1)return false;const R=S.tpl.refuerzos||{cada:[60,180],n:[1,3],max:12};
   if(!S.nextRef){S.nextRef=now+soloRnd(R.cada)*1000/l;return true;}if(now<S.nextRef)return false;S.nextRef=now+soloRnd(R.cada)*1000/l;
   const U=state.units.filter(u=>persOk(u)&&dotOf(u)<R.max);if(!U.length)return true;
-  const u=U[Math.floor(Math.random()*U.length)],a=u.dot1??u.dot0??0,n=Math.min(soloRnd(R.n),R.max-a);if(u.dot0==null)u.dot0=a;u.dot1=a+n;
+  const u=U[Math.floor(Math.random()*U.length)],a=u.dot1??u.dot0??0,n=Math.min(soloRnd(R.n),R.max-a);if(u.dot0==null)u.dot0=a;u.dot1=a+n;if(ex)S.extra=Math.max(0,S.extra-n);
   addLog({c:'carro',x:`Llega${n>1?'n':''} ${n} voluntario${n>1?'s':''} y se suma${n>1?'n':''} al ${u.code}: dotación ${a} → ${u.dot1}`});return true;}
+/* apoyos pedidos por radio con las claves 2-x (material) y 1-x (especialidades): la Central despacha la unidad que corresponde */
+const SOLO_APO={'2-0':['B'],'2-1':['Q'],'2-2':['RX'],'2-3':['S'],'2-4':['Z'],'2-5':['H'],'2-7':['M'],'2-8':['X'],'2-9':['BM'],'2-12':['H'],'2-13':['RH'],'2-15':['BT'],'2-16':['UV'],'1-6':['K'],'1-9':['RH'],'1-10':['H'],'1-15':['BT','BX','Z','Z']};
+const SOLO_POOL={B:['B-1','B-3','B-6','B-7','B-8','B-12','B-13','B-14','B-16','B-18','B-21','B-22'],BX:['BX-2','BX-11','BX-19','BX-21'],Q:['Q-1','Q-3','Q-5','Q-14','Q-19'],RX:['RX-1','RX-3','RX-6','RX-8','RX-14','RX-15'],S:['S-3','S-4'],Z:['Z-9','Z-21','Z-14'],H:['H-17','H-18','H-21'],
+  M:['M-1','MX-3','BM-20','M-8'],BM:['BM-20','BM-13'],BT:['BT-18','BT-5'],RH:['RH-1','RH-6'],UV:['UV-1'],K:['K-1','K-2','K-4'],X:['X-1','X-3']};
+function soloApoyo(e){const S=state.solo,m=String(e.x).match(/^(\d{1,2}-\d{1,2})\s*·/);if(m&&/^6-6$/.test(m[1])){S.extra=(S.extra||0)+soloRnd([4,8]);S.nextRef=NOW()+30000;soloRadio('Central','6-6 recibido: se llama a más voluntarios, irán llegando en particular','esc');return true;}
+  const T=m&&SOLO_APO[m[1]];if(!T)return false;const q=+((String(e.x).slice(m[0].length).match(/(?<![\w-])([1-5])(?![\w-])/)||[])[1]||1),now=NOW(),P=Object.assign({},SOLO_POOL,S.tpl.apoyo||{}),out=[];S.cola=S.cola||[];
+  const used=c=>state.units.some(u=>u.code===c)||S.cola.some(x=>x.c===c);
+  for(let i=0;i<(T.length>1?1:q);i++)for(const t of T){let c=(P[t]||[]).find(x=>!used(x));if(!c){let n=1;while(used(t+'-'+n+'QN'))n++;c=t+'-'+n+'QN';}   // sin unidades propias: apoyo de otro Cuerpo
+    S.cola.push({c,w:soloLvl()?String(soloLvl()):'D',at:now+soloRnd([7,13])*60000,fn:''});out.push(c);}
+  soloRadio('Central',`${m[1]} recibido: despacha ${out.join(', ')}`,'esc');addLog({c:'carro',x:`Central despacha por ${m[1]}: ${out.join(', ')}`});return true;}
 function soloQueue(l){const S=state.solo,L=(S.tpl.despacho||{})[l]||[],now=NOW();S.cola=S.cola||[];
   for(const [c,eta,fn] of L)if(!state.units.some(u=>u.code===c)&&!S.cola.some(q=>q.c===c))S.cola.push({c,w:l==='F'?'D':String(l),at:now+eta*60000,fn:fn||''});return L.map(x=>x[0]+(x[2]?' ('+x[2]+')':''));}
 /* fuego confirmado (evaluación inicial o información a la Central): la CAT completa el despacho según la pauta (despacho "F" de la plantilla) */
