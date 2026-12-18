@@ -332,6 +332,15 @@ Un grifo queda **en uso** solo cuando se le conecta una manguera, y vuelve a *si
 
 Las **opciones de mapa** están en el menú ⋯ (arriba a la derecha): satélite o calles, nombres de calles, grifos y *Atenuar*, que oscurece el mapa para que las piezas resalten.
 
+#### Capas de referencia (KMZ / KML)
+
+*Menú → Capas de referencia (KMZ / KML)…* abre archivos de Google Earth, Google My Maps, CONAF u otros (pre-planes, límites de sectores, perímetros, rutas de evacuación):
+
+- Puntos, líneas y polígonos se dibujan con los colores del archivo; las **imágenes superpuestas** que vienen dentro del KMZ (GroundOverlay) se ponen en su lugar, ya georreferenciadas.
+- Al pasar el mouse se ve el nombre, la descripción (solo el texto) y la carpeta. **Clic en un polígono** lo pasa al croquis como **estructura** o **zona especial**.
+- Cada capa se puede mostrar u ocultar, ajustar su opacidad, encuadrar (*Ver*) o quitar.
+- Se leen en el navegador sin bibliotecas externas (funciona también sin conexión) y quedan **solo en este aparato**, para todos sus incidentes: no se comparten por el lobby ni van en el croquis exportado (pueden ser información sensible). Las imágenes enlazadas a internet no se cargan, solo las que vienen dentro del archivo.
+
 #### Viento
 
 En la esquina inferior derecha del mapa hay una **rosa de los vientos**: la flecha azul muestra **hacia dónde va el viento** (y el humo), y al lado van la velocidad, de dónde viene y las ráfagas. Si hay un edificio de 8 pisos o más, se agrega el viento a la altura del edificio (80, 120 o 180 m), que suele ser bastante más fuerte. Es un pronóstico de modelos para el sector, no una medición en el lugar: entre edificios el viento cambia. Con clic se ve el detalle y se puede **anotar el viento observado** en el lugar, que pasa a mostrarse en vez del pronóstico (queda en la bitácora). Con viento observado, la rosa muestra **dos flechas**: naranja el observado y azul el pronóstico. Se puede ocultar en *Ajustes*. Al pasar el mouse por encima se agranda y muestra el viento en altura y, si se anotó el observado, también el pronóstico; con un clic se abre el detalle completo.
