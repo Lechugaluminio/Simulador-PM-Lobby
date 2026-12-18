@@ -3343,7 +3343,7 @@ function soloStart(P){
   st.solo={tpl:P,req:{0:t0},cola:[],fired:{},seen:{}};if(P.clave)st.clave=P.clave;st.sim={base:t0,t0:Date.now()};st.addWave='D';
   state=normState(st);recPrev=null;selected=null;editingId=null;undoStack=[];soloQueue('D');state.solo.cola.forEach(q=>q.at=t0+(q.at-NOW()));
   addLog({c:'esc',x:`Central: ${P.clave||''} ${P.direccion||state.address||''} · despacho ${(P.despacho.D||[]).map(x=>x[0]).join(', ')}`.replace(/\s+/g,' ')});
-  if(state.wind)state.wind.t=t0;skipLog=true;commit();renderWind();if(map&&P.vista)map.jumpTo(P.vista);
+  if(state.wind)state.wind.t=t0;skipLog=true;commit();renderWind();setView(P.modo||'terr',false);if(map&&P.vista)map.jumpTo(P.vista);
   openModal('🎯 '+esc(P.titulo||'Solitario'),`${P.intro?`<p style="margin-top:0">${P.intro}</p>`:''}${P.rol?`<p><b>Tu rol:</b> ${P.rol}</p>`:''}
     <p class="help">El reloj corre solo (arriba puedes pausar o acelerar). Los carros aparecen en <b>Por ubicar</b> cuando llegan; arrástralos al mapa. Despliega equipos, líneas y zonas como en un incidente real. Para pedir más carros usa <b>Pedir alarma</b> en la barra naranja. Lo que informa la Central o los oficiales llega como aviso 📻 y queda en la bitácora.</p>`,
     [{label:'Empezar',cls:'pri',fn:()=>{setSim(state.startedAt,false,1);skipLog=true;commit();renderSimCtl();}}]);
