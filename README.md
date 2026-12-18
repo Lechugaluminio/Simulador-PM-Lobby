@@ -188,7 +188,7 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
   - El escenario real queda solo en el aparato del host y no viaja por el lobby.
   - **Barra de estudio** (arriba a la derecha, solo para el host):
     - **Central:** botones para despachar cada alarma con los carros reales. Los carros aparecen por ubicar para los estudiantes, y el botón indica en qué minuto salió esa alarma en el incidente real.
-    - **Práctica / Real:** con *Real*, el host ve el incendio real en el mismo minuto transcurrido. Es solo lectura, se ve con borde rojo y la vista avanza sola con el reloj.
+    - **Práctica / Real:** con *Real*, el host ve el incendio real en el mismo minuto transcurrido. Es solo lectura, se ve con borde rojo y la vista avanza sola con el reloj. El menú es el mismo que en la práctica: desde ahí se puede salir del modo estudio, exportar o abrir otro croquis (en esos casos vuelve primero a la práctica).
     - **Deslizador del real:** en la vista real eliges cualquier minuto del incendio real sin esperar. **● En vivo** vuelve a seguir el reloj del ejercicio.
   - **Salir del modo estudio:** el mismo ítem del menú pasa a decir *Salir del modo estudio…* y recupera el escenario real.
   - **Reiniciar la práctica desde un minuto** está en la sección *Modo estudio* del menú del reloj.
@@ -244,10 +244,10 @@ Con un despacho `10-0-2`, o una estructura de **4 o más pisos**, la app aplica 
   | 3ª bomba | Alimenta a la 1ª mecánica · Control de lobby · Ventilación |
   | 4ª bomba | Corte de propagación (armada alternativa) |
   | 5ª bomba | Alimenta a la 4ª · Respaldo |
-  | 1er portaescalas (Q) | ByR · iRIT |
+  | 1er portaescalas (Q) | ByR · RIT |
   | 2º portaescalas | Iluminación (red inerte) · Puesto médico |
   | 1ª y 2ª mecánica (M/MX) | Rescate exterior |
-  | 1er rescate (R/RX) | RIT (reemplaza al iRIT) |
+  | 1er rescate (R/RX) | RIT (releva a la del 1er portaescalas) |
   | 1er cisterna (Z/BT) | Abastecimiento (a la 2ª, 3ª o 5ª bomba, según el CI) |
 
   Si la bomba llega antes que el carro al que alimenta, queda *Alimenta mecánica* y se completa con el código cuando ese carro llega. Las funciones se cambian a mano como siempre. En el lobby las asigna el host.

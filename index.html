@@ -555,8 +555,8 @@ body.fork #shareWrap,body.fork #search,body.fork .master-only{display:none!impor
 /* versión de pruebas: se usa con internet y en vivo, sin la copia para celular ni el paso por QR */
 #shareMenu [data-share=phone],#shareMenu [data-share=qrrecv],#shareMenu [data-share=qrsend]{display:none!important}
 /* solo ver (niveles del lobby) */
-body.ro #tools,body.ro #flyZonas,body.ro #flyInst,body.ro #panel,body.ro #sideCarros>.sec:first-child,body.ro #sideLog>.sec:first-child,body.ro .master-only,body.ro #shareWrap,body.ro #search,
-body.ro #menu [data-menu=icbs],body.ro #menu [data-menu=grifos],body.ro #menu [data-menu=localupd],body.ro #viewbar [data-act=undo],body.ro #sideTabs [data-st=sci]{display:none!important}
+body.ro #tools,body.ro #flyZonas,body.ro #flyInst,body.ro #panel,body.ro #sideCarros>.sec:first-child,body.ro #sideLog>.sec:first-child,body.ro:not(.lv5) .master-only,body.ro #shareWrap,body.ro #search,
+body.ro:not(.lv5) #menu [data-menu=icbs],body.ro:not(.lv5) #menu [data-menu=grifos],body.ro:not(.lv5) #menu [data-menu=localupd],body.ro #viewbar [data-act=undo],body.ro #sideTabs [data-st=sci]{display:none!important}
 body.ro #tray,body.ro #sceneList,body.ro #outList,body.ro #title{pointer-events:none}
 body.ro #sideCarros .help{display:none}
 body.lv1 #viewTabs [data-view=estr],body.lv1 #sideTabs [data-st=log],body.lv1 #lobbyChat,body.lv1 #side,body.lv1 #btnSide{display:none!important}
@@ -912,7 +912,7 @@ const INCH_RE=/(^|[^\d])(1\s?½|1\s1\/2|1\s?¾|1\s3\/4|2\s?½|2\s1\/2|1|2|3|4)\s
 const INCH_MM={'1':'25','1½':'38','11/2':'38','1¾':'45','13/4':'45','2':'52','2½':'70','21/2':'70','3':'75','4':'110'};
 function toMM(t){if(typeof t!=='string')return t;return t.replace(INCH_RE,(all,p1,a,p2,b)=>{const k=(a||b).replace(/\s/g,'');const mm=INCH_MM[k];return mm?(p1!=null?p1:p2||'')+mm+' mm':all;});}
 function normState(st){if(!st)return st;
-  for(const u of st.units||[])if(u.fn)u.fn=u.fn.replace(/Búsqueda y rescate/g,'ByR');
+  for(const u of st.units||[])if(u.fn){u.fn=u.fn.replace(/Búsqueda y rescate/g,'ByR').replace(/\biRIT\b/g,'RIT');u.fn=[...new Set(u.fn.split(' · '))].join(' · ');}
   // 1) pulgadas → mm
   for(const m of st.marks||[]){if(m.ptype)m.ptype=toMM(m.ptype);if(m.kind==='piton'&&m.text)m.text=toMM(m.text);}
   for(const x of st.shapes||[])if(x.label&&['ataque','abast','trazo'].includes(x.kind))x.label=toMM(x.label);
@@ -1051,7 +1051,7 @@ const DEFAULT_SETTINGS={
     {prefix:'X',name:'Telecomunicaciones, logística e investigación de incendios',color:'#64748b'},
     {prefix:'S',name:'Ambulancia',color:'#f8fafc'}
   ],
-  eraV:2,fnV:7,functions:['Ataque','Respaldo','Corte de propagación','Red seca','Abastecimiento','PAP','PAS','ByR','iRIT','Rescate exterior','Evacuación','Ventilación','Control de lobby','Acceso','Escalas / altura','Iluminación','Puesto de aire','RIT','Hazmat','Puesto médico','Atendiendo','Comunicaciones','Transporte','Logística']
+  eraV:2,fnV:8,functions:['Ataque','Respaldo','Corte de propagación','Red seca','Abastecimiento','PAP','PAS','ByR','Rescate exterior','Evacuación','Ventilación','Control de lobby','Acceso','Escalas / altura','Iluminación','Puesto de aire','RIT','Hazmat','Puesto médico','Atendiendo','Comunicaciones','Transporte','Logística']
 };
 const FLAME_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.7 5.8 5.9 5.8 11.4A5.8 5.8 0 0 1 12 19a5.8 5.8 0 0 1-5.8-5.8c0-2.7 1.7-4 2-6.1 1.3 1 2 2.5 2 4 1.5-1.7 2.4-5.1 1.8-9.3z" fill="#ff3b1f" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 19c-1.9 0-3.1-1.3-3.1-3.1 0-2 1.7-2.7 2.2-4.4 1.5 1.1 4 2.4 4 4.6 0 1.7-1.3 2.9-3.1 2.9z" fill="#ffd166"/></svg>';
 
@@ -1119,7 +1119,7 @@ function shapeLog(x){const l=x.label?' · '+x.label:'';
     case 'zesp':return [zespName(x)+(x.desc?' · '+x.desc:''),'esc'];
     case 'zhumo':return ['Zona de humo'+l+' · hacia el '+dirName(zhDir(x)),'esc'];case 'corte':return ['Calle cortada'+l,'esc'];case 'matriz':return ['Matriz de agua '+matrizTxt(x)+l,'esc'];case 'humo':return ['Humo'+fT(x)+l,'esc'];default:return null;}}
 /* funciones que solo se ofrecen a ciertos tipos de carro (las demás, a todos) */
-const FN_ONLY={'Respaldo':['B','BX','BM'],'iRIT':['Q','B','BX','BM','R'],'Rescate exterior':['M','MX','BM','Q'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J','X'],'Transporte':['K','J'],'Logística':['K','J','X']};
+const FN_ONLY={'Respaldo':['B','BX','BM'],'Rescate exterior':['M','MX','BM','Q'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH','Q','B','BX','BM'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J','X'],'Transporte':['K','J'],'Logística':['K','J','X']};
 const FN_EXCL=new Set(['S','K','J','X']);          // estos carros solo tienen sus funciones propias (no las generales como Ventilación)
 const FN_ALIAS={UD:'H'};                        // la UD (descontaminación masiva) se trata como H
 const FN_MULTI={QR:['Q','R'],RX:['RX','R']};                  // la QR reúne las funciones de la Q y de la R
@@ -1217,7 +1217,7 @@ function loadState(){
 function loadSettings(){
   try{const o=JSON.parse(LS.get(KEY_SET)||'null');if(o&&(o.eraV||0)<2){o.eraV=2;o.eraMin=23;o.eraAviso=13;LS.set(KEY_SET,JSON.stringify(o));}}catch(e){}   // ERA: 23 min de aire con Vibralert a los 13 (SCBA Scott)
   const d=JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-  try{const s=JSON.parse(LS.get(KEY_SET)||'null');if(s){if((s.typesV||1)<d.typesV){if((s.typesV||1)<4||!Array.isArray(s.types))delete s.types;else for(const t of d.types)if(!s.types.some(x=>x.prefix===t.prefix))s.types.push(t);s.typesV=d.typesV;}if((s.fnV||1)<d.fnV){if((s.fnV||1)<4||!Array.isArray(s.functions))delete s.functions;else{s.functions=s.functions.filter(f=>f!=='Apoyo');d.functions.forEach((f,i)=>{if(!s.functions.includes(f)){const a=d.functions.slice(0,i).reverse().find(x=>s.functions.includes(x));s.functions.splice(a?s.functions.indexOf(a)+1:s.functions.length,0,f);}});}s.fnV=d.fnV;}return Object.assign(d,s);}}catch(e){}
+  try{const s=JSON.parse(LS.get(KEY_SET)||'null');if(s){if((s.typesV||1)<d.typesV){if((s.typesV||1)<4||!Array.isArray(s.types))delete s.types;else for(const t of d.types)if(!s.types.some(x=>x.prefix===t.prefix))s.types.push(t);s.typesV=d.typesV;}if((s.fnV||1)<d.fnV){if((s.fnV||1)<4||!Array.isArray(s.functions))delete s.functions;else{s.functions=s.functions.filter(f=>f!=='Apoyo'&&f!=='iRIT');d.functions.forEach((f,i)=>{if(!s.functions.includes(f)){const a=d.functions.slice(0,i).reverse().find(x=>s.functions.includes(x));s.functions.splice(a?s.functions.indexOf(a)+1:s.functions.length,0,f);}});}s.fnV=d.fnV;}return Object.assign(d,s);}}catch(e){}
   return d;
 }
 let settings=loadSettings();
@@ -1272,12 +1272,12 @@ const EFEA_G={B:'B',BX:'B',Q:'Q',QR:'Q',M:'M',MX:'M',R:'R',RX:'R',Z:'Z',BT:'Z'};
 const EFEA_N={B:'Bomba',Q:'Carro porta escalas',M:'Mecánica',R:'Carro de rescate',Z:'Carro cisterna'};
 const EFEA_FN={   // [funciones, a quién alimenta]
   B1:[['Red seca','Ataque']],B2:[['Respaldo'],'B1'],B3:[['Control de lobby','Ventilación'],'M1'],B4:[['Corte de propagación']],B5:[['Respaldo'],'B4'],
-  Q1:[['ByR','iRIT']],Q2:[['Iluminación','Puesto médico']],M1:[['Rescate exterior']],M2:[['Rescate exterior']],R1:[['RIT']],Z1:[['Abastecimiento']]};
+  Q1:[['ByR','RIT']],Q2:[['Iluminación','Puesto médico']],M1:[['Rescate exterior']],M2:[['Rescate exterior']],R1:[['RIT']],Z1:[['Abastecimiento']]};
 const EFEA_TXT={B1:'alimenta la red seca y sube al ataque desde el piso de espera (F−2)',B2:'se arma a grifo, alimenta a la 1ª bomba y lleva la línea de respaldo al F−2',
   B3:'se arma a grifo, alimenta a la mecánica y toma el control del lobby y la ventilación',B4:'alimenta una armada alternativa y trabaja en el control de la propagación',
-  B5:'se arma a grifo, alimenta a la 4ª bomba y lleva su línea de respaldo',Q1:'búsqueda, rescate y evacuación inicial; conforma el iRIT',
+  B5:'se arma a grifo, alimenta a la 4ª bomba y lleva su línea de respaldo',Q1:'búsqueda, rescate y evacuación inicial; conforma la RIT hasta que llegue el carro de rescate',
   Q2:'red inerte e iluminación, apoyo a la ventilación y puesto médico',M1:'rescate exterior y vía de escape, frente al lado más comprometido',
-  M2:'rescate exterior, en el lado adyacente a la 1ª mecánica',R1:'puesto RIT: reemplaza al iRIT',Z1:'alimenta a la 2ª, 3ª o 5ª bomba según disponga el CI'};
+  M2:'rescate exterior, en el lado adyacente a la 1ª mecánica',R1:'puesto RIT: releva a la RIT del 1er portaescalas',Z1:'alimenta a la 2ª, 3ª o 5ª bomba según disponga el CI'};
 const efeaAuto=()=>state.shapes.some(x=>x.kind==='estructura'&&(+x.pisos||0)>=4);
 const efeaOn=()=>state.efea!=null?!!state.efea:efeaAuto();
 function efeaFix(){
@@ -2849,7 +2849,7 @@ function onHintClick(e){
 }
 /* Modo solo ver (lo usa el lobby para los niveles 1 y 2): sin herramientas, sin panel de edición ni arrastre */
 let RO=0;const RO_MK=new Set();
-function setReadOnly(lv){RO=+lv||0;const b=document.body.classList;b.toggle('ro',!!RO);b.toggle('lv1',RO===1);b.toggle('lv2',RO===2);
+function setReadOnly(lv){RO=+lv||0;const b=document.body.classList;b.toggle('ro',!!RO);b.toggle('lv1',RO===1);b.toggle('lv2',RO===2);b.toggle('lv5',RO===5);
   for(const m of RO_MK)try{m.setDraggable(!RO);}catch(e){}
   const ti=$('#title');if(ti)ti.readOnly=!!RO;
   if(RO){selected=null;editingId=null;setMode('select');
@@ -3080,7 +3080,7 @@ function studyShow(on){if(!inStudy())return;clearInterval(showTimer);showTimer=n
     showTimer=setInterval(()=>{if(!inStudy()||!state.studyShow){clearInterval(showTimer);return;}const n=studyShowSnap();if(JSON.stringify(n.st)!==JSON.stringify(state.studyShow.st)){state.studyShow=n;skipLog=true;commit();}},20000);}
   else{delete state.studyShow;addLog({c:'esc',x:'Los jugadores vuelven a la práctica'});}
   skipLog=true;commit();}
-function studySetView(v){studyView=v;studyCache=null;if(v!=='real')studyPin=null;setReadOnly(v==='real'?4:0);selected=null;render();}
+function studySetView(v){studyView=v;studyCache=null;if(v!=='real')studyPin=null;setReadOnly(v==='real'?5:0);selected=null;render();}
 function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',`<p>Vuelves a cargar el escenario real en este navegador. Si estás en el lobby, los demás verán el escenario real.</p><p class="meta">Si quieres conservar la práctica de los estudiantes, guárdala antes con Menú → Exportar.</p>`,[{label:'Cancelar'},{label:'Salir del estudio',cls:'pri',fn:()=>{
   const b=(R.rec||[]).length?recBuild(R.rec,Infinity):{};state=Object.assign(newState(),{title:R.title,address:R.address,center:R.center,startedAt:R.startedAt,units:R.units,rec:R.rec,phases:R.phases},b);if(R.endedAt)state.endedAt=R.endedAt;
   if(R.phases&&R.phases.length){const p=R.phases[R.phases.length-1];Object.assign(state,JSON.parse(JSON.stringify(p.s)));state.phase=p.id;}
@@ -5047,7 +5047,7 @@ function editStart(){
 function openSettings(){
   const rows=settings.types.map(t=>`<tr><td><input class="tp" type="text" value="${esc(t.prefix)}" maxlength="6" style="width:72px;text-transform:uppercase"></td><td><input class="tn" type="text" value="${esc(t.name)}" style="width:100%"></td><td><input class="tc" type="color" value="${esc(t.color)}"></td><td><button class="tdel" title="Quitar">✕</button></td></tr>`).join('');
   openModal('Ajustes',`
-    <div class="set-sys"><button id="sTheme">${settings.theme==='light'?'☾ Cambiar a tema oscuro':'☀ Cambiar a tema claro'}</button>${RO?'':'<button id="sGrifos">Actualizar grifos desde Aguas Andinas</button>'}<button id="sOffline">Descargar versión sin conexión (Windows)…</button></div>
+    <div class="set-sys"><button id="sTheme">${settings.theme==='light'?'☾ Cambiar a tema oscuro':'☀ Cambiar a tema claro'}</button>${RO&&RO!==5?'':'<button id="sGrifos">Actualizar grifos desde Aguas Andinas</button>'}<button id="sOffline">Descargar versión sin conexión (Windows)…</button></div>
     <div class="row2"><label>Tamaño de las piezas <input id="sTok" type="range" min="0.7" max="2" step="0.05" value="${settings.tok}"></label>
     <label><input id="sHide" type="checkbox" ${settings.hideRetired?'checked':''}> Ocultar retirados del mapa</label>
     <label title="Estanques de las bombas, caudal de cada línea y agua que entra por grifos y abastecimiento. En solitario está siempre activo."><input id="sAgua" type="checkbox" ${settings.agua?'checked':''}> Control de agua (estanques y caudal)</label>
@@ -5234,6 +5234,7 @@ function bindUI(){
   $('#btnMenu').onclick=()=>$('#menu').classList.toggle('open');
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;$('#menu').classList.remove('open');
     const k=b.dataset.menu;
+    if(RO===5&&['new','import','solo','phases'].includes(k))studySetView('prac');   // desde la vista Real del estudio: vuelve a la práctica antes de cambiar el croquis
     if(k==='lobby'&&window.Lobby)Lobby.open();
     if(k==='new')newIncident();if(k==='phases')openPhases();if(k==='study')openStudy();if(k==='capas')openCapas();if(k==='solo')openSolo();if(k==='studyshow')studyShow(!state.studyShow);if(k==='icbs')openLlamados();if(k==='export')exportJSON();if(k==='import')$('#fileImport').click();
     if(k==='settings')openSettings();if(k==='help')openHelp();if(k==='grifos'&&mapReady)initGrifos(true);if(k==='offline')openOffline();if(k==='localupd'){if(localInfo&&localInfo.updating)return;fetch('/local/update',{method:'POST'}).then(()=>{toast('Actualizando mapa y grifos en segundo plano. Puedes seguir trabajando.');refreshLocalInfo().then(watchLocalUpdate);}).catch(()=>toast('El programa local no responde.'));}if(k==='present')togglePresent();if(k==='street')$('#btnStreet').click();if(k==='full')$('#btnFull').click();if(k==='discard')discardFork();
