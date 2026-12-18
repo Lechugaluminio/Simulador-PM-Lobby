@@ -834,6 +834,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
       <button data-mode="mk:pap" title="Puesto de abastecimiento primario (9)"><span class="ic"><span class="m-circ acv">PAP</span></span>Puesto de abastecimiento primario</button>
       <button data-mode="mk:pas" title="Puesto de abastecimiento secundario (0)"><span class="ic"><span class="m-circ acv">PAS</span></span>Puesto de abastecimiento secundario</button>
       <button data-mode="mk:piscina" title="Piscina (estanque) que alimenta a una BT o a un PAP"><span class="ic"><span class="m-pisc"><svg viewBox="0 0 24 14"><path d="M3 5c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span></span>Piscina</button>
+      <button data-mode="mk:grifo" title="Grifo puesto a mano (por ejemplo, uno que no aparece en el mapa de Aguas Andinas)"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.5" fill="#ffd60a" stroke="#111" stroke-width="1.8"/><text x="12" y="16.2" text-anchor="middle" font-size="11" font-weight="800" fill="#111" font-family="system-ui,sans-serif">G</text></svg></span>Grifo</button>
     </div>
     <div id="phbar" style="display:none"></div>
     <div id="stbar" style="display:none"></div>
@@ -2043,7 +2044,7 @@ function pushShapes(){
 }
 
 /* ---- grifos de Aguas Andinas (mapa público "Ubicación de grifos") ---- */
-const GRIFOS_URL='https://www.aguasandinas.cl/documents/20450/27663/mapaGrifos.js/b58ce74b-3892-d995-edf6-d5575c4df511';
+const GRIFOS_URL='https://www.aguasandinas.cl/documents/20450/27663/mapaGrifos.js';   // sin el código de versión: Aguas Andinas lo cambia al publicar una versión nueva
 const GRIFOS_PAGE='https://www.aguasandinas.cl/web/aguasandinas/ubicacion-de-grifos';
 const KEY_GRIFOS='croquisPM.grifos.v1';
 let grifosInfo=null,grifosLoading=false;
@@ -2098,7 +2099,7 @@ function fetchGrifos(){
     const done=(ok,err)=>{clearTimeout(tm);setTimeout(()=>window.removeEventListener('error',quiet),0);const f=window.features;try{delete window.features;}catch(e){window.features=undefined;}s.remove();
       if(ok&&Array.isArray(f)&&f.length>1000)res(f.map(x=>[+x.lg,+x.lt,parseInt(String(x.i||'').replace(/\D/g,''),10)||1]).filter(p=>isFinite(p[0])&&isFinite(p[1])));
       else rej(err||new Error('archivo sin grifos'));};
-    const tm=setTimeout(()=>done(false,new Error('tiempo de espera agotado')),45000);
+    const tm=setTimeout(()=>done(false,new Error('tiempo de espera agotado')),180000);   // el archivo pesa ~3,4 MB y su servidor es lento (a veces más de un minuto)
     s.onload=()=>done(true);s.onerror=()=>done(false,new Error('no se pudo descargar'));
     document.head.appendChild(s);
   });
@@ -2505,8 +2506,8 @@ const mkUnits=new Map(),mkMarks=new Map(),mkLabels=new Map();let vHandles=[];
 const eraMin=()=>+settings.eraMin||23,eraAv=()=>Math.min(eraMin(),+settings.eraAviso||13);
 const ERA_MK=new Set([...EQ_KINDS,'rit']);
 /* personal: dotación de los carros (S y X no cuentan: hacen labores propias) y bomberos asignados a cada equipo */
-const NOPERS=new Set(['S','X']);
-const persOk=u=>u.status!=='retirado'&&u.status!=='nocumple'&&!NOPERS.has(unitPrefix(u));
+const NOPERS=new Set(['S','X','Z']);   // S y X no traen dotación de ataque; Z: solo conductor y operador, ocupados en el carro
+const persOk=u=>!!u.pos&&u.status!=='retirado'&&u.status!=='nocumple'&&!NOPERS.has(unitPrefix(u));   // cuenta solo los carros ya ubicados en el mapa
 const dotOf=u=>{const v=u.dot1!=null&&u.dot1!==''?u.dot1:u.dot0;return +v||0;};
 const PER_DEF={byr:2,rit:4,escala:2,evac:2,remocion:2,vent:2,usar:4,hazmat:4,grimp:4,patrim:2,ataque:2};
 const perOk=o=>!!o&&(o.coords?o.kind==='ataque':(ERA_MK.has(o.kind)||o.kind==='vent'));
@@ -2780,7 +2781,7 @@ function syncHandles(){
 /* =========================================================
    Modos e interacción con el mapa
    ========================================================= */
-const INST_MODES=['mk:pm','mk:espera','mk:acv','mk:pap','mk:pas'];
+const INST_MODES=['mk:pm','mk:espera','mk:acv','mk:pap','mk:pas','mk:piscina','mk:grifo'];
 const isDrawing=()=>mode.startsWith('poly:')||mode.startsWith('line:');
 const sideHint=()=>'Clic en el mapa para ubicar el lado <b>'+'ABCD'[sideIdx]+'</b>';
 const HINTS={
@@ -2808,6 +2809,7 @@ const HINTS={
   'mk:pas':'Clic en el mapa para ubicar el <b>Puesto de abastecimiento secundario (PAS)</b>',
   'mk:grifo':'Clic en el mapa para ubicar un <b>grifo</b>',
   'mk:piscina':'Clic en el mapa para ubicar una <b>piscina</b> (estanque)',
+  'mk:grifo':'Clic en el mapa para poner un <b>grifo</b> a mano (da 1.500 L/min; en su panel puedes marcarlo sin agua)',
   'mk:mayday':'Clic en el mapa donde está el <b>MAYDAY</b>',
   'mk:rit':'Clic en el mapa donde se ubica el <b>RIT</b>',
   'mk:escala':'Clic donde está apoyada la <b>escala</b> (o arrastra el botón al mapa)',

@@ -25,7 +25,7 @@ VERSION = '1.0'
 PORT = 8765
 APP_URL = 'https://lechugaluminio.github.io/Simulador-PM/index.html'
 DATA_RELEASE = 'https://github.com/Lechugaluminio/Simulador-PM/releases/download/sin-conexion/mapa-cbs.zip'
-GRIFOS_URL = 'https://www.aguasandinas.cl/documents/20450/27663/mapaGrifos.js/b58ce74b-3892-d995-edf6-d5575c4df511'
+GRIFOS_URL = 'https://www.aguasandinas.cl/documents/20450/27663/mapaGrifos.js'
 OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
             'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
 UA = 'CroquisPM-local/' + VERSION + ' (https://github.com/Lechugaluminio/Simulador-PM)'
@@ -450,7 +450,7 @@ def update_app():
 
 
 def update_grifos():
-    b = http_get(GRIFOS_URL, timeout=90)
+    b = http_get(GRIFOS_URL, timeout=240)
     if b.count(b'"lg"') + b.count(b'lg:') < 1000:
         raise RuntimeError('el archivo de grifos vino vacío')
     with open(os.path.join(DATA, 'grifos.js'), 'wb') as f:
