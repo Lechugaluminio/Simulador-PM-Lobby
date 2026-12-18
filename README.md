@@ -200,14 +200,14 @@ Las herramientas de capacitación (fases, reloj de ejercicio, barra de estudio) 
 *Menú → Capacitación → Jugar en solitario…* abre una **plantilla de escenario** que corre sola con el reloj, sin instructor:
 
 - La Central despacha y cada carro **llega a su hora** (aparece en *Por ubicar*, con aviso); la barra naranja muestra los que vienen *en camino*.
-- **Pedir alarma** en esa barra despacha la siguiente (Alarma de incendio, 2ª, 3ª) con sus propios tiempos de llegada.
+- **Despacho según la pauta del CBS** (OD 165, 166 y 167/2026): el llamado 10-0-1 sale con 2B + 1Q. Al **confirmar fuego** (botón 🔥 de la barra o al marcar el foco en el mapa, como en la evaluación inicial) la Central completa a 3B + 2Q + 1M + 1Z, con la tercera B alimentando a la M. **Pedir alarma** completa el total acumulado de la 1ª, 2ª o 3ª Alarma de incendio (1ª: 5B + 2Q + 1M + 1H + 1R (RIT) + 1BT (PAS) + 1S + K-3; la 2ª completa el SAAC; la 3ª suma otra M con su B), contando lo que ya se despachó. Los carros llegan con su función de despacho (*Alimenta M-5*, *RIT*, *PAS*), cada uno a su hora.
 - **Dotación al azar:** cada carro llega con entre 1 y 8 bomberos (S y X no llevan conteo) (queda en *Dotación* del panel del carro). Desde que se da la Alarma de incendio siguen llegando voluntarios en particular, de 1 a 3 cada pocos minutos (más seguido con 2ª y 3ª alarma), que se suman a un carro en el lugar; queda anotado en la bitácora y la barra muestra el total 👥 en el lugar.
 - Lo que informan la Central, los vecinos o los oficiales llega por **radio 📻**: el último mensaje queda en la barra naranja (el más nuevo parpadea, los críticos con borde rojo), suena un aviso (🔔/🔇 para silenciarlo) y todo queda en la bitácora: humo, víctimas reportadas, propagación, colapsos, cambios de viento.
 - **Algunos eventos dependen de lo que hagas**: sin una línea a tiempo el fuego crece, sin ByR la víctima no sale, sin línea en la colindante el fuego pasa por el entretecho, sin RIT un MAYDAY dura más.
 - El reloj se pausa o acelera con los controles junto a la hora.
 - Al terminar (o con *Terminar*) aparece una **evaluación** con los puntos clave cumplidos ✓ y no cumplidos ✗; las ✗ se pueden anotar como lecciones aprendidas. El croquis queda como terminó, y la grabación permite revisarlo.
 
-Plantilla incluida: **10-0-1 · Casa de adobe subdividida · Barrio Yungay** (ficticia, unos 35 min). Casa de un piso con altillo y 8 piezas arrendadas, entretecho común con las vecinas y un taller de muebles al lado. El despacho y los tiempos se aproximaron a despachos reales del sector. Las plantillas son archivos `.json` en `escenarios/` (o se abren desde archivo), con el estado inicial, el despacho por alarma, los eventos con su minuto y sus condiciones, y la evaluación.
+Plantilla incluida: **10-0-1 · Casa de adobe subdividida · Barrio Yungay** (ficticia, unos 35 min). Casa de un piso con altillo y 8 piezas arrendadas, entretecho común con las vecinas y un taller de muebles al lado. La composición del despacho sigue la pauta vigente; los carros son los que suelen acudir al sector y los tiempos son aproximados. Las plantillas son archivos `.json` en `escenarios/` (o se abren desde archivo), con el estado inicial, el despacho por alarma, los eventos con su minuto y sus condiciones, y la evaluación.
 
 #### Edificios de altura (POE-EFEA)
 

@@ -3144,7 +3144,7 @@ function aguaLineHTML(s){if(!aguaOn())return '';const x=AG.line[s.id];if(!x)retu
    Al terminar, una evaluación con los puntos clave del escenario.
    ========================================================= */
 const SOLO_LIB=[{file:'escenarios/solitario-10-0-1-yungay.json',titulo:'10-0-1 · Casa de adobe subdividida · Barrio Yungay',det:'Casa de un piso con altillo, 8 piezas arrendadas, entretecho común con las vecinas. Unos 35 min de juego.'}];
-const SOLO_AL={1:'Alarma de incendio',2:'2ª Alarma',3:'3ª Alarma'};
+const SOLO_AL={1:'1ª Alarma de incendio',2:'2ª Alarma de incendio',3:'3ª Alarma de incendio',4:'4ª Alarma de incendio',5:'5ª Alarma de incendio',6:'6ª Alarma de incendio'};
 const soloOn=()=>!!(state&&state.solo);
 const soloMin=()=>(NOW()-state.startedAt)/60000;
 function soloLvl(){const r=state.solo.req||{};let m=0;for(const k in r)if(+k>m)m=+k;return m;}
@@ -3194,9 +3194,10 @@ function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest=
   for(const e of P.eventos||[]){if(S.fired[e.id]||e.t>T)continue;S.fired[e.id]=1;ch=true;const ok=soloCond(e.si);(S.br=S.br||{})[e.id]=ok?'si':'no';soloApply(ok?e:e.sino);}
   const now=NOW(),lleg=(S.cola||[]).filter(q=>q.at<=now);
   if(lleg.length){S.cola=S.cola.filter(q=>q.at>now);ch=true;const W=state.addWave;
-    for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const nu={id:uid(),code:q.c,status:'lugar',fn:'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w};if(!NOPERS.has(unitPrefix(nu))){const d=soloRnd(S.tpl.dotacion||[1,8]);nu.dot0=d;nu.dot1=d;}state.units.push(nu);}
+    for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const nu={id:uid(),code:q.c,status:'lugar',fn:q.fn||'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w};if(!NOPERS.has(unitPrefix(nu))){const d=soloRnd(S.tpl.dotacion||[1,8]);nu.dot0=d;nu.dot1=d;}state.units.push(nu);}
     toast('🚒 Llega'+(lleg.length>1?'n':'')+' '+lleg.map(q=>{const u=state.units.find(x=>x.code===q.c);return q.c+(u&&u.dot0!=null?' ('+u.dot0+')':'');}).join(', ')+' · ubícalo'+(lleg.length>1?'s':'')+' en el mapa',null,7000);state.addWave=W;}
   if(soloRef(now))ch=true;
+  if(S.req.F==null&&state.marks.some(m=>m.kind==='fuego'&&m.pos)&&soloFuego(true))ch=true;
   if(ch){skipLog=true;commit();}
   if(P.duracion&&T>=P.duracion)soloEnd(true);}
 const soloRnd=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
@@ -3207,8 +3208,12 @@ function soloRef(now){const S=state.solo,l=soloLvl();if(l<1)return false;const R
   const u=U[Math.floor(Math.random()*U.length)],a=u.dot1??u.dot0??0,n=Math.min(soloRnd(R.n),R.max-a);if(u.dot0==null)u.dot0=a;u.dot1=a+n;
   addLog({c:'carro',x:`Llega${n>1?'n':''} ${n} voluntario${n>1?'s':''} y se suma${n>1?'n':''} al ${u.code}: dotación ${a} → ${u.dot1}`});return true;}
 function soloQueue(l){const S=state.solo,L=(S.tpl.despacho||{})[l]||[],now=NOW();S.cola=S.cola||[];
-  for(const [c,eta] of L)if(!state.units.some(u=>u.code===c)&&!S.cola.some(q=>q.c===c))S.cola.push({c,w:String(l),at:now+eta*60000});return L.map(x=>x[0]);}
+  for(const [c,eta,fn] of L)if(!state.units.some(u=>u.code===c)&&!S.cola.some(q=>q.c===c))S.cola.push({c,w:l==='F'?'D':String(l),at:now+eta*60000,fn:fn||''});return L.map(x=>x[0]+(x[2]?' ('+x[2]+')':''));}
+/* fuego confirmado (evaluación inicial o información a la Central): la CAT completa el despacho según la pauta (despacho "F" de la plantilla) */
+function soloFuego(auto){const S=state.solo,D=S.tpl.despacho||{};if(!D.F||S.req.F!=null||S.ended)return false;S.req.F=NOW();const cs=soloQueue('F');
+  addLog({c:'crit',x:`${auto?'Fuego confirmado. ':'Se informa fuego confirmado. '}Central completa el despacho: ${cs.join(', ')}`});soloRadio('Central',`Fuego confirmado: completa despacho con ${cs.join(', ')}`,'esc');return true;}
 function soloPedir(){if(!soloOn()||state.solo.ended)return;const l=soloLvl()+1,D=state.solo.tpl.despacho||{};if(!D[l]){toast('No hay más alarmas en esta plantilla');return;}
+  if(D.F&&state.solo.req.F==null){state.solo.req.F=NOW();soloQueue('F');}   // la Central completa el total acumulado de la alarma
   state.solo.req[l]=NOW();const cs=soloQueue(l);addLog({c:'crit',x:`Se solicita ${SOLO_AL[l]}. Central despacha: ${cs.join(', ')}`});soloRadio('Central',`${SOLO_AL[l]}: despacha ${cs.join(', ')}`,'esc');skipLog=true;commit();}
 function soloStart(P){
   const d=new Date(),[hh,mm]=String(P.hora||'').split(':').map(Number);if(!isNaN(hh)){d.setHours(hh,mm||0,0,0);}const t0=d.getTime();
@@ -3244,9 +3249,9 @@ function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
   const PT=persTot(),pers=PT.tot+'|'+PT.eq;
-  const RD=S.radio||[],R3=RD.slice(-1),cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
+  const RD=S.radio||[],R3=RD.slice(-1),FQ=S.req.F!=null?1:0,cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[FQ,RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
-    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
+    :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D.F&&S.req.F==null&&l<1?`<button data-so="fuego" title="Evaluación inicial: informar a la Central que hay fuego (completa el despacho según la pauta)">🔥 Fuego confirmado</button>`:''}${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
     +(R3.length?`<div class="srad">${R3.map((r,i)=>`<div class="sr ${r.c==='crit'?'crit':''}${i===0&&now-r.t<45000*((state.sim&&state.sim.k)||1)?' new':''}"><b>📻 T+${Math.max(0,Math.floor((r.t-state.startedAt)/60000))}′${r.de?' · '+esc(r.de):''}</b>${esc(r.msg)}</div>`).join('')}</div>`:'')
     +(cola.length&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
@@ -5096,7 +5101,7 @@ function bindUI(){
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
   $('#simCtl').onclick=e=>{const b=e.target.closest('[data-sc]');if(b)simCtl(b.dataset.sc);};
-  $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='mute'){settings.soloMute=!settings.soloMute;saveSettings();soloSig='';renderSoloBar();}else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
+  $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='fuego'){soloFuego(false);skipLog=true;commit();}else if(k==='mute'){settings.soloMute=!settings.soloMute;saveSettings();soloSig='';renderSoloBar();}else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
   $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;

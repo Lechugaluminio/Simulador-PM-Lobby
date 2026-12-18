@@ -8,8 +8,8 @@
  "hora": "19:52",
  "duracion": 35,
  "titulo": "10-0-1 · Casa de adobe subdividida · Barrio Yungay",
- "intro": "Viernes de invierno, 19:52. Llamado estructural en Maipú entre Catedral y Compañía de Jesús, en la Zona Típica del Barrio Yungay. Casas de adobe de fachada continua, con techumbres de madera y entretecho común. La dirección y los hechos son ficticios; el despacho y los tiempos de llegada son aproximados, basados en despachos reales del sector.",
- "rol": "Eres el oficial a cargo del <b>B-9</b>, primer carro en llegar. Hasta que llegue un oficial de mayor rango, el puesto de comando es tuyo.",
+ "intro": "Viernes de invierno, 19:52. Llamado estructural en Maipú entre Catedral y Compañía de Jesús, en la Zona Típica del Barrio Yungay. Casas de adobe de fachada continua, con techumbres de madera y entretecho común. La dirección y los hechos son ficticios. La composición del despacho sigue la pauta vigente del CBS (OD 165, 166 y 167/2026): 2B+1Q al llamado, se completa a 3B+2Q+1M+1Z al confirmar fuego, y cada alarma completa su total acumulado. Los carros son los que suelen acudir al sector y los tiempos de llegada son aproximados.",
+ "rol": "Eres el oficial a cargo del <b>B-9</b>, primer carro en llegar. Hasta que llegue un oficial de mayor rango, el puesto de comando es tuyo. Al llegar haz tu evaluación inicial: si confirmas fuego, infórmalo (botón 🔥 o marcando el foco) y la Central completa el despacho.",
  "estado": {
   "title": "10-0-1 · Maipú / Catedral",
   "address": "Maipú entre Catedral y Compañía de Jesús, Barrio Yungay, Santiago",
@@ -140,71 +140,64 @@
     6
    ]
   ],
-  "1": [
-   [
-    "K-5",
-    5
-   ],
+  "F": [
    [
     "B-11",
-    4
+    4,
+    "Alimenta M-5"
    ],
    [
-    "B-2",
-    6
-   ],
-   [
-    "S-2",
-    6
+    "Q-6",
+    7
    ],
    [
     "M-5",
     7
    ],
    [
-    "RX-7",
-    7
+    "Z-22",
+    10
+   ]
+  ],
+  "1": [
+   [
+    "B-2",
+    6
    ],
    [
-    "Q-6",
+    "B-10",
     8
    ],
    [
-    "BT-3",
-    9
+    "S-2",
+    6
+   ],
+   [
+    "RX-7",
+    7,
+    "RIT"
+   ],
+   [
+    "K-3",
+    8
    ],
    [
     "H-4",
     9
    ],
    [
-    "X-2",
-    10
+    "BT-3",
+    9,
+    "PAS"
    ]
   ],
   "2": [
    [
-    "K-2",
-    8
-   ],
-   [
-    "BX-17",
-    8
-   ],
-   [
-    "B-10",
+    "B-5",
     9
    ],
    [
-    "QR-6",
-    9
-   ],
-   [
-    "RX-16",
-    10
-   ],
-   [
-    "BX-22",
+    "B-20",
     10
    ],
    [
@@ -212,17 +205,22 @@
     11
    ],
    [
-    "BT-18",
-    11
+    "BX-22",
+    10
    ],
    [
-    "X-3",
+    "Z-2",
     12
    ]
   ],
   "3": [
    [
-    "K-1",
+    "RX-16",
+    11,
+    "RIT"
+   ],
+   [
+    "BX-17",
     10
    ],
    [
@@ -230,15 +228,7 @@
     10
    ],
    [
-    "B-5",
-    11
-   ],
-   [
-    "Z-22",
-    12
-   ],
-   [
-    "Z-2",
+    "B-19",
     12
    ],
    [
@@ -246,15 +236,16 @@
     12
    ],
    [
-    "Z-21",
+    "MX-15",
     13
    ],
    [
-    "B-20",
-    13
+    "B-15",
+    13,
+    "Alimenta MX-15"
    ],
    [
-    "B-19",
+    "H-18",
     14
    ]
   ]
@@ -870,7 +861,16 @@
  ],
  "evaluacion": [
   {
-   "txt": "Pediste Alarma de incendio antes del minuto 7",
+   "txt": "Informaste fuego confirmado en la evaluación inicial (antes del minuto 5)",
+   "si": {
+    "alarmaAntes": {
+     "F": 5
+    }
+   },
+   "por": "Con fuego confirmado la Central completa a 3B+2Q+1M+1Z; sin el aviso llegan solo 2B+1Q."
+  },
+  {
+   "txt": "Pediste 1ª Alarma de incendio antes del minuto 7",
    "si": {
     "alarmaAntes": {
      "1": 7
@@ -977,7 +977,7 @@
      "2": 16
     }
    },
-   "por": "Con dos casas comprometidas y un taller de muebles al lado, se necesita más material."
+   "por": "Con dos casas comprometidas y un taller de muebles al lado, se necesita más material (la 2ª completa el SAAC)."
   },
   {
    "txt": "Fuego controlado al minuto 26 (3 líneas y Alarma de incendio)",
