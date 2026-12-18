@@ -3231,7 +3231,7 @@ function soloCond(c){if(!c)return true;const S=state.solo,T=soloMin(),seen=S.see
     else if(k==='hay')ok=Object.entries(v).every(([q,n])=>state.marks.filter(m=>m.kind===q&&m.pos).length+state.shapes.filter(x=>x.kind===q&&x.coords&&x.coords.length).length>=n);
     else if(k==='enPiso')ok=state.marks.some(m=>m.kind===v.kind&&m.pos&&String(m.piso||'')===String(v.piso));
     else if(k==='pisos')ok=state.shapes.some(x=>x.kind==='estructura'&&(+x.pisos||1)>=v);
-    else if(k==='relevo')ok=(state.descanso||[]).some(d=>d.rel)===!!v;
+    else if(k==='relevo')ok=(seen.relevo!=null||(state.descanso||[]).some(d=>d.rel))===!!v;
     else if(k==='extinto')ok=(()=>{const F=state.marks.filter(m=>m.kind==='fuego'&&m.pos);return F.length>0&&F.every(m=>m.fstate==='extinto');})()===!!v;
     else if(k==='externo')ok=[].concat(v).every(c=>(S.ext||[]).some(x=>x.k===c&&x.done));
     if(!ok)return false;}
@@ -3239,7 +3239,7 @@ function soloCond(c){if(!c)return true;const S=state.solo,T=soloMin(),seen=S.see
 /* registra el primer minuto en que aparece cada equipo y la cantidad de líneas, para las condiciones "antes" */
 function soloSeen(){const S=state.solo,T=Math.round(soloMin()*10)/10;S.seen=S.seen||{};let ch=false;const put=k=>{if(S.seen[k]==null){S.seen[k]=T;ch=true;}};
   for(const m of state.marks)if(m.pos)put(m.kind);const nl=state.shapes.filter(s=>s.kind==='ataque'&&lineWet(s)).length;for(let i=1;i<=nl;i++)put('lineas'+i);
-  if(state.units.some(u=>u.pos))put('carro');
+  if(state.units.some(u=>u.pos))put('carro');if((state.descanso||[]).some(d=>d.rel))put('relevo');
   for(const s of state.shapes)if(s.kind==='ataque'&&lineWet(s)&&s.coords&&s.coords.length)for(const p of state.shapes)if(p.kind==='estructura'&&soloPip(s.coords[s.coords.length-1],p.coords))put('linea@'+p.id);
   return ch;}
 /* reglas de lugar del solitario: víctimas con "rescate" (las encuentra un ByR en su estructura y su piso),
