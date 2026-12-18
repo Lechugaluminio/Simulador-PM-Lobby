@@ -106,7 +106,8 @@ Siempre activo en **Jugar en solitario**; en un incidente real o en el modo estu
 - El agua **entra** por las líneas de abastecimiento desde un grifo (1.500 L/min; 0 si está marcado sin agua) o desde otro carro, limitada por la manguera: 75 mm 1.200 · 110 mm 2.500 · LDH 125 mm 4.000 L/min. Las divisiones y manifolds reparten lo que les llega.
 - Si sale más de lo que entra, el **estanque baja**: la pieza muestra una barrita (azul, ámbar, roja) y el panel del carro dice cuánto entra, cuánto sale y en cuántos minutos se vacía. Al 25 % y al quedar vacío se anota en la bitácora.
 - Con el estanque vacío, las líneas reciben solo lo que entra, repartido entre todas. Bajo el 60 % de su caudal quedan **sin presión**: se ven grises con el rótulo *sin agua* y en solitario **no cuentan** para los eventos ni la evaluación.
-- Son valores aproximados; una plantilla puede cambiarlos (`"agua": {"pump": {...}, "line": {...}, "hose": {...}, "grifo": 1500}`).
+- **Matrices de agua:** varios grifos salen de la misma cañería bajo la calle y se reparten su caudal. Con *Instalaciones → Matriz de agua* se dibuja la matriz a lo largo de la calle y en su panel se elige el diámetro (75 a 400 mm, o *No sé*, que se toma como 150 mm). Cada grifo queda unido a la matriz más cercana a menos de 15 m. La matriz da en total, aprox. a 2 m/s: 75 mm 500 · 100 mm 950 · 150 mm 2.100 · 200 mm 3.800 · 250 mm 5.900 · 300 mm 8.500 · 400 mm 15.000 L/min. Si sus grifos en uso piden más, cada uno entrega solo su parte (el panel muestra el porcentaje), la matriz se ve en rojo y queda anotado en la bitácora. Sin matriz dibujada, cada grifo da sus 1.500 L/min como antes. No hay un mapa público de las matrices: se dibujan las que conozca la compañía.
+- Son valores aproximados; una plantilla puede cambiarlos (`"agua": {"pump": {...}, "line": {...}, "hose": {...}, "grifo": 1500, "matriz": {"100": 950}}`).
 
 #### Personal: dotación, equipos y disponibles
 
