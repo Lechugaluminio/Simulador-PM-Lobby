@@ -170,6 +170,7 @@ body.shown-real #map::after{content:'El instructor está mostrando el incendio R
 #solobar .stt{font:800 15px/1 var(--fb,Arial);color:#d97706;white-space:nowrap}#solobar .sbt{font:800 15px/1 var(--fb,Arial);white-space:nowrap}#solobar small{font-weight:500;opacity:.7}
 #solobar .srq{flex-basis:100%;display:flex;flex-direction:column;gap:6px}#solobar .sq{background:#fff7ed;border:2px solid #f59e0b;border-radius:10px;padding:8px 10px;font:600 14px/1.3 var(--fb,Arial);color:#111}#solobar .sq b{display:block;font-size:12px;color:#b45309;margin-bottom:3px}#solobar .sqo{display:flex;flex-direction:column;gap:5px;margin-top:7px}#solobar .sqo button{text-align:left;white-space:normal;font-size:13.5px;background:#fff}#solobar .sqo button:hover{border-color:#f59e0b}
 #solobar.min .spaso>:not(b),#solobar.min .stc{display:none}#solobar.min .spaso{font-size:0;padding:4px 9px}#solobar.min .spaso b{font-size:12.5px;margin:0}#solobar.min .sr{font-size:0}#solobar.min .sr b{font-size:12px}
+#solobar .spn{float:right;display:inline-flex;gap:3px;margin-left:6px}#solobar .spn button{border:1px solid #d9b44a;background:#fff;color:#8a5a00;border-radius:5px;padding:0 7px;font-size:12px;line-height:20px;cursor:pointer}#solobar .spn button:disabled{opacity:.35;cursor:default}#solobar .spaso.past{background:#f4f1e6;border-color:#c9b98a}#solobar .spaso em{font-weight:500;color:#8a7a50;font-size:11.5px}#solobar.min .spn{display:none}
 #solobar .spaso{flex-basis:100%;background:#fffbe8;color:#2a2410;border:2px solid #f2b705;border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.4;max-height:210px;overflow:auto}#solobar .spaso b{display:block;color:#8a5a00;margin-bottom:3px}
 #solobar .srad{flex-basis:100%;display:flex;flex-direction:column;gap:4px;max-height:190px;overflow:auto}
 #solobar .sr{font:500 13.5px/1.3 var(--fb,Arial);padding:6px 9px;border-radius:8px;background:var(--hover);border-left:4px solid #0b84d8}#solobar .sr b{display:block;font-size:12px;color:var(--muted);margin-bottom:1px}
@@ -441,6 +442,10 @@ body.sun #btnSun{background:#ffd60a;border-color:#000;color:#000}
   #search{flex:0 4 340px}
   body.sun .clock b{font-size:25px}body.sun #summary{font-size:16px}body.sun #summary b{font-size:20px}body.sun #title{font-size:25px;min-width:200px}
 }
+/* con el reloj de ejercicio (solitario / estudio) la barra lleva 4 botones más: se compacta antes */
+@media (max-width:1750px){body.simclk #btnShare .lb,body.simclk #btnShare .chev{display:none}}
+@media (max-width:1500px){body.simclk #btnFull{display:none}body.simclk #menu [data-menu="full"]{display:flex}body.simclk #simCtl button{width:29px;height:30px;font-size:13px}
+  body.simclk #summary{font-size:13.5px;padding:0 5px}body.simclk #summary b{font-size:16px}body.simclk #search{flex:0 4 220px}}
 /* Street View y Pantalla completa: en la barra si caben, si no en el menú */
 #menu [data-menu="street"],#menu [data-menu="full"]{display:none}
 @media (max-width:1450px){
@@ -1140,6 +1145,7 @@ const fnList=u=>(u&&u.fn||'').split(' · ').filter(Boolean);   // un carro puede
 const hasFn=(u,f)=>fnList(u).includes(f);
 const STATUS_CLAVE={retirandose:'6-9',retirado:'6-10'};
 const unitLog=u=>u.code+': '+(STATUS_LABEL[u.status]||u.status)+(STATUS_CLAVE[u.status]?' ('+STATUS_CLAVE[u.status]+')':'')+(u.fn&&u.status==='trabajando'?' · '+u.fn:'');
+const quietDel=new Set();   // marcadores que se quitan con su propia entrada en la bitácora (p. ej. un equipo que sale)
 function dropRecent(key){const L=state.log||[];for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.k===key&&!x.m){if(Date.now()-x.t0<LOG_JOIN){L.splice(i,1);return true;}return false;}}return false;}
 let skipLog=false;   // al importar o empezar un incidente nuevo no se anota la diferencia
 function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
@@ -1165,7 +1171,7 @@ function logDiff(a,b){if(!a||!b||a.startedAt!==b.startedAt)return;
     else if(m.kind==='mayday'&&(o.mstate||'')!==(m.mstate||'')){const dur=m.at?Math.round((NOW()-m.at)/60000):null;
       addLog({c:'crit',k:'mr:'+m.id,x:(m.mstate==='resuelto'?'MAYDAY resuelto'+fT(m)+(dur!=null?' · duró '+dur+' min':''):'MAYDAY activo otra vez'+fT(m)),p:m.pos});}
     else{const od=markLog(o);if(d&&(!od||od[0]!==d[0]))addLog({k:'m:'+m.id,x:d[0],c:d[1],p:m.pos},(od?'Cambio: ':'')+d[0]);}}
-  for(const o of a.marks||[])if(!bM.has(o.id)){if(dropRecent('m:'+o.id))continue;const d=markLog(o);if(d)addLog({c:d[1]==='crit'?'crit':'esc',x:(o.kind==='grifo'?'Grifo desmarcado':'Se quitó: '+d[0])});}
+  for(const o of a.marks||[])if(!bM.has(o.id)){if(quietDel.delete(o.id))continue;if(dropRecent('m:'+o.id))continue;const d=markLog(o);if(d)addLog({c:d[1]==='crit'?'crit':'esc',x:(o.kind==='grifo'?'Grifo desmarcado':'Se quitó: '+d[0])});}
   // figuras
   const aS=new Map((a.shapes||[]).map(x=>[x.id,x])),bS=new Set(b.shapes.map(x=>x.id));
   for(const x of b.shapes){const o=aS.get(x.id),d=shapeLog(x);if(!d)continue;
@@ -2529,7 +2535,7 @@ const eraAll=()=>[...state.marks.filter(m=>m.inAt&&ERA_MK.has(m.kind)),...state.
 function eraLvl(u){if(!u.inAt)return '';const m=(NOW()-u.inAt)/60000,M=eraMin();return m>=M?'max':m>=eraAv()?'warn':'';}
 const eraTxt=u=>{const s=Math.max(0,Math.floor((NOW()-u.inAt)/1000));return Math.floor(s/60)+'′'+String(s%60).padStart(2,'0');};
 const eraSpan=o=>o.inAt?`<span class="era ${eraLvl(o)}" data-era="${o.id}">🫁 ${eraTxt(o)}</span>`:'';
-function eraBlock(o){return `<label class="l">Equipo dentro con ERA</label>`+(o.inAt?`<div class="era-p">${eraSpan(o)}<span class="meta">entró ${hhmm(o.inAt)} · Vibralert a los ${eraAv()} · aire hasta los ${eraMin()} min</span><button data-act="eraRel" title="Entran bomberos de refresco con aire nuevo; los que salen van a descanso (${descMin()} min). La línea o el equipo sigue igual en el mapa.">🔄 Relevo</button><button data-act="eraOut">Salió</button></div>`
+function eraBlock(o){return `<label class="l">Equipo dentro con ERA</label>`+(o.inAt?`<div class="era-p">${eraSpan(o)}<span class="meta">entró ${hhmm(o.inAt)} · Vibralert a los ${eraAv()} · aire hasta los ${eraMin()} min</span><button data-act="eraRel" title="Entran bomberos de refresco con aire nuevo; los que salen van a descanso (${descMin()} min). La línea o el equipo sigue igual en el mapa.">🔄 Relevo</button><button data-act="eraOut" title="${o.kind==='ataque'?'El equipo de pitón salió: termina su tiempo de ERA; la línea queda tendida en el mapa':'El equipo salió de la estructura: se quita del croquis y queda anotado en la bitácora'}">Salió</button></div>`
   :`<div class="acts" style="margin-top:0"><button data-act="eraIn">🫁 Ingresa con ERA</button></div>`);}
 function descTick(){if((typeof lobbyGuest==='function'?lobbyGuest():icbsGuest())||RO||fork)return;const L=state.descanso||[];if(!L.length)return;const now=NOW(),fin=L.filter(d=>d.hasta<=now);if(!fin.length)return;
   state.descanso=L.filter(d=>d.hasta>now);for(const d of fin)addLog({c:'carro',x:`Vuelven del descanso ${d.n} bomberos${d.u?' del '+d.u:''} (relevo de ${d.de})`});skipLog=true;commit();}
@@ -3321,7 +3327,7 @@ function soloApply(b){if(!b)return;
   if(b.atrapa)soloAtrapa(b.atrapa);
   if(b.ocupa){(state.descanso=state.descanso||[]).push({id:uid(),n:b.ocupa.n,hasta:NOW()+b.ocupa.min*60000,u:null,de:b.ocupa.de||'tarea del escenario'});addLog({c:'esc',x:`${b.ocupa.de||'Tarea'}: ocupa a ${b.ocupa.n} bomberos por ${b.ocupa.min} min`});}
   if(b.preg){const S=state.solo;S.preg=S.preg||{};S.preg[b.preg.id]={t:NOW(),txt:b.preg.txt,de:b.preg.de||b.de||'',ops:b.preg.ops,plazo:b.preg.plazo||3,def:b.preg.def};soloBeep(true);}
-  if(b.paso!==undefined){state.solo.paso=b.paso||null;if(b.paso)soloBeep(false);}
+  if(b.paso!==undefined){const S=state.solo;S.paso=b.paso||null;if(b.paso){(S.pasos=S.pasos||[]).push(b.paso);soloBeep(false);}pasoVer=null;}
   if(b.fin)setTimeout(()=>soloEnd(true),400);}
 /* mensajes de la Central y del escenario: quedan en la barra naranja (los 3 últimos), parpadean al llegar y suenan */
 function soloRadio(de,msg,c){const S=state.solo;S.radio=S.radio||[];S.radio.push({t:NOW(),de,msg,c:c||'esc'});if(S.radio.length>30)S.radio.shift();soloBeep(c==='crit');}
@@ -3400,16 +3406,16 @@ async function openSolo(){
   $('#mBody').onclick=async e=>{const b=e.target.closest('[data-sl]');if(!b)return;
     if(b.dataset.sl==='file'){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const P=JSON.parse(r.result);if(P.tipo!=='solitario')throw 0;closeModal();soloStart(P);}catch(_){toast('El archivo no es una plantilla de solitario');}};r.readAsText(f.files[0]);};f.click();return;}
     try{const P=await (await fetch(SOLO_LIB[+b.dataset.sl].file,{cache:'no-cache'})).json();closeModal();soloStart(P);}catch(_){toast('No pude cargar la plantilla (sin conexión). Usa "Abrir plantilla desde archivo".');}};}
-let soloSig='';
+let pasoVer=null,soloSig='';
 function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]');if(mi)mi.textContent=soloOn()?(state.solo.ended?'Evaluación del solitario…':'Terminar el solitario…'):'Jugar en solitario…';
   const b=$('#solobar');if(!b)return;const on=soloOn();b.classList.toggle('min',!!settings.soloMin);b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
   const PT=persTot(),pers=PT.tot+'|'+PT.eq+'|'+PT.desc;
-  const PQ=Object.entries(S.preg||{}).filter(([id])=>!(S.dec||{})[id]),EX=(S.ext||[]).filter(x=>!x.done),RD=S.radio||[],R3=RD.slice(-1),FQ=S.req.F!=null?1:0,cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[PQ.map(([id,q])=>id+Math.ceil((q.plazo*60000-(now-q.t))/60000)).join(),FQ,EX.map(x=>x.n+Math.ceil((x.at-now)/60000)).join(),(S.paso&&!S.ended?S.paso.n+S.paso.tit:''),RD.length,settings.soloMute?1:0,settings.soloMin?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
+  const PQ=Object.entries(S.preg||{}).filter(([id])=>!(S.dec||{})[id]),EX=(S.ext||[]).filter(x=>!x.done),RD=S.radio||[],R3=RD.slice(-1),FQ=S.req.F!=null?1:0,cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[PQ.map(([id,q])=>id+Math.ceil((q.plazo*60000-(now-q.t))/60000)).join(),FQ,EX.map(x=>x.n+Math.ceil((x.at-now)/60000)).join(),(S.paso&&!S.ended?S.paso.n+S.paso.tit+':'+pasoVer:''),RD.length,settings.soloMute?1:0,settings.soloMin?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
     :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · ${PT.desc?PT.desc+' descansando · ':''}</small>${PT.disp}<small> libres</small></span>${D.F&&S.req.F==null&&l<1?`<button data-so="fuego" title="Evaluación inicial: informar a la Central que hay fuego (completa el despacho según la pauta)">🔥 Fuego confirmado</button>`:''}${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="min" class="smu" title="${settings.soloMin?'Mostrar los mensajes y el paso del tutorial':'Achicar la barra para ver el mapa (deja solo el título del paso y del último mensaje)'}">${settings.soloMin?'▾':'▴'}</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
     +(PQ.length&&!S.ended?`<div class="srq">${PQ.map(([id,q])=>`<div class="sq"><b>❓ ${esc(q.de||'')} · responde en ${Math.max(0,Math.ceil((q.plazo*60000-(now-q.t))/60000))}′</b>${esc(q.txt)}<div class="sqo">${q.ops.map(o=>`<button data-sq="${esc(id)}" data-op="${esc(o[0])}">${esc(o[1])}</button>`).join('')}</div></div>`).join('')}</div>`:'')
-    +(S.paso&&!S.ended?`<div class="spaso"><b>🎓 Paso ${S.paso.n}${S.paso.de?' de '+S.paso.de:''} · ${esc(S.paso.tit||'')}</b>${esc(S.paso.txt||'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div>`:'')
+    +(S.paso&&!S.ended?(()=>{const H=S.pasos&&S.pasos.length?S.pasos:[S.paso],iv=pasoVer==null?H.length-1:Math.max(0,Math.min(H.length-1,pasoVer)),P=H[iv],past=iv<H.length-1;return `<div class="spaso${past?' past':''}"><b><span class="spn"><button data-so="pprev" title="Ver el paso anterior"${iv>0?'':' disabled'}>◀</button><button data-so="pnext" title="${past?'Volver al paso actual':'Este es el paso actual'}"${past?'':' disabled'}>▶</button></span>🎓 Paso ${P.n}${P.de?' de '+P.de:''} · ${esc(P.tit||'')}${past?' <em>(ya hecho · ▶ vuelve al actual)</em>':''}</b>${esc(P.txt||'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/\n/g,'<br>')}</div>`;})():'')
     +(R3.length?`<div class="srad">${R3.map((r,i)=>`<div class="sr ${r.c==='crit'?'crit':''}${i===0&&now-r.t<45000*((state.sim&&state.sim.k)||1)?' new':''}"><b>📻 T+${Math.max(0,Math.floor((r.t-state.startedAt)/60000))}′${r.de?' · '+esc(r.de):''}</b>${esc(r.msg)}</div>`).join('')}</div>`:'')
     +((cola.length||EX.length)&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}${EX.map(x=>`<span class="sct ext">${esc(x.n)} <small>${Math.max(0,Math.ceil((x.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
@@ -3641,7 +3647,8 @@ function onPanelClick(ev){
     case 'eraRel':{if(!o.inAt)break;const n=perOf(o)||2,P=persTot();if(P.hay&&P.disp<n){toast(`No hay ${n} bomberos libres para el relevo (hay ${Math.max(0,P.disp)})`);break;}
       const m=Math.round((NOW()-o.inAt)/60000);(state.descanso=state.descanso||[]).push({id:uid(),n,hasta:NOW()+descMin()*60000,u:perUnit(o),de:eraName(o),rel:1});o.inAt=NOW();delete o.eraW;delete o.eraM;
       addLog({c:'esc',x:`Relevo en ${eraName(o)}: entran ${n} bomberos con aire nuevo; los ${n} que salen (${m} min con ERA) van a descanso ${descMin()} min`,p:eraPos(o)||undefined});commit();break;}
-    case 'eraOut':{if(!o.inAt)break;const m=Math.round((NOW()-o.inAt)/60000);delete o.inAt;delete o.eraW;delete o.eraM;addLog({c:'esc',x:`${eraName(o)}: sale (${m} min con ERA)`,p:eraPos(o)||undefined});commit();break;}
+    case 'eraOut':{if(!o.inAt)break;const m=Math.round((NOW()-o.inAt)/60000),isM=selected&&selected.type==='mark';addLog({c:'esc',x:`${eraName(o)}: sale (${m} min con ERA)`+(isM?' · se quita del croquis':''),p:eraPos(o)||undefined});
+      if(isM){quietDel.add(o.id);state.marks=state.marks.filter(q=>q.id!==o.id);selected=null;}else{delete o.inAt;delete o.eraW;delete o.eraM;}commit();break;}
     case 'planimp':planImport(o);break;
     case 'planalign':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;if(!planImg.has(p.id)){toast('La imagen de este plano no está en este aparato');break;}planAlignStart(o,p);break;}
     case 'plandel':{const p=(o.planos||[]).find(x=>x.id===v);if(!p)break;o.planos=o.planos.filter(x=>x!==p);if(!o.planos.length)delete o.planos;if(planAlign&&planAlign.pid===p.id){planAlign=null;planAlignUI();}addLog({c:'esc',x:'Plano quitado: '+p.name});commit();break;}
@@ -5268,7 +5275,7 @@ function bindUI(){
   $('#simCtl').onclick=e=>{const b=e.target.closest('[data-sc]');if(b)simCtl(b.dataset.sc);};
   $('#pautaBar').onclick=()=>openPauta();
   $('#solobar').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;soloDecide(b.dataset.sq,b.dataset.op,false);skipLog=true;commit();soloSig='';renderSoloBar();});
-  $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='fuego'){soloFuego(false);skipLog=true;commit();}else if(k==='mute'){settings.soloMute=!settings.soloMute;saveSettings();soloSig='';renderSoloBar();}else if(k==='min'){settings.soloMin=!settings.soloMin;saveSettings();soloSig='';renderSoloBar();}else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
+  $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='fuego'){soloFuego(false);skipLog=true;commit();}else if(k==='mute'){settings.soloMute=!settings.soloMute;saveSettings();soloSig='';renderSoloBar();}else if(k==='pprev'||k==='pnext'){const H=(state.solo&&state.solo.pasos)||[],cur=pasoVer==null?H.length-1:pasoVer;pasoVer=k==='pprev'?Math.max(0,cur-1):(cur+1>=H.length-1?null:cur+1);soloSig='';renderSoloBar();}else if(k==='min'){settings.soloMin=!settings.soloMin;saveSettings();soloSig='';renderSoloBar();}else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
   $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
   $('#elapsedBox').onclick=editStart;$('#clockBox').onclick=editStart;
