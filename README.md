@@ -507,6 +507,7 @@ Funciones que necesitan un servidor propio y quedan anotadas para esa etapa:
 - **Tablero de Comandancia:** vista con todos los incidentes activos de la ciudad.
 - **Fotos y videos georreferenciados** en el chat y la bitácora.
 - **Mapa de calor y tiempos por sector:** sensible si se usa para evaluar compañías; definir antes quién lo ve.
+- **Matrices de agua oficiales:** el plano de matrices de Aguas Andinas guardado solo en el servidor institucional (requiere acuerdo con la empresa). La app pide únicamente las matrices cerca del incidente abierto (por ejemplo 500 m alrededor), solo para usuarios con cuenta institucional, y las guarda solo en la memoria de la pestaña: no quedan en el navegador ni en los croquis exportados. El servidor anota quién pidió qué zona y cuándo. Reemplazan a las matrices dibujadas a mano en esa zona.
 
 ## 4. Créditos y autoría
 
