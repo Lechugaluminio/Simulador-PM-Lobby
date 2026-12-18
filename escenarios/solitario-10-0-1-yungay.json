@@ -45,8 +45,9 @@
       -33.4405649
      ]
     ],
-    "label": "Casa incidente · adobe, 8 piezas",
-    "front": 0
+    "label": "Casa incidente · adobe, 1 piso + altillo, 8 piezas",
+    "front": 0,
+    "pisos": 2
    },
    {
     "id": "e2",
@@ -114,7 +115,8 @@
      -70.6765333,
      -33.4405785
     ],
-    "text": "Medidores con conexiones irregulares"
+    "text": "Medidores con conexiones irregulares",
+    "piso": "1"
    }
   ]
  },
@@ -279,7 +281,8 @@
         -33.4405649
        ]
       ],
-      "label": "Humo en las piezas del fondo"
+      "label": "Humo en las piezas del fondo",
+      "piso": "azar"
      },
      {
       "id": "f1",
@@ -302,7 +305,8 @@
         -33.4405739
        ]
       ],
-      "label": "Pieza 6 (origen)"
+      "label": "Pieza 6 (origen)",
+      "piso": "1"
      }
     ]
    }
@@ -324,7 +328,8 @@
       ],
       "n": 1,
       "vstate": "confirmada",
-      "text": "Pieza 6 · adulto mayor (reportado)"
+      "text": "Pieza 6 · adulto mayor (reportado)",
+      "piso": "azar"
      }
     ]
    }
@@ -346,7 +351,8 @@
       ],
       "n": 2,
       "vstate": "confirmada",
-      "text": "Pieza 4 (altillo) · sin confirmar"
+      "text": "Pieza 4 (altillo) · sin confirmar",
+      "piso": "2"
      }
     ]
    }
@@ -380,7 +386,8 @@
         -33.4404748
        ]
       ],
-      "label": "Humo por el entretecho"
+      "label": "Humo por el entretecho",
+      "piso": "T"
      }
     ]
    }
@@ -428,7 +435,7 @@
    "id": "cables",
    "de": "Exterior",
    "c": "crit",
-   "msg": "En el patio interior hay cables eléctricos caídos que chispean.",
+   "msg": "Hay cables eléctricos que chispean: revisen dónde exactamente (ver el piso en el mapa).",
    "add": {
     "marks": [
      {
@@ -438,7 +445,12 @@
        -70.6763126,
        -33.440637
       ],
-      "text": "Cables caídos chispeando"
+      "text": "Cables chispeando",
+      "piso": [
+       "1",
+       "2",
+       "T"
+      ]
      }
     ]
    }
@@ -508,7 +520,8 @@
          -33.4404748
         ]
        ],
-       "label": "Entretecho lado B"
+       "label": "Entretecho lado B",
+       "piso": "T"
       }
      ]
     }
@@ -561,7 +574,7 @@
    "id": "gas",
    "de": "Interior",
    "c": "crit",
-   "msg": "En el patio hay 2 cilindros de gas de 45 kg expuestos al calor.",
+   "msg": "Hay 2 cilindros de gas de 45 kg expuestos al calor (ver el piso en el mapa).",
    "add": {
     "marks": [
      {
@@ -571,7 +584,8 @@
        -70.6762911,
        -33.4406461
       ],
-      "text": "2 cilindros de gas 45 kg"
+      "text": "2 cilindros de gas 45 kg",
+      "piso": "azar"
      }
     ]
    }
@@ -611,7 +625,8 @@
         -33.4406551
        ]
       ],
-      "label": "Taller lado D"
+      "label": "Taller lado D",
+      "piso": "1"
      }
     ]
    }
@@ -645,7 +660,8 @@
         -33.4405649
        ]
       ],
-      "label": "Techumbre colapsada"
+      "label": "Techumbre colapsada",
+      "piso": "T"
      }
     ]
    }
@@ -679,7 +695,8 @@
        -33.440628
       ],
       "mstate": "activo",
-      "text": "Atrapado bajo techumbre"
+      "text": "Atrapado bajo techumbre",
+      "piso": "azar"
      }
     ]
    }
@@ -711,7 +728,8 @@
        -33.440628
       ],
       "mstate": "activo",
-      "text": "Atrapado bajo techumbre"
+      "text": "Atrapado bajo techumbre",
+      "piso": "azar"
      }
     ]
    }

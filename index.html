@@ -3221,8 +3221,12 @@ function soloSeen(){const S=state.solo,T=Math.round(soloMin()*10)/10;S.seen=S.se
   if(state.units.some(u=>u.pos))put('carro');
   for(const s of state.shapes)if(s.kind==='ataque'&&lineWet(s)&&s.coords&&s.coords.length)for(const p of state.shapes)if(p.kind==='estructura'&&soloPip(s.coords[s.coords.length-1],p.coords))put('linea@'+p.id);
   return ch;}
+/* piso de lo que agrega el escenario: fijo ("1", "T"), una lista para sortear (["2","T"]) o "azar" (cualquier piso de la estructura donde cae) */
+function soloPiso(o){const v=o.piso;if(v==null)return o;let L=Array.isArray(v)?v.map(String):null;
+  if(v==='azar'){const pos=o.pos||(o.coords&&polyCenter(o.coords)),sid=pos&&inStruct(pos),st=sid&&getShape(sid),n=Math.max(1,+(st&&st.pisos)||1);L=Array.from({length:n},(_,i)=>String(i+1));}
+  if(L){if(L.length)o.piso=L[Math.floor(Math.random()*L.length)];else delete o.piso;}else o.piso=String(v);return o;}
 function soloApply(b){if(!b)return;
-  if(b.add){for(const m of b.add.marks||[])if(!soloObj(m.id))state.marks.push(JSON.parse(JSON.stringify(m)));for(const s of b.add.shapes||[])if(!soloObj(s.id))state.shapes.push(JSON.parse(JSON.stringify(s)));}
+  if(b.add){for(const m of b.add.marks||[])if(!soloObj(m.id))state.marks.push(soloPiso(JSON.parse(JSON.stringify(m))));for(const s of b.add.shapes||[])if(!soloObj(s.id))state.shapes.push(soloPiso(JSON.parse(JSON.stringify(s))));}
   for(const x of b.set||[]){const o=soloObj(x.id);if(o)Object.assign(o,JSON.parse(JSON.stringify(x)));}
   if(b.del){state.marks=state.marks.filter(m=>!b.del.includes(m.id));state.shapes=state.shapes.filter(s=>!b.del.includes(s.id));}
   if(b.viento){state.wind=Object.assign({t:NOW(),obs:1},b.viento);setTimeout(renderWind,0);}
