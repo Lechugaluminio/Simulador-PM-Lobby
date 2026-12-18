@@ -96,6 +96,21 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
 - **Salida:** cada pieza indica si llegó en el **despacho inicial**, en la **1ª a 6ª alarma** o **sin alarma** (salida individual); se cambia con un clic en su etiqueta en la lista de carros.
 - **Panel del carro:** estado, una o varias funciones, quién está **a cargo** y la **dotación** al inicio y al final (bomberos en el carro). Estos datos alimentan los formularios SCI-211 y la Planilla A del DPOCI.
 - **Colores y funciones:** se editan en *Ajustes*.
+- **Funciones RAVES:** a los carros de altura (Q, BM, M y MX) se les proponen primero las funciones del POE de posicionamiento del material mayor de altura, en su orden de prioridad: **R**escate, **A**cceso / escape, **V**entilación, **E**xtinción y **S**tand by, más *Corte de propagación*.
+
+#### Tamaño real de los carros
+
+Al acercar el mapa (cuando un carro mide en pantalla más que su ficha), cada carro se dibuja **a su tamaño real**, como un rectángulo con la cabina más oscura adelante y su código adentro. Así se ve si caben dos carros en la misma cuadra o en la misma vereda. Al alejar el mapa vuelven a ser fichas.
+
+| Carros | Medida (ancho × largo) | Como el |
+|---|---|---|
+| B y demás bombas (BX, BT…), R, RX, H, RH y Z | 2,5 × 9,5 m | B-13 |
+| BM, Q y QR | 2,5 × 12 m | BM-13 |
+| M y MX | 2,5 × 14 m | MX-13 |
+| S, X, K, J y el resto | 2 × 6 m | una camioneta |
+
+- **Rumbo:** al ubicarlo, el carro queda paralelo al borde más cercano de una estructura (a menos de 30 m); si no hay, toma el rumbo del último carro girado. Se gira en su panel (*Orientación*: ⟲ 15°, ⟳ 15°, ⟳ 90°, *Dar vuelta* y *Alinear con la estructura*) o con las teclas `,` y `.` con el carro seleccionado.
+- **Espacio de trabajo del material mayor de altura (Q, BM, QR, M y MX):** el doble de ancho (patas extendidas) y **10 m libres detrás** (radio de trabajo del POE PMMA). Se ve como un borde punteado morado al pasar el mouse sobre el carro, al seleccionarlo o mientras se arrastra cualquier carro. Si un carro queda adentro, la app avisa y el espacio se marca en rojo hasta que se despeje.
 
 #### Control de agua (estanques y caudal)
 
@@ -246,7 +261,7 @@ Con un despacho `10-0-2`, o una estructura de **4 o más pisos**, la app aplica 
   | 5ª bomba | Alimenta a la 4ª · Respaldo |
   | 1er portaescalas (Q) | ByR · RIT |
   | 2º portaescalas | Iluminación (red inerte) · Puesto médico |
-  | 1ª y 2ª mecánica (M/MX) | Rescate exterior |
+  | 1ª y 2ª mecánica (M/MX) | Rescate |
   | 1er rescate (R/RX) | RIT (releva a la del 1er portaescalas) |
   | 1er cisterna (Z/BT) | Abastecimiento (a la 2ª, 3ª o 5ª bomba, según el CI) |
 
@@ -559,6 +574,7 @@ Al ser de código abierto y funcionar en el navegador, busca evitar barreras de 
 | `L` `K` | Línea de ataque / Trazo |
 | `1` `2` `5`…`0` | Foco, PC, MAYDAY, RIT, Zona de espera, ACV, PAP, PAS |
 | `T` | Texto |
+| `,` `.` | Girar 15° el carro seleccionado |
 | `A` | Orientar con el lado A abajo |
 | `N` | Norte arriba |
 | `Z` | Encuadrar todo |
