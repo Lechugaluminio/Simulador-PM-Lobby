@@ -96,7 +96,7 @@ Croquis PM propone que **el croquis sea un tablero vivo**:
 - **Salida:** cada pieza indica si llegó en el **despacho inicial**, en la **1ª a 6ª alarma** o **sin alarma** (salida individual); se cambia con un clic en su etiqueta en la lista de carros.
 - **Panel del carro:** estado, una o varias funciones, quién está **a cargo** y la **dotación** al inicio y al final (bomberos en el carro). Estos datos alimentan los formularios SCI-211 y la Planilla A del DPOCI.
 - **Colores y funciones:** se editan en *Ajustes*.
-- **Funciones RAVES:** a los carros de altura (Q, BM, M y MX) se les proponen primero las funciones del POE de posicionamiento del material mayor de altura, en su orden de prioridad: **R**escate, **A**cceso / escape, **V**entilación, **E**xtinción y **S**tand by, más *Corte de propagación*.
+- **Funciones RAVES:** los carros de altura (Q, BM, M y MX) solo ofrecen las funciones del POE de posicionamiento del material mayor de altura, en su orden de prioridad: **R**escate, **A**cceso / escape, **V**entilación, **E**xtinción y **S**tand by, más *Iluminación* y *Corte de propagación*. La QR suma además las del rescate (RIT y ByR). Cualquier otra se puede escribir a mano en *Otra función*.
 
 #### Tamaño real de los carros
 
@@ -259,8 +259,8 @@ Con un despacho `10-0-2`, o una estructura de **4 o más pisos**, la app aplica 
   | 3ª bomba | Alimenta a la 1ª mecánica · Control de lobby · Ventilación |
   | 4ª bomba | Corte de propagación (armada alternativa) |
   | 5ª bomba | Alimenta a la 4ª · Respaldo |
-  | 1er portaescalas (Q) | ByR · RIT |
-  | 2º portaescalas | Iluminación (red inerte) · Puesto médico |
+  | 1er portaescalas (Q) | Rescate |
+  | 2º portaescalas | Iluminación (red inerte) |
   | 1ª y 2ª mecánica (M/MX) | Rescate |
   | 1er rescate (R/RX) | RIT (releva a la del 1er portaescalas) |
   | 1er cisterna (Z/BT) | Abastecimiento (a la 2ª, 3ª o 5ª bomba, según el CI) |

@@ -1133,14 +1133,15 @@ function shapeLog(x){const l=x.label?' · '+x.label:'';
     case 'zesp':return [zespName(x)+(x.desc?' · '+x.desc:''),'esc'];
     case 'zhumo':return ['Zona de humo'+l+' · hacia el '+dirName(zhDir(x)),'esc'];case 'corte':return ['Calle cortada'+l,'esc'];case 'matriz':return ['Matriz de agua '+matrizTxt(x)+l,'esc'];case 'humo':return ['Humo'+fT(x)+l,'esc'];default:return null;}}
 /* funciones que solo se ofrecen a ciertos tipos de carro (las demás, a todos) */
-const RAVES=['Rescate','Acceso / escape','Ventilación','Extinción','Stand by'];   // POE PMMA: funciones del material mayor de altura en orden de prioridad
+const RAVES=['Rescate','Acceso / escape','Ventilación','Extinción','Stand by'],FN_ALT_SUG=[...RAVES,'Iluminación','Corte de propagación'];   // POE PMMA: funciones del material mayor de altura en orden de prioridad
 const FN_ONLY={'Respaldo':['B','BX','BM'],'Rescate':['M','MX','BM','Q'],'Acceso / escape':['Q','M','MX','BM'],'Extinción':['Q','M','MX','BM'],'Stand by':['Q','M','MX','BM'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH','Q','B','BX','BM'],'Corte de propagación':['B','BX','Q','BM','M','MX'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M','MX'],'Atendiendo':['S'],'Comunicaciones':['K','J','X'],'Transporte':['K','J'],'Logística':['K','J','X']};
 const FN_EXCL=new Set(['S','K','J','X']);          // estos carros solo tienen sus funciones propias (no las generales como Ventilación)
 const FN_ALIAS={UD:'H'};                        // la UD (descontaminación masiva) se trata como H
 const FN_MULTI={QR:['Q','R'],RX:['RX','R'],MX:['MX','M']};                  // la QR reúne las funciones de la Q y de la R
 const unitPrefix=u=>{const p=(String(u&&u.code||'').toUpperCase().match(/^[A-Z]+/)||[''])[0];return FN_ALIAS[p]||p;};
-const FN_SUG={R:['RIT','ByR'],RX:['RIT','ByR'],QR:[...RAVES,'Corte de propagación','RIT','ByR'],Q:[...RAVES,'Corte de propagación'],BM:[...RAVES,'Corte de propagación'],M:[...RAVES,'Corte de propagación'],MX:[...RAVES,'Corte de propagación'],X:['Comunicaciones','Logística']};   // funciones propuestas primero según el tipo de carro
-const fnFor=u=>{const p=unitPrefix(u),ps=FN_MULTI[p]||[p],sg=FN_SUG[p]||[];const L=settings.functions.filter(f=>FN_ONLY[f]?ps.some(x=>FN_ONLY[f].includes(x)):!ps.every(x=>FN_EXCL.has(x)));return [...sg.filter(f=>L.includes(f)),...L.filter(f=>!sg.includes(f))];};
+const FN_SUG={R:['RIT','ByR'],RX:['RIT','ByR'],QR:[...FN_ALT_SUG,'RIT','ByR'],Q:FN_ALT_SUG,BM:FN_ALT_SUG,M:FN_ALT_SUG,MX:FN_ALT_SUG,X:['Comunicaciones','Logística']};   // funciones propuestas primero según el tipo de carro
+const FN_ALT=[...RAVES,'Iluminación','Corte de propagación'],FN_ALLOW={Q:FN_ALT,BM:FN_ALT,M:FN_ALT,MX:FN_ALT,QR:[...FN_ALT,'RIT','ByR']};   // carros de altura: solo RAVES + iluminación y corte de propagación (la QR suma lo del rescate)
+const fnFor=u=>{const p=unitPrefix(u),ps=FN_MULTI[p]||[p],sg=FN_SUG[p]||[],al=FN_ALLOW[p];const L=settings.functions.filter(f=>al?al.includes(f):FN_ONLY[f]?ps.some(x=>FN_ONLY[f].includes(x)):!ps.every(x=>FN_EXCL.has(x)));return [...sg.filter(f=>L.includes(f)),...L.filter(f=>!sg.includes(f))];};
 /* función PAP / PAS: pone la pastilla junto al carro si no hay una cerca; si se quita la función, se va la que se puso sola */
 const FN_MARK={'PAP':'pap','PAS':'pas'};
 function syncFnMarks(u,before){
@@ -1288,10 +1289,10 @@ const EFEA_G={B:'B',BX:'B',Q:'Q',QR:'Q',M:'M',MX:'M',R:'R',RX:'R',Z:'Z',BT:'Z'};
 const EFEA_N={B:'Bomba',Q:'Carro porta escalas',M:'Mecánica',R:'Carro de rescate',Z:'Carro cisterna'};
 const EFEA_FN={   // [funciones, a quién alimenta]
   B1:[['Red seca','Ataque']],B2:[['Respaldo'],'B1'],B3:[['Control de lobby','Ventilación'],'M1'],B4:[['Corte de propagación']],B5:[['Respaldo'],'B4'],
-  Q1:[['ByR','RIT']],Q2:[['Iluminación','Puesto médico']],M1:[['Rescate']],M2:[['Rescate']],R1:[['RIT']],Z1:[['Abastecimiento']]};
+  Q1:[['Rescate']],Q2:[['Iluminación']],M1:[['Rescate']],M2:[['Rescate']],R1:[['RIT']],Z1:[['Abastecimiento']]};
 const EFEA_TXT={B1:'alimenta la red seca y sube al ataque desde el piso de espera (F−2)',B2:'se arma a grifo, alimenta a la 1ª bomba y lleva la línea de respaldo al F−2',
   B3:'se arma a grifo, alimenta a la mecánica y toma el control del lobby y la ventilación',B4:'alimenta una armada alternativa y trabaja en el control de la propagación',
-  B5:'se arma a grifo, alimenta a la 4ª bomba y lleva su línea de respaldo',Q1:'búsqueda, rescate y evacuación inicial; conforma la RIT hasta que llegue el carro de rescate',
+  B5:'se arma a grifo, alimenta a la 4ª bomba y lleva su línea de respaldo',Q1:'búsqueda, rescate y evacuación inicial (RAVES: Rescate)',
   Q2:'red inerte e iluminación, apoyo a la ventilación y puesto médico',M1:'rescate exterior y vía de escape, frente al lado más comprometido',
   M2:'rescate exterior, en el lado adyacente a la 1ª mecánica',R1:'puesto RIT: releva a la RIT del 1er portaescalas',Z1:'alimenta a la 2ª, 3ª o 5ª bomba según disponga el CI'};
 const efeaAuto=()=>state.shapes.some(x=>x.kind==='estructura'&&(+x.pisos||0)>=4);
