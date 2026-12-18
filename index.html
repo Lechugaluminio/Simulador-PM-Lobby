@@ -173,7 +173,7 @@ body.shown-real #map::after{content:'El instructor está mostrando el incendio R
 #solobar .sr.crit{border-left-color:#dc2626}#solobar .sr:not(:first-child){opacity:.7;font-size:12.5px}
 #solobar .sr.new{animation:srnew 1s ease-in-out 6;font-weight:700}@keyframes srnew{50%{background:#fde68a;color:#111}}
 #solobar button.smu{padding:6px 8px}
-#solobar .stc{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--line)}#solobar .stl{font:800 12px/1 var(--fb,Arial);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}#solobar .sct{font:700 13px/1 var(--fb,Arial);background:var(--hover);padding:5px 7px;border-radius:7px}
+#solobar .stc{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--line)}#solobar .stl{font:800 12px/1 var(--fb,Arial);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}#solobar .sct.ext{background:#e0e7ff;color:#1e3a8a}#solobar .sct{font:700 13px/1 var(--fb,Arial);background:var(--hover);padding:5px 7px;border-radius:7px}
 .cap-l{display:flex;flex-direction:column;gap:8px}.cap-r{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cap-r small{display:block;color:var(--muted);margin:2px 0 6px}
 .cap-v{display:flex;gap:7px;align-items:center;cursor:pointer}.cap-a{display:flex;gap:8px;align-items:center}.cap-a span{font-size:12px;color:var(--muted)}.cap-a input{flex:1}
 #capaTip{position:absolute;z-index:8;pointer-events:none;max-width:280px;background:rgba(17,17,17,.92);color:#fff;border-radius:8px;padding:6px 9px;font:600 13px/1.3 var(--fb,Arial);box-shadow:var(--shadow)}#capaTip small{display:block;font-weight:500;opacity:.85;margin-top:2px}#capaTip i{display:block;font-style:normal;font-size:11px;opacity:.6;margin-top:3px}
@@ -306,6 +306,8 @@ body:not(.view-terr) .sumb{display:none}
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
 .dirs button{padding:5px 0;font-size:16px}
 .dirs button.on{background:var(--acc);color:var(--accInk)}
+.pautab{cursor:pointer;font:600 13px/1.3 var(--fb,Arial);padding:6px 8px;margin:0 0 8px;border-radius:8px;border-left:4px solid #16a34a;background:var(--hover)}.pautab.ko{border-left-color:#dc2626}.pautab b{display:block;font-size:12px;color:var(--muted)}
+.pa-f{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.pa-t{width:100%;border-collapse:collapse;font-size:14px}.pa-t th,.pa-t td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.pa-t tr.ko td{color:#d00000;font-weight:600}
 .persb{white-space:normal;font:600 13px/1.3 var(--fb,Arial);padding:6px 8px;margin:-2px 0 6px;border-radius:8px;background:var(--hover)}
 .cnt{display:flex;align-items:center;gap:8px}.cnt b{font-size:22px;min-width:28px;text-align:center}.cnt button{width:40px;font-size:20px;padding:4px 0}
 #tools .grp{position:relative}
@@ -749,6 +751,7 @@ body.sun #wind{border:3px solid #000;box-shadow:none}
     <div id="sideCarros">
     <div class="sec">
       <h3>Carros despachados</h3>
+      <div id="pautaBar" class="pautab" style="display:none"></div>
       <div class="wvrow"><span class="wvl">Salida:</span><div class="seg" id="waveSeg" title="Salida a la que pertenecen los carros que vas a agregar"></div></div>
       <div class="addrow"><input id="unitInput" type="text" placeholder="B-21 BX-22 Q-7 RX-6…" autocomplete="off"><button id="btnAdd" class="pri">Agregar</button></div>
       <p class="help">Separa con espacios o comas. También puedes pegar la publicación de la Central (texto o enlace de X): se proponen los carros, sus funciones y la dirección.</p>
@@ -1451,6 +1454,7 @@ function openDispatch(d,raw){
       d.units.forEach((x,i)=>{if(state.units.some(u=>u.code===x.code))return;
         state.units.push({id:uid(),code:x.code,status:'lugar',fn:x.fn||'',side:'',note:x.note||'',pos:null,arrivedAt:null,addedAt:now+i,wave});added.push(x.code);});
       if(added.length)addLog({c:'esc',x:'Despacho'+(d.tipo?' ('+d.tipo+')':'')+': '+added.join(', ')});
+      if(d.clave)state.clave=d.clave;
       if($('#dspTitle').checked){state.title=[d.clave,d.tipo,addr].filter(Boolean).join(' · ');$('#title').value=state.title;}
       if(/^10-0-2\b/.test(d.clave||'')&&state.efea==null){state.efea=true;addLog({c:'esc',x:'10-0-2: se aplica el POE-EFEA (funciones pre-asignadas por orden de llegada)'});}
       if(wave!==state.addWave)state.addWave=wave;
@@ -3069,6 +3073,46 @@ function studyEnd(){const R=state.study.real;openModal('Salir del modo estudio',
   studyView='prac';studyPin=null;studyCache=null;recPrev=null;setReadOnly(0);skipLog=true;commit();}}]);}
 let stSig='';
 /* =========================================================
+   Pauta de despacho del CBS (OD 165, 166 y 167/2026) para llamados estructurales 10-0:
+   lo que debería haberse despachado según la clave, el fuego confirmado y la alarma, comparado con los carros del croquis.
+   ========================================================= */
+const PAUTA_BASE={'10-0-1':{B:2,Q:1},'10-0-1-2':{B:2,Q:1,H:1},'10-0-2':{B:2,Q:1,M:1},'10-0-2-3':{B:3,Q:1,M:1},'10-0-2-4':{B:2,Q:1,M:1,H:1,R:1,UV:1},
+  '10-0-3':{B:3,Q:1,M:1},'10-0-3-3':{B:4,Q:1,M:1},'10-0-4':{B:3,Q:1,Z:1},'10-0-5':{B:2,Q:1,H:1,M:1},'10-0-6':{B:2,Q:1,M:1,BX2:1}};
+const PAUTA_FUEGO={'10-0-2':{B:3,Q:2,M:1,Z:1,R:1}},PAUTA_FUEGO_STD={B:3,Q:2,M:1,Z:1};
+const PAUTA_AL={1:{B:5,Q:2,M:1,H:1,R:1,PAS:1,S:1,K3:1},2:{B:7,Q:3,M:1,H:1,R:1,SAAC:1,S:1,K3:1},3:{B:10,Q:4,M:2,H:2,R:2,SAAC:1,S:2,K3:1},
+  4:{B:12,Q:5,M:2,H:2,R:2,SAAC:2,S:2,K3:1},5:{B:15,Q:5,M:3,H:3,R:3,SAAC:2,S:3,K3:1},6:{B:17,Q:5,M:3,H:3,R:3,SAAC:3,S:3,K3:1}};
+const PAUTA_CLAVES=[['10-0-1','10-0-1 Estructural hasta 3 pisos'],['10-0-1-2','10-0-1-2 Con explosión de gas'],['10-0-2','10-0-2 Edificio, pisos 4 a 29'],['10-0-2-3','10-0-2-3 Edificio, piso 30 o más'],['10-0-2-4','10-0-2-4 Subterráneo'],
+  ['10-0-3','10-0-3 Comercial o gran afluencia'],['10-0-3-3','10-0-3-3 Comercial de 30 pisos o más'],['10-0-4','10-0-4 Población (material ligero o cité)'],['10-0-5','10-0-5 Haz-Mat'],['10-0-6','10-0-6 Patrimonial']];
+const PAUTA_LBL={K3:'K-3 (PCA)',BX2:'BX-2 (patrimonial)',S:'S',H:'H',UV:'UV-1',BT:'BT',BXs:'BX (SAAC)',Z:'Z',M:'M',R:'R (RIT)',Q:'Q',B:'B'};
+const PAUTA_ORD=['K3','BX2','S','H','UV','BT','BXs','Z','M','R','Q','B'];
+function pautaClave(){if(state.clave)return state.clave;const m=String(state.title||'').match(/\b10-0(?:-\d{1,2}){1,2}\b/)||(state.icbs&&String(state.icbs.clave||'').match(/\b10-0(?:-\d{1,2}){1,2}\b/));return m?m[0]:'';}
+function pautaKey(c,T){while(c){if(T[c])return c;c=c.replace(/-\d+$/,'');if(!/^10-0-\d/.test(c))break;}return null;}
+const pautaFuego=()=>state.fuegoConf!=null?!!state.fuegoConf:((+state.alarm||0)>=1||state.marks.some(m=>m.kind==='fuego'&&m.pos&&m.fstate!=='extinto')||state.shapes.some(s=>s.kind==='fuego'));
+function pautaReq(){const c=pautaClave(),al=+state.alarm||0,kb=pautaKey(c,PAUTA_BASE);if(!kb&&al<1)return null;
+  const R={},mx=o=>{for(const [k,v] of Object.entries(o||{}))R[k]=Math.max(R[k]||0,v);};
+  if(kb)mx(PAUTA_BASE[kb]);const f=pautaFuego();if(f)mx(PAUTA_FUEGO[pautaKey(c,PAUTA_FUEGO)]||PAUTA_FUEGO_STD);if(al>=1)mx(PAUTA_AL[Math.min(6,al)]);
+  const sa=R.SAAC||0;if(sa||R.PAS){R.BT=Math.max(R.PAS||0,sa);R.BXs=sa;R.Z=Math.max(R.Z||0,2*sa);}delete R.SAAC;delete R.PAS;
+  return {R,clave:c,kb,f,al,nivel:al>=1?SOLO_AL[Math.min(6,al)]:(f?'fuego confirmado (refuerzo)':'despacho base'),saac:sa,pas:!!PAUTA_AL[Math.min(6,al)]&&al===1};}
+function pautaCheck(){const q=pautaReq();if(!q)return null;const R=q.R,used=new Set(),asg={},px=u=>unitPrefix(u);
+  const U=state.units.filter(u=>u.status!=='retirado'&&u.status!=='nocumple');
+  const C={K3:u=>u.code==='K-3'||u.code==='X-2',BX2:u=>u.code==='BX-2'||u.code==='B-2',S:u=>px(u)==='S',H:u=>['H','UD'].includes(px(u)),UV:u=>px(u)==='UV',BT:u=>px(u)==='BT',BXs:u=>px(u)==='BX',Z:u=>px(u)==='Z',
+    M:u=>['M','MX','BM'].includes(px(u)),R:u=>['RX','RH','R','QR'].includes(px(u)),Q:u=>['Q','QR','RX'].includes(px(u)),B:u=>['B','BX','BM'].includes(px(u))};
+  const pref={R:u=>hasFn(u,'RIT')?0:1,BT:u=>hasFn(u,'PAS')||hasFn(u,'PAP')?0:1,Q:u=>px(u)==='Q'?0:1,B:u=>px(u)==='B'?0:1,M:u=>px(u)==='M'?0:1};
+  for(const k of PAUTA_ORD){const n=R[k]||0;asg[k]=[];if(!n)continue;const cand=U.filter(u=>!used.has(u.id)&&C[k](u)).sort((a,b)=>(pref[k]?pref[k](a)-pref[k](b):0));for(const u of cand.slice(0,n)){used.add(u.id);asg[k].push(u.code);}}
+  const falta=PAUTA_ORD.filter(k=>(R[k]||0)>asg[k].length).map(k=>[k,R[k]-asg[k].length]);
+  return Object.assign(q,{asg,falta,extra:U.filter(u=>!used.has(u.id)).map(u=>u.code)});}
+const pautaTxt=([k,n])=>n+' '+PAUTA_LBL[k];
+function renderPauta(){const b=$('#pautaBar');if(!b)return;const P=pautaCheck();if(!P){b.style.display='none';return;}b.style.display='';
+  b.className='pautab '+(P.falta.length?'ko':'ok');b.innerHTML=`<b>Pauta · ${esc(P.nivel)}</b> ${P.falta.length?'falta '+P.falta.map(pautaTxt).join(', '):'✓ completa'}`;b.title='Según la pauta de despacho del CBS (OD 165–167/2026). Clic para ver el detalle';}
+function openPauta(){const P=pautaCheck()||{R:{},asg:{},falta:[],extra:[]},c=pautaClave();
+  openModal('Pauta de despacho',`<p class="help" style="margin-top:0">Lo que corresponde despachar según la pauta del CBS (OD 165, 166 y 167/2026), comparado con los carros del croquis (sin contar los retirados ni los que no pueden cumplir). La pauta define funciones; el reemplazo de un carro por otro equivalente (BX por B, RX por Q o R…) se cuenta solo.</p>
+    <div class="pa-f"><label>Clave <select id="paClave"><option value="">—</option>${PAUTA_CLAVES.map(([v,l])=>`<option value="${v}" ${pautaKey(c,PAUTA_BASE)===v||c===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label><input type="checkbox" id="paFuego" ${pautaFuego()?'checked':''}> Fuego confirmado</label><span class="meta">Alarma: <b>${(+state.alarm||0)>=1?SOLO_AL[Math.min(6,+state.alarm)]:'sin alarma'}</b></span></div>
+    ${P.R&&Object.keys(P.R).length?`<table class="pa-t"><tr><th>Función</th><th>Pauta</th><th>Carros</th><th></th></tr>${PAUTA_ORD.filter(k=>P.R[k]).map(k=>{const a=P.asg[k]||[],f=P.R[k]-a.length;return `<tr class="${f>0?'ko':''}"><td>${esc(PAUTA_LBL[k])}</td><td>${P.R[k]}</td><td>${a.map(esc).join(', ')||'—'}</td><td>${f>0?'falta '+f:'✓'}</td></tr>`;}).join('')}</table>
+    ${P.extra.length?`<p class="meta">Además: ${P.extra.map(esc).join(', ')}</p>`:''}${P.saac?`<p class="meta">SAAC = BT + BX + 2Z por cada uno.</p>`:''}`:'<p>Elige la clave del llamado para ver la pauta.</p>'}`,[{label:'Cerrar',cls:'pri'}]);
+  $('#paClave').onchange=e=>{state.clave=e.target.value||undefined;if(!state.clave)delete state.clave;skipLog=true;commit();openPauta();};
+  $('#paFuego').onchange=e=>{state.fuegoConf=e.target.checked;skipLog=true;commit();openPauta();};}
+/* =========================================================
    Control de agua: cada bomba tiene estanque y capacidad de bomba; las líneas de ataque gastan según su diámetro;
    los grifos y las líneas de abastecimiento traen agua. Si sale más de lo que entra, el estanque baja; vacío, las líneas
    pierden presión ("sin agua"). Siempre activo en solitario; en un incidente se enciende en Ajustes.
@@ -3197,6 +3241,7 @@ function soloTick(){if(!soloOn()||state.solo.ended)return;if((typeof lobbyGuest=
     for(const q of lleg){if(state.units.some(u=>u.code===q.c))continue;const nu={id:uid(),code:q.c,status:'lugar',fn:q.fn||'',side:'',note:'',pos:null,arrivedAt:null,addedAt:q.at,wave:q.w};if(!NOPERS.has(unitPrefix(nu))){const d=soloRnd(S.tpl.dotacion||[1,8]);nu.dot0=d;nu.dot1=d;}state.units.push(nu);}
     toast('🚒 Llega'+(lleg.length>1?'n':'')+' '+lleg.map(q=>{const u=state.units.find(x=>x.code===q.c);return q.c+(u&&u.dot0!=null?' ('+u.dot0+')':'');}).join(', ')+' · ubícalo'+(lleg.length>1?'s':'')+' en el mapa',null,7000);state.addWave=W;}
   if(soloRef(now))ch=true;
+  for(const x of S.ext||[])if(!x.done&&x.at<=now){x.done=1;ch=true;addLog({c:'esc',x:`${x.k} · ${x.n} llegó al lugar`});soloRadio(x.n,`${x.n} llegó al lugar (${x.k})`,'esc');}
   S.apo=S.apo||{};for(const e of state.log||[]){if(!e.m||e.u||S.apo[e.id]||e.t<state.startedAt)continue;S.apo[e.id]=1;ch=true;try{soloApoyo(e);}catch(_){}}
   if(S.req.F==null&&state.marks.some(m=>m.kind==='fuego'&&m.pos)&&soloFuego(true))ch=true;
   if(ch){skipLog=true;commit();}
@@ -3212,7 +3257,10 @@ function soloRef(now){const S=state.solo,ex=S.extra>0,l=Math.max(soloLvl(),ex?2:
 const SOLO_APO={'2-0':['B'],'2-1':['Q'],'2-2':['RX'],'2-3':['S'],'2-4':['Z'],'2-5':['H'],'2-7':['M'],'2-8':['X'],'2-9':['BM'],'2-12':['H'],'2-13':['RH'],'2-15':['BT'],'2-16':['UV'],'1-6':['K'],'1-9':['RH'],'1-10':['H'],'1-15':['BT','BX','Z','Z']};
 const SOLO_POOL={B:['B-1','B-3','B-6','B-7','B-8','B-12','B-13','B-14','B-16','B-18','B-21','B-22'],BX:['BX-2','BX-11','BX-19','BX-21'],Q:['Q-1','Q-3','Q-5','Q-14','Q-19'],RX:['RX-1','RX-3','RX-6','RX-8','RX-14','RX-15'],S:['S-3','S-4'],Z:['Z-9','Z-21','Z-14'],H:['H-17','H-18','H-21'],
   M:['M-1','MX-3','BM-20','M-8'],BM:['BM-20','BM-13'],BT:['BT-18','BT-5'],RH:['RH-1','RH-6'],UV:['UV-1'],K:['K-1','K-2','K-4'],X:['X-1','X-3']};
-function soloApoyo(e){const S=state.solo,m=String(e.x).match(/^(\d{1,2}-\d{1,2})\s*·/);if(m&&/^6-6$/.test(m[1])){S.extra=(S.extra||0)+soloRnd([4,8]);S.nextRef=NOW()+30000;soloRadio('Central','6-6 recibido: se llama a más voluntarios, irán llegando en particular','esc');return true;}
+const SOLO_EXT={'1-0':['Carabineros',[5,10]],'1-1':['Apoyo aéreo',[15,30]],'1-2':['Ambulancia SAMU',[8,15]],'1-3':['Emergencia comunal',[15,30]],'1-4':['Empresa',[20,40]],'1-5':['CONAF',[20,40]],'1-7':['Capitán de Guardia',[8,15]],'1-8':['Investigación de Incendios',[25,45]],'1-11':['Unidad canina',[20,35]],'1-16':['GRIMP',[15,30]]};
+function soloApoyo(e){const S=state.solo,m=String(e.x).match(/^(\d{1,2}-\d{1,2})\s*·/);
+  if(m&&SOLO_EXT[m[1]]){const [nm,r]=SOLO_EXT[m[1]],det=(String(e.x).split(/:\s*/)[1]||'').trim(),name=m[1]==='1-4'&&det?det.replace(/^\w/,c=>c.toUpperCase()):nm,min=soloRnd(r);
+    (S.ext=S.ext||[]).push({k:m[1],n:name,at:NOW()+min*60000});soloRadio('Central',`${m[1]} recibido: ${name} en camino, llega en unos ${min} min`,'esc');return true;}if(m&&/^6-6$/.test(m[1])){S.extra=(S.extra||0)+soloRnd([4,8]);S.nextRef=NOW()+30000;soloRadio('Central','6-6 recibido: se llama a más voluntarios, irán llegando en particular','esc');return true;}
   const T=m&&SOLO_APO[m[1]];if(!T)return false;const q=+((String(e.x).slice(m[0].length).match(/(?<![\w-])([1-5])(?![\w-])/)||[])[1]||1),now=NOW(),P=Object.assign({},SOLO_POOL,S.tpl.apoyo||{}),out=[];S.cola=S.cola||[];
   const used=c=>state.units.some(u=>u.code===c)||S.cola.some(x=>x.c===c);
   for(let i=0;i<(T.length>1?1:q);i++)for(const t of T){let c=(P[t]||[]).find(x=>!used(x));if(!c){let n=1;while(used(t+'-'+n+'QN'))n++;c=t+'-'+n+'QN';}   // sin unidades propias: apoyo de otro Cuerpo
@@ -3229,7 +3277,7 @@ function soloPedir(){if(!soloOn()||state.solo.ended)return;const l=soloLvl()+1,D
 function soloStart(P){
   const d=new Date(),[hh,mm]=String(P.hora||'').split(':').map(Number);if(!isNaN(hh)){d.setHours(hh,mm||0,0,0);}const t0=d.getTime();
   const st=Object.assign(newState(),JSON.parse(JSON.stringify(P.estado||{})));st.startedAt=t0;st.units=[];st.log=[{id:uid(),t:t0,t0,c:'esc',x:'Inicio del ejercicio en solitario: '+(P.titulo||'')}];
-  st.solo={tpl:P,req:{0:t0},cola:[],fired:{},seen:{}};st.sim={base:t0,t0:Date.now()};st.addWave='D';
+  st.solo={tpl:P,req:{0:t0},cola:[],fired:{},seen:{}};if(P.clave)st.clave=P.clave;st.sim={base:t0,t0:Date.now()};st.addWave='D';
   state=normState(st);recPrev=null;selected=null;editingId=null;undoStack=[];soloQueue('D');state.solo.cola.forEach(q=>q.at=t0+(q.at-NOW()));
   addLog({c:'esc',x:`Central: ${P.clave||''} ${P.direccion||state.address||''} · despacho ${(P.despacho.D||[]).map(x=>x[0]).join(', ')}`.replace(/\s+/g,' ')});
   if(state.wind)state.wind.t=t0;skipLog=true;commit();renderWind();if(map&&P.vista)map.jumpTo(P.vista);
@@ -3260,11 +3308,11 @@ function renderSoloBar(){const mi=document.querySelector('#menu [data-menu=solo]
   const b=$('#solobar');if(!b)return;const on=soloOn();b.style.display=on?'':'none';if(!on){soloSig='';return;}
   const S=state.solo,l=soloLvl(),D=S.tpl.despacho||{},now=NOW(),T=soloMin(),dur=S.tpl.duracion||0;
   const PT=persTot(),pers=PT.tot+'|'+PT.eq;
-  const RD=S.radio||[],R3=RD.slice(-1),FQ=S.req.F!=null?1:0,cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[FQ,RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
+  const EX=(S.ext||[]).filter(x=>!x.done),RD=S.radio||[],R3=RD.slice(-1),FQ=S.req.F!=null?1:0,cola=(S.cola||[]).slice().sort((a,b)=>a.at-b.at),sig=[FQ,EX.map(x=>x.n+Math.ceil((x.at-now)/60000)).join(),RD.length,settings.soloMute?1:0,pers,l,S.ended?1:0,cola.map(q=>q.c+Math.ceil((q.at-now)/60000)).join(),Math.floor(T)].join('|');if(sig===soloSig)return;soloSig=sig;
   b.innerHTML=`<span class="stt">🎯 Solitario</span>`+(S.ended?`<span class="sbt">Terminado</span><button data-so="rep">Ver evaluación</button>`
     :`<span class="sbt">T+${Math.floor(T)}′${dur?` <small>de ${dur}′</small>`:''}</span><span class="sbt" title="Bomberos en el lugar · en equipos · disponibles">👥 ${PT.tot} <small>· ${PT.eq} en equipos · </small>${PT.disp}<small> libres</small></span>${D.F&&S.req.F==null&&l<1?`<button data-so="fuego" title="Evaluación inicial: informar a la Central que hay fuego (completa el despacho según la pauta)">🔥 Fuego confirmado</button>`:''}${D[l+1]?`<button data-so="pedir" class="sal">Pedir ${SOLO_AL[l+1]}</button>`:`<span class="sbt"><small>${SOLO_AL[l]||''}</small></span>`}<button data-so="fin">Terminar</button><button data-so="mute" class="smu" title="${settings.soloMute?'Activar':'Silenciar'} el sonido de los mensajes">${settings.soloMute?'🔇':'🔔'}</button>`)
     +(R3.length?`<div class="srad">${R3.map((r,i)=>`<div class="sr ${r.c==='crit'?'crit':''}${i===0&&now-r.t<45000*((state.sim&&state.sim.k)||1)?' new':''}"><b>📻 T+${Math.max(0,Math.floor((r.t-state.startedAt)/60000))}′${r.de?' · '+esc(r.de):''}</b>${esc(r.msg)}</div>`).join('')}</div>`:'')
-    +(cola.length&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
+    +((cola.length||EX.length)&&!S.ended?`<div class="stc"><span class="stl">En camino</span>${cola.map(q=>`<span class="sct">${esc(q.c)} <small>${Math.max(0,Math.ceil((q.at-now)/60000))}′</small></span>`).join('')}${EX.map(x=>`<span class="sct ext">${esc(x.n)} <small>${Math.max(0,Math.ceil((x.at-now)/60000))}′</small></span>`).join('')}</div>`:'');}
 function renderStudyBar(){const mi=document.querySelector('#menu [data-menu=study]');if(mi)mi.textContent=inStudy()?'Salir del modo estudio…':'Modo estudio (capacitación)…';
   const ms=document.querySelector('#menu [data-menu=studyshow]');if(ms){ms.style.display=inStudy()?'':'none';ms.classList.toggle('on',!!(inStudy()&&state.studyShow));}const b=$('#stbar');if(!b)return;const on=inStudy()&&!(RO&&studyView!=='real');b.style.display=on?'':'none';document.body.classList.toggle('study-real',on&&studyView==='real');if(!on){stSig='';return;}
   const S=state.study,pend=S.groups.filter(g=>!S.sent.includes(g.w)),real=studyView==='real',durS=Math.round(studyDur(S.real)/1000);
@@ -3313,7 +3361,7 @@ function groups(){
 }
 function renderLists(){
   const {tray,scene,out}=groups();
-  $('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay){pb.title='Bomberos en el lugar · asignados a equipos · disponibles';pb.innerHTML=`👥 <b>${P.tot}</b> · <b>${P.eq}</b> en equipos · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> libres`;}}$('#nOut').textContent=out.length;
+  try{renderPauta();}catch(e){console.warn('pauta',e);}$('#nTray').textContent=tray.length;$('#nScene').textContent=scene.length;{const P=persTot(),pb=$('#persBar');pb.style.display=P.hay?'':'none';if(P.hay){pb.title='Bomberos en el lugar · asignados a equipos · disponibles';pb.innerHTML=`👥 <b>${P.tot}</b> · <b>${P.eq}</b> en equipos · <b style="color:${P.disp<0?'#d00000':'inherit'}">${P.disp}</b> libres`;}}$('#nOut').textContent=out.length;
   $('#tray').innerHTML=tray.length?tray.map(u=>`<span class="trayit">${chipHTML(u)}${waveTag(u)}</span>`).join(''):'<div class="empty">Sin carros pendientes</div>';
   renderWaveSeg();
   $('#sceneList').innerHTML=scene.length?scene.map(rowHTML).join(''):'<div class="empty">Ningún carro ubicado aún</div>';
@@ -5112,6 +5160,7 @@ function bindUI(){
   $('#btnSide').onclick=()=>{if(isCompact()){document.body.classList.toggle('drawer');return;}document.body.classList.toggle('sb-hidden');setTimeout(()=>map&&map.resize(),60);};
   $('#btnFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
   $('#simCtl').onclick=e=>{const b=e.target.closest('[data-sc]');if(b)simCtl(b.dataset.sc);};
+  $('#pautaBar').onclick=()=>openPauta();
   $('#solobar').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;const k=b.dataset.so;if(k==='pedir')soloPedir();else if(k==='fuego'){soloFuego(false);skipLog=true;commit();}else if(k==='mute'){settings.soloMute=!settings.soloMute;saveSettings();soloSig='';renderSoloBar();}else if(k==='fin')openSolo();else if(k==='rep')soloReport();};
   $('#stbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sd)studyDispatch(b.dataset.sd);else if(b.dataset.st==='live'){studyPin=null;studyCache=null;render();tickClock();}else if(b.dataset.st)studySetView(b.dataset.st);};
   $('#phbar').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const k=b.dataset.ph,i=phaseIdx();if(k==='list')openPhases();else if(k==='prev')phaseGo(Math.max(0,i-1));else phaseGo(i<0?0:Math.min(phases().length-1,i+1));};
