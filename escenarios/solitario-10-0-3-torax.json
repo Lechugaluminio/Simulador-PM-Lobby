@@ -1,0 +1,1415 @@
+{
+ "app": "croquis-pm",
+ "tipo": "solitario",
+ "v": 1,
+ "id": "torax-10-0-3",
+ "clave": "10-0-3",
+ "direccion": "José Manuel Infante 717",
+ "hora": "10:42",
+ "duracion": 32,
+ "titulo": "10-0-3 · Hospital del Tórax · oxígeno y gas licuado",
+ "intro": "Martes, 10:42. Una funcionaria del Instituto Nacional del Tórax (José Manuel Infante 717, Providencia) llama al 132: humo en el 3er piso. Sale como 10-0-3, lugar de afluencia de público. Basado en el simulacro anual del hospital (amago de incendio con fuga de oxígeno y rotura de una matriz de GLP), jugado como si fuera real. Los contornos de los edificios son los de OpenStreetMap; los hechos, los pisos y el interior son ficticios. El despacho sigue la pauta vigente del CBS con los carros que suelen acudir al sector; los tiempos son aproximados.",
+ "rol": "Eres el oficial a cargo del <b>B-13</b>, primer carro en llegar. El hospital tiene su propio Sistema de Comando de Incidentes: su jefe de seguridad te buscará en tu Puesto de Comando. Algunas decisiones te las pedirá él por radio: respóndelas en la barra naranja antes de que se acabe el plazo.",
+ "estado": {
+  "title": "10-0-3 · José Manuel Infante 717",
+  "address": "Instituto Nacional del Tórax, José Manuel Infante 717, Providencia",
+  "center": [
+   -70.6226,
+   -33.4381
+  ],
+  "wind": {
+   "dir": 225,
+   "kmh": 8,
+   "t": 0,
+   "obs": 1
+  },
+  "shapes": [
+   {
+    "id": "e1",
+    "kind": "estructura",
+    "coords": [
+     [
+      -70.6228196,
+      -33.4379866
+     ],
+     [
+      -70.6227841,
+      -33.4381072
+     ],
+     [
+      -70.622508,
+      -33.4380506
+     ],
+     [
+      -70.6224969,
+      -33.4380884
+     ],
+     [
+      -70.6224603,
+      -33.4382126
+     ],
+     [
+      -70.6224509,
+      -33.4382446
+     ],
+     [
+      -70.6228114,
+      -33.4383185
+     ],
+     [
+      -70.6227931,
+      -33.4383806
+     ],
+     [
+      -70.6228229,
+      -33.4383867
+     ],
+     [
+      -70.6228046,
+      -33.4384488
+     ],
+     [
+      -70.6224663,
+      -33.4383794
+     ],
+     [
+      -70.6222502,
+      -33.4383351
+     ],
+     [
+      -70.622287,
+      -33.4382104
+     ],
+     [
+      -70.6223035,
+      -33.4382137
+     ],
+     [
+      -70.6223245,
+      -33.4381426
+     ],
+     [
+      -70.6223077,
+      -33.4381392
+     ],
+     [
+      -70.6223142,
+      -33.438117
+     ],
+     [
+      -70.6223217,
+      -33.4380919
+     ],
+     [
+      -70.6223381,
+      -33.4380953
+     ],
+     [
+      -70.6223607,
+      -33.4380185
+     ],
+     [
+      -70.6223433,
+      -33.4380149
+     ],
+     [
+      -70.6223783,
+      -33.4378961
+     ],
+     [
+      -70.6225909,
+      -33.4379396
+     ],
+     [
+      -70.6227302,
+      -33.4379682
+     ]
+    ],
+    "label": "Edificio principal · Hospital del Tórax",
+    "front": 11,
+    "pisos": 4,
+    "subt": 1
+   },
+   {
+    "id": "e2",
+    "kind": "estructura",
+    "coords": [
+     [
+      -70.6233838,
+      -33.4382718
+     ],
+     [
+      -70.6232439,
+      -33.4382433
+     ],
+     [
+      -70.6232484,
+      -33.4382281
+     ],
+     [
+      -70.6231784,
+      -33.4382138
+     ],
+     [
+      -70.6231349,
+      -33.4382226
+     ],
+     [
+      -70.623082,
+      -33.438218
+     ],
+     [
+      -70.6230412,
+      -33.4382039
+     ],
+     [
+      -70.6230151,
+      -33.4381808
+     ],
+     [
+      -70.6229456,
+      -33.4381661
+     ],
+     [
+      -70.622941,
+      -33.4381814
+     ],
+     [
+      -70.6228869,
+      -33.43817
+     ],
+     [
+      -70.6228907,
+      -33.4381576
+     ],
+     [
+      -70.622851,
+      -33.4381493
+     ],
+     [
+      -70.6228881,
+      -33.4380267
+     ],
+     [
+      -70.6229563,
+      -33.4378016
+     ],
+     [
+      -70.6231652,
+      -33.4371125
+     ],
+     [
+      -70.6232014,
+      -33.4371201
+     ],
+     [
+      -70.6232089,
+      -33.4370954
+     ],
+     [
+      -70.6232693,
+      -33.4371081
+     ],
+     [
+      -70.6232624,
+      -33.4371312
+     ],
+     [
+      -70.6235677,
+      -33.4371948
+     ],
+     [
+      -70.6235723,
+      -33.4371796
+     ],
+     [
+      -70.623709,
+      -33.4372078
+     ],
+     [
+      -70.6236768,
+      -33.4373168
+     ],
+     [
+      -70.6236582,
+      -33.437313
+     ],
+     [
+      -70.623549,
+      -33.4376855
+     ],
+     [
+      -70.6236547,
+      -33.4377071
+     ],
+     [
+      -70.6236241,
+      -33.4378117
+     ],
+     [
+      -70.6235244,
+      -33.4377913
+     ]
+    ],
+    "label": "Pabellón poniente",
+    "pisos": 3
+   }
+  ],
+  "marks": [
+   {
+    "id": "po",
+    "kind": "poi",
+    "pos": [
+     -70.62305,
+     -33.43858
+    ],
+    "text": "Central de gases: estanque de oxígeno líquido",
+    "piso": "1"
+   },
+   {
+    "id": "ta",
+    "kind": "texto",
+    "pos": [
+     -70.6220932,
+     -33.438162
+    ],
+    "text": "Acceso principal JMI 717"
+   }
+  ]
+ },
+ "vista": {
+  "center": [
+   -70.62265,
+   -33.43815
+  ],
+  "zoom": 18.4
+ },
+ "despacho": {
+  "D": [
+   [
+    "B-13",
+    3
+   ],
+   [
+    "BM-13",
+    4
+   ],
+   [
+    "B-3",
+    5
+   ],
+   [
+    "B-1",
+    7,
+    "Alimenta BM-13"
+   ],
+   [
+    "QR-7",
+    8
+   ]
+  ],
+  "F": [
+   [
+    "Q-8",
+    6
+   ],
+   [
+    "Z-2",
+    8
+   ]
+  ],
+  "1": [
+   [
+    "B-14",
+    5
+   ],
+   [
+    "B-2",
+    7
+   ],
+   [
+    "S-1",
+    6
+   ],
+   [
+    "RX-6",
+    7,
+    "RIT"
+   ],
+   [
+    "K-3",
+    8
+   ],
+   [
+    "H-4",
+    8
+   ],
+   [
+    "BT-3",
+    10,
+    "PAS"
+   ]
+  ],
+  "2": [
+   [
+    "B-5",
+    9
+   ],
+   [
+    "B-10",
+    10
+   ],
+   [
+    "QR-6",
+    10
+   ],
+   [
+    "BX-22",
+    11
+   ],
+   [
+    "Z-22",
+    12
+   ]
+  ],
+  "3": [
+   [
+    "RX-8",
+    10,
+    "RIT"
+   ],
+   [
+    "S-2",
+    10
+   ],
+   [
+    "B-18",
+    11
+   ],
+   [
+    "B-15",
+    12,
+    "Alimenta MX-15"
+   ],
+   [
+    "Q-15",
+    12
+   ],
+   [
+    "MX-15",
+    13
+   ],
+   [
+    "B-20",
+    13
+   ],
+   [
+    "H-17",
+    14
+   ]
+  ]
+ },
+ "externos": {
+  "1-4": [
+   8,
+   14
+  ],
+  "1-2": [
+   7,
+   12
+  ]
+ },
+ "apoyo": {
+  "H": [
+   "H-4",
+   "H-17",
+   "H-18"
+  ],
+  "UV": [
+   "UV-1"
+  ],
+  "RX": [
+   "RX-6",
+   "RX-8",
+   "RX-7"
+  ],
+  "S": [
+   "S-1",
+   "S-2",
+   "S-3"
+  ]
+ },
+ "eventos": [
+  {
+   "t": 2.5,
+   "id": "jefe",
+   "de": "Jefe de seguridad (hospital)",
+   "msg": "Habla el jefe de seguridad del Tórax. Activamos nuestro plan de emergencia: la brigada usó extintores en el 3er piso, sin éxito. Evacuamos el sector y los espero en el acceso principal de José Manuel Infante."
+  },
+  {
+   "t": 3.2,
+   "id": "llegada",
+   "de": "Al llegar",
+   "msg": "Edificio principal de 4 pisos y subterráneo. Humo gris saliendo por dos ventanas del 3er piso, lado José Manuel Infante. Personal y pacientes saliendo por el acceso principal.",
+   "add": {
+    "shapes": [
+     {
+      "id": "h1",
+      "kind": "humo",
+      "coords": [
+       [
+        -70.6224783,
+        -33.4381049
+       ],
+       [
+        -70.6224783,
+        -33.4381951
+       ],
+       [
+        -70.6222417,
+        -33.4381951
+       ],
+       [
+        -70.6222417,
+        -33.4381049
+       ]
+      ],
+      "label": "Humo 3er piso",
+      "piso": "3"
+     },
+     {
+      "id": "f1",
+      "kind": "fuego",
+      "coords": [
+       [
+        -70.6223923,
+        -33.438132
+       ],
+       [
+        -70.6223923,
+        -33.438168
+       ],
+       [
+        -70.6223277,
+        -33.438168
+       ],
+       [
+        -70.6223277,
+        -33.438132
+       ]
+      ],
+      "label": "Sala 3-B (origen)",
+      "piso": "3"
+     }
+    ]
+   }
+  },
+  {
+   "t": 4,
+   "id": "tens",
+   "de": "Acceso principal",
+   "c": "crit",
+   "msg": "Una TENS con quemaduras en ambas manos: intentó cerrar un flujómetro de oxígeno que se encendió junto a la cama de un paciente.",
+   "add": {
+    "marks": [
+     {
+      "id": "v2",
+      "kind": "victima",
+      "pos": [
+       -70.62219,
+       -33.43818
+      ],
+      "n": 1,
+      "vstate": "rescatada",
+      "text": "TENS · quemaduras en las manos",
+      "piso": "1"
+     }
+    ]
+   }
+  },
+  {
+   "t": 5,
+   "id": "pc",
+   "si": {
+    "equipo": "pm"
+   },
+   "de": "Jefe de seguridad (hospital)",
+   "msg": "Me presento en tu Puesto de Comando con la jefa de enfermería y nuestra radio interna: comando unificado. Falta un paciente con ventilación no invasiva que no pudo salir; está en el piso que ves marcado.",
+   "add": {
+    "marks": [
+     {
+      "id": "v1",
+      "kind": "victima",
+      "pos": [
+       -70.62266,
+       -33.43799
+      ],
+      "n": 1,
+      "vstate": "confirmada",
+      "text": "Paciente con ventilación no invasiva (no salió)",
+      "piso": [
+       "3",
+       "4"
+      ],
+      "rescate": {
+       "busca": 3,
+       "vivo": 15,
+       "fallece": 25,
+       "de": "Enfermería",
+       "txt": {
+        "consciente": "Paciente con VMNI · evacuado estable",
+        "inconsciente": "Paciente con VMNI · evacuado grave",
+        "fallece": "Paciente con VMNI · paro"
+       },
+       "msg": {
+        "consciente": "Sacamos al paciente con ventilación no invasiva en camilla, con balón portátil: estable.",
+        "inconsciente": "Sacamos al paciente con ventilación: desaturado e inconsciente. Lo recibe la UCI.",
+        "fallece": "Enfermería: el paciente con ventilación que no salió hizo un paro; no se pudo recuperar."
+       }
+      }
+     }
+    ]
+   },
+   "preg": {
+    "id": "o2",
+    "de": "Jefe de seguridad (hospital)",
+    "plazo": 3,
+    "txt": "El fuego partió en una sala con oxígeno de red y la toma mural sigue alimentándolo. En ese pasillo hay 4 pacientes con oxígeno. ¿Qué hacemos con la válvula de zona del 3er piso?",
+    "ops": [
+     [
+      "cerrar",
+      "Cerrar ya la válvula de zona"
+     ],
+     [
+      "portatil",
+      "Pasar a los pacientes a balones portátiles y después cerrar (unos 4 min)"
+     ],
+     [
+      "no",
+      "No cerrar por ahora"
+     ]
+    ],
+    "def": "no"
+   },
+   "sino": {
+    "de": "Jefe de seguridad (hospital)",
+    "c": "crit",
+    "msg": "No encuentro su Puesto de Comando: no sé con quién coordinar. Sigo en el acceso principal."
+   }
+  },
+  {
+   "t": 8,
+   "id": "pctarde",
+   "si": {
+    "no": {
+     "rama": {
+      "pc": "si"
+     }
+    }
+   },
+   "de": "Jefe de seguridad (hospital)",
+   "c": "crit",
+   "msg": "(Llegó tarde por no haber PC) Falta un paciente con ventilación no invasiva que no pudo salir; está en el piso marcado.",
+   "add": {
+    "marks": [
+     {
+      "id": "v1",
+      "kind": "victima",
+      "pos": [
+       -70.62266,
+       -33.43799
+      ],
+      "n": 1,
+      "vstate": "confirmada",
+      "text": "Paciente con ventilación no invasiva (no salió)",
+      "piso": [
+       "3",
+       "4"
+      ],
+      "rescate": {
+       "busca": 3,
+       "vivo": 15,
+       "fallece": 25,
+       "de": "Enfermería",
+       "txt": {
+        "consciente": "Paciente con VMNI · evacuado estable",
+        "inconsciente": "Paciente con VMNI · evacuado grave",
+        "fallece": "Paciente con VMNI · paro"
+       },
+       "msg": {
+        "consciente": "Sacamos al paciente con ventilación no invasiva en camilla, con balón portátil: estable.",
+        "inconsciente": "Sacamos al paciente con ventilación: desaturado e inconsciente. Lo recibe la UCI.",
+        "fallece": "Enfermería: el paciente con ventilación que no salió hizo un paro; no se pudo recuperar."
+       }
+      }
+     }
+    ]
+   },
+   "preg": {
+    "id": "o2",
+    "de": "Jefe de seguridad (hospital)",
+    "plazo": 3,
+    "txt": "El fuego partió en una sala con oxígeno de red y la toma mural sigue alimentándolo. En ese pasillo hay 4 pacientes con oxígeno. ¿Qué hacemos con la válvula de zona del 3er piso?",
+    "ops": [
+     [
+      "cerrar",
+      "Cerrar ya la válvula de zona"
+     ],
+     [
+      "portatil",
+      "Pasar a los pacientes a balones portátiles y después cerrar (unos 4 min)"
+     ],
+     [
+      "no",
+      "No cerrar por ahora"
+     ]
+    ],
+    "def": "no"
+   }
+  },
+  {
+   "t": 6.5,
+   "id": "glp",
+   "de": "Mantención (hospital)",
+   "c": "crit",
+   "msg": "Una retroexcavadora rompió la matriz de gas licuado en el patio de servicio. Hay fuerte olor y una nube visible, a unos 35 m del estanque de oxígeno líquido.",
+   "add": {
+    "marks": [
+     {
+      "id": "pg",
+      "kind": "poi",
+      "pos": [
+       -70.62286,
+       -33.4383
+      ],
+      "text": "Fuga de GLP: matriz rota",
+      "piso": "1"
+     }
+    ]
+   },
+   "preg": {
+    "id": "gas",
+    "de": "Jefe de seguridad (hospital)",
+    "plazo": 3,
+    "txt": "¿Cortamos el gas general del hospital en el empalme? Cocina, esterilización y calderas quedan sin gas.",
+    "ops": [
+     [
+      "cortar",
+      "Sí, cortar el gas general en el empalme"
+     ],
+     [
+      "no",
+      "No cortar: solo aislar el patio"
+     ]
+    ],
+    "def": "no"
+   }
+  },
+  {
+   "t": 0,
+   "id": "gascorte",
+   "tras": {
+    "dec": "gas",
+    "min": 2.5
+   },
+   "si": {
+    "dec": {
+     "gas": "cortar"
+    }
+   },
+   "de": "Mantención (hospital)",
+   "msg": "Cortamos el empalme, pero la fuga sigue: el tramo roto está antes del medidor. Solo la empresa de gas puede cerrarlo. Cocina y esterilización quedan sin gas."
+  },
+  {
+   "t": 0,
+   "id": "o2cerrar",
+   "tras": {
+    "dec": "o2",
+    "min": 1
+   },
+   "si": {
+    "dec": {
+     "o2": "cerrar"
+    }
+   },
+   "de": "Interior",
+   "msg": "Válvula de zona cerrada: el fuego pierde fuerza. Enfermería: dos pacientes del pasillo desaturan y los asisten con balones; el que no salió empeora más rápido.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6223815,
+       -33.4381365
+      ],
+      [
+       -70.6223815,
+       -33.4381635
+      ],
+      [
+       -70.6223385,
+       -33.4381635
+      ],
+      [
+       -70.6223385,
+       -33.4381365
+      ]
+     ]
+    },
+    {
+     "id": "v1",
+     "rescate": {
+      "busca": 3,
+      "vivo": 11,
+      "fallece": 21,
+      "de": "Enfermería",
+      "txt": {
+       "consciente": "Paciente con VMNI · evacuado estable",
+       "inconsciente": "Paciente con VMNI · evacuado grave",
+       "fallece": "Paciente con VMNI · paro"
+      },
+      "msg": {
+       "consciente": "Sacamos al paciente con ventilación no invasiva en camilla, con balón portátil: estable.",
+       "inconsciente": "Sacamos al paciente con ventilación: desaturado e inconsciente. Lo recibe la UCI.",
+       "fallece": "Enfermería: el paciente con ventilación que no salió hizo un paro; no se pudo recuperar."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "t": 0,
+   "id": "o2no",
+   "tras": {
+    "dec": "o2",
+    "min": 2
+   },
+   "si": {
+    "dec": {
+     "o2": "no"
+    }
+   },
+   "de": "Exterior",
+   "c": "crit",
+   "msg": "Con el oxígeno de red alimentándolo, el fuego toma la sala contigua y el humo sube al 4° piso por el ducto de ventilación.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6224353,
+       -33.438123
+      ],
+      [
+       -70.6224353,
+       -33.438177
+      ],
+      [
+       -70.6222847,
+       -33.438177
+      ],
+      [
+       -70.6222847,
+       -33.438123
+      ]
+     ],
+     "label": "Salas 3-B y 3-C"
+    }
+   ],
+   "add": {
+    "shapes": [
+     {
+      "id": "h2",
+      "kind": "humo",
+      "coords": [
+       [
+        -70.6224998,
+        -33.4380959
+       ],
+       [
+        -70.6224998,
+        -33.4382041
+       ],
+       [
+        -70.6222202,
+        -33.4382041
+       ],
+       [
+        -70.6222202,
+        -33.4380959
+       ]
+      ],
+      "label": "Humo 4° piso (ducto)",
+      "piso": "4"
+     }
+    ]
+   }
+  },
+  {
+   "t": 0,
+   "id": "o2port",
+   "tras": {
+    "dec": "o2",
+    "min": 4
+   },
+   "si": {
+    "dec": {
+     "o2": "portatil"
+    }
+   },
+   "de": "Enfermería",
+   "msg": "Pacientes del pasillo con balones portátiles; válvula de zona cerrada. El fuego pierde fuerza.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6223815,
+       -33.4381365
+      ],
+      [
+       -70.6223815,
+       -33.4381635
+      ],
+      [
+       -70.6223385,
+       -33.4381635
+      ],
+      [
+       -70.6223385,
+       -33.4381365
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": 10,
+   "id": "evac",
+   "de": "Jefe de seguridad (hospital)",
+   "msg": "Necesito una decisión para el resto del edificio.",
+   "preg": {
+    "id": "evac",
+    "de": "Jefe de seguridad (hospital)",
+    "plazo": 3,
+    "txt": "¿Cómo seguimos la evacuación? En el 3° y 4° piso hay 38 pacientes, 9 en cuidados intermedios.",
+    "ops": [
+     [
+      "horiz",
+      "Evacuación horizontal progresiva: el 3er piso pasa al otro sector, tras las puertas cortafuego"
+     ],
+     [
+      "vert",
+      "Bajar a todos los pacientes del 3° y 4° piso por la escala"
+     ],
+     [
+      "total",
+      "Evacuar todo el hospital a la calle"
+     ]
+    ],
+    "def": "vert"
+   }
+  },
+  {
+   "t": 0,
+   "id": "evh",
+   "tras": {
+    "dec": "evac",
+    "min": 4
+   },
+   "si": {
+    "dec": {
+     "evac": "horiz"
+    }
+   },
+   "de": "Jefe de seguridad (hospital)",
+   "msg": "Evacuación horizontal terminada en 6 minutos: el sector afectado quedó vacío y los pacientes críticos siguen monitoreados."
+  },
+  {
+   "t": 0,
+   "id": "evv",
+   "tras": {
+    "dec": "evac",
+    "min": 3
+   },
+   "si": {
+    "dec": {
+     "evac": "vert"
+    }
+   },
+   "de": "Jefe de seguridad (hospital)",
+   "c": "crit",
+   "msg": "Bajar pacientes en camilla por la escala es lento: dos pacientes de intermedios se descompensan en el descanso. Necesitamos manos: les pido 6 bomberos por 10 minutos.",
+   "ocupa": {
+    "n": 6,
+    "min": 10,
+    "de": "Apoyo a evacuación vertical"
+   }
+  },
+  {
+   "t": 0,
+   "id": "evt",
+   "tras": {
+    "dec": "evac",
+    "min": 3
+   },
+   "si": {
+    "dec": {
+     "evac": "total"
+    }
+   },
+   "de": "Exterior",
+   "c": "crit",
+   "msg": "Evacuar todo el hospital: más de 300 personas en la calle y en el acceso, que bloquean José Manuel Infante para los carros. El hospital pide 10 bomberos por 15 minutos.",
+   "ocupa": {
+    "n": 10,
+    "min": 15,
+    "de": "Apoyo a evacuación total"
+   }
+  },
+  {
+   "t": 12.5,
+   "id": "ignicion",
+   "si": {
+    "no": {
+     "alguno": [
+      {
+       "carro": [
+        "H"
+       ]
+      },
+      {
+       "zonaSobre": "pg"
+      }
+     ]
+    }
+   },
+   "de": "Patio de servicio",
+   "c": "crit",
+   "msg": "¡Se encendió la nube de gas en el patio! Llamarada: un funcionario de mantención con quemaduras y el fuego lame la caseta de la central de gases.",
+   "add": {
+    "shapes": [
+     {
+      "id": "f2",
+      "kind": "fuego",
+      "coords": [
+       [
+        -70.6229245,
+        -33.4382549
+       ],
+       [
+        -70.6229245,
+        -33.4383451
+       ],
+       [
+        -70.6227955,
+        -33.4383451
+       ],
+       [
+        -70.6227955,
+        -33.4382549
+       ]
+      ],
+      "label": "GLP encendido (patio)",
+      "piso": "1"
+     }
+    ],
+    "marks": [
+     {
+      "id": "v3",
+      "kind": "victima",
+      "pos": [
+       -70.6227955,
+       -33.438273
+      ],
+      "n": 1,
+      "vstate": "rescatada",
+      "text": "Mantención · quemaduras (fuera)",
+      "piso": "1"
+     }
+    ]
+   },
+   "sino": {
+    "de": "Equipo Haz-Mat",
+    "msg": "Zona de exclusión en el patio: controlamos fuentes de ignición y dispersamos la nube con cortina de agua. Esperamos a la empresa para cerrar la matriz."
+   }
+  },
+  {
+   "t": 16,
+   "id": "glpfin0",
+   "si": {
+    "externo": "1-4",
+    "no": {
+     "alguno": [
+      {
+       "rama": {
+        "glpfin0": "si"
+       }
+      },
+      {
+       "rama": {
+        "glpfin1": "si"
+       }
+      }
+     ]
+    }
+   },
+   "de": "Empresa de gas",
+   "msg": "Cerramos la matriz rota aguas arriba: la fuga de GLP está controlada.",
+   "set": [
+    {
+     "id": "pg",
+     "text": "Fuga de GLP · controlada",
+     "pstate": "resuelto"
+    }
+   ],
+   "del": [
+    "f2"
+   ]
+  },
+  {
+   "t": 21,
+   "id": "glpfin1",
+   "si": {
+    "externo": "1-4",
+    "no": {
+     "alguno": [
+      {
+       "rama": {
+        "glpfin0": "si"
+       }
+      },
+      {
+       "rama": {
+        "glpfin1": "si"
+       }
+      }
+     ]
+    }
+   },
+   "de": "Empresa de gas",
+   "msg": "Cerramos la matriz rota aguas arriba: la fuga de GLP está controlada.",
+   "set": [
+    {
+     "id": "pg",
+     "text": "Fuga de GLP · controlada",
+     "pstate": "resuelto"
+    }
+   ],
+   "del": [
+    "f2"
+   ]
+  },
+  {
+   "t": 26,
+   "id": "glpfin2",
+   "si": {
+    "externo": "1-4",
+    "no": {
+     "alguno": [
+      {
+       "rama": {
+        "glpfin0": "si"
+       }
+      },
+      {
+       "rama": {
+        "glpfin1": "si"
+       }
+      }
+     ]
+    }
+   },
+   "de": "Empresa de gas",
+   "msg": "Cerramos la matriz rota aguas arriba: la fuga de GLP está controlada.",
+   "set": [
+    {
+     "id": "pg",
+     "text": "Fuga de GLP · controlada",
+     "pstate": "resuelto"
+    }
+   ],
+   "del": [
+    "f2"
+   ]
+  },
+  {
+   "t": 15,
+   "id": "escala",
+   "si": {
+    "equipo": "vent"
+   },
+   "de": "Interior",
+   "msg": "La ventilación con presión positiva mantiene la escala norte libre de humo: la evacuación sigue sin problemas.",
+   "sino": {
+    "de": "Interior",
+    "c": "crit",
+    "msg": "El humo está entrando a la escala norte, la vía de evacuación del edificio. Los que bajan van a tientas.",
+    "add": {
+     "shapes": [
+      {
+       "id": "h3",
+       "kind": "humo",
+       "coords": [
+        [
+         -70.6225213,
+         -33.4380689
+        ],
+        [
+         -70.6225213,
+         -33.4381229
+        ],
+        [
+         -70.6224567,
+         -33.4381229
+        ],
+        [
+         -70.6224567,
+         -33.4380689
+        ]
+       ],
+       "label": "Humo en escala norte",
+       "piso": "3"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "t": 20,
+   "id": "control",
+   "si": {
+    "lineas": 2,
+    "lineaEn": "e1",
+    "dec": {
+     "o2": [
+      "cerrar",
+      "portatil"
+     ]
+    }
+   },
+   "de": "Oficiales",
+   "msg": "Fuego controlado en el 3er piso. Queda ventilar y revisar el 4° piso.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6223761,
+       -33.438141
+      ],
+      [
+       -70.6223761,
+       -33.438159
+      ],
+      [
+       -70.6223439,
+       -33.438159
+      ],
+      [
+       -70.6223439,
+       -33.438141
+      ]
+     ],
+     "label": "Rescoldos"
+    }
+   ],
+   "sino": {
+    "de": "Oficiales",
+    "c": "crit",
+    "msg": "El fuego sigue activo en el 3er piso: faltan líneas adentro o sigue el oxígeno abierto."
+   }
+  },
+  {
+   "t": 27,
+   "id": "control2",
+   "si": {
+    "no": {
+     "rama": {
+      "control": "si"
+     }
+    }
+   },
+   "de": "Oficiales",
+   "msg": "Con más agua y el oxígeno cerrado por el hospital, el fuego queda controlado.",
+   "set": [
+    {
+     "id": "f1",
+     "coords": [
+      [
+       -70.6223761,
+       -33.438141
+      ],
+      [
+       -70.6223761,
+       -33.438159
+      ],
+      [
+       -70.6223439,
+       -33.438159
+      ],
+      [
+       -70.6223439,
+       -33.438141
+      ]
+     ],
+     "label": "Rescoldos"
+    }
+   ]
+  },
+  {
+   "t": 31,
+   "id": "fin",
+   "de": "Oficiales",
+   "msg": "Fuego extinguido y gas controlado. Se ventila el edificio y se entrega el sector al hospital. El ejercicio termina aquí.",
+   "fin": true,
+   "del": [
+    "f1",
+    "f2",
+    "h1",
+    "h2",
+    "h3"
+   ]
+  }
+ ],
+ "evaluacion": [
+  {
+   "txt": "Informaste fuego confirmado en la evaluación inicial (antes del minuto 5)",
+   "si": {
+    "alarmaAntes": {
+     "F": 5
+    }
+   },
+   "por": "Con fuego confirmado el 10-0-3 se completa con la segunda Q y el Z."
+  },
+  {
+   "txt": "Puesto de Comando antes del minuto 5: comando unificado con el hospital",
+   "si": {
+    "antes": {
+     "pm": 5
+    }
+   },
+   "por": "El jefe de seguridad del hospital te buscó al minuto 5; sin PC, la información del paciente llegó 3 minutos tarde."
+  },
+  {
+   "txt": "Oxígeno: pacientes a balones portátiles y luego cerrar la válvula de zona",
+   "si": {
+    "dec": {
+     "o2": "portatil"
+    }
+   },
+   "por": "Cerrar de inmediato deja sin oxígeno a pacientes dependientes; no cerrar alimenta el fuego."
+  },
+  {
+   "txt": "Paciente con ventilación evacuado estable",
+   "si": {
+    "rama": {
+     "v1": "consciente"
+    }
+   },
+   "por": "El ByR tiene que ir al piso del paciente (3° o 4°) y el hospital necesita tiempo para trasladarlo con oxígeno."
+  },
+  {
+   "txt": "Evacuación horizontal progresiva",
+   "si": {
+    "dec": {
+     "evac": "horiz"
+    }
+   },
+   "por": "En un hospital se evacúa primero hacia el otro sector del mismo piso; bajar o sacar a todos ocupa personal y descompensa a los pacientes."
+  },
+  {
+   "txt": "TENS con quemaduras atendida (S, 1-2 SAMU o ACV)",
+   "si": {
+    "alguno": [
+     {
+      "carro": [
+       "S"
+      ]
+     },
+     {
+      "nota": "1-2"
+     },
+     {
+      "equipo": "acv"
+     }
+    ]
+   }
+  },
+  {
+   "txt": "Haz-Mat por la fuga de GLP antes del minuto 12 (1-10, 2-5 o la 1ª Alarma)",
+   "si": {
+    "alguno": [
+     {
+      "bitacora": "Central despacha por (1-10|2-5)"
+     },
+     {
+      "alarmaAntes": {
+       "1": 11
+      }
+     }
+    ]
+   },
+   "por": "La H llega en varios minutos: hay que pedirla apenas se sabe de la fuga."
+  },
+  {
+   "txt": "Zona de exclusión dibujada sobre la fuga (zona especial)",
+   "si": {
+    "zonaSobre": "pg"
+   },
+   "por": "Marca la zona en el croquis: aleja carros, público y fuentes de ignición."
+  },
+  {
+   "txt": "Puesto de Comando a más de 50 m de la fuga de GLP",
+   "si": {
+    "lejos": {
+     "kind": "pm",
+     "de": "pg",
+     "m": 50
+    }
+   }
+  },
+  {
+   "txt": "Sin ignición de la nube de GLP",
+   "si": {
+    "no": {
+     "rama": {
+      "ignicion": "si"
+     }
+    }
+   },
+   "por": "Sin H ni zona de exclusión, la nube encontró una fuente de ignición al minuto 12."
+  },
+  {
+   "txt": "Pediste a la empresa de gas (1-4) para cerrar la matriz",
+   "si": {
+    "nota": "1-4"
+   },
+   "por": "Una matriz rota antes del medidor solo la cierra la empresa: el corte del empalme del hospital no la detiene."
+  },
+  {
+   "txt": "Ventilación en la escala de evacuación antes del minuto 15",
+   "si": {
+    "antes": {
+     "vent": 15
+    }
+   }
+  },
+  {
+   "txt": "Fuego controlado al minuto 20 (2 líneas adentro y oxígeno cerrado)",
+   "si": {
+    "rama": {
+     "control": "si"
+    }
+   }
+  },
+  {
+   "txt": "Ningún equipo se quedó sin aire (23 min de ERA)",
+   "si": {
+    "no": {
+     "bitacora": "sin aire|debe salir"
+    }
+   }
+  }
+ ]
+}
