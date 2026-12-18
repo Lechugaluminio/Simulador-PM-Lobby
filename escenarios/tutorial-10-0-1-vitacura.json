@@ -1,0 +1,494 @@
+{
+ "app": "croquis-pm",
+ "tipo": "solitario",
+ "v": 1,
+ "id": "tutorial-vitacura",
+ "clave": "10-0-1",
+ "direccion": "Las Ñipas 4041, Vitacura",
+ "hora": "16:10",
+ "duracion": 0,
+ "titulo": "Tutorial · 10-0-1 · Tienda en Las Ñipas, Vitacura",
+ "intro": "Sábado, 16:10. Llamado estructural en <b>Las Ñipas 4041, Vitacura</b>: una casa de dos pisos convertida en tienda de decoración, sola en su terreno y con calles anchas. Es un incendio chico, pensado para aprender a usar el Croquis PM <b>paso a paso</b>: un recuadro amarillo te dice qué hacer y espera a que lo hagas antes de seguir. Si te pierdes, pausa el reloj con el botón ⏸ de arriba. La dirección es real; el incendio, la tienda y los tiempos de llegada son ficticios o aproximados.",
+ "rol": "Eres el oficial a cargo del <b>B-18</b>, primer carro en llegar. Hasta que llegue alguien de mayor rango, el mando es tuyo.",
+ "dotacion": [
+  3,
+  6
+ ],
+ "estado": {
+  "title": "10-0-1 · Las Ñipas 4041",
+  "address": "Las Ñipas 4041, Vitacura",
+  "center": [
+   -70.590552,
+   -33.402343
+  ],
+  "wind": {
+   "dir": 200,
+   "kmh": 6,
+   "t": 0,
+   "obs": 1
+  },
+  "shapes": [],
+  "marks": [
+   {
+    "id": "poi",
+    "kind": "poi",
+    "pos": [
+     -70.590552,
+     -33.402343
+    ],
+    "text": "Las Ñipas 4041 · tienda de decoración en casa de 2 pisos"
+   },
+   {
+    "id": "g1",
+    "kind": "grifo",
+    "pos": [
+     -70.5907311,
+     -33.4020679
+    ]
+   }
+  ]
+ },
+ "vista": {
+  "center": [
+   -70.5906,
+   -33.402
+  ],
+  "zoom": 19
+ },
+ "despacho": {
+  "D": [
+   [
+    "B-18",
+    3
+   ],
+   [
+    "B-15",
+    6
+   ],
+   [
+    "Q-15",
+    7
+   ]
+  ],
+  "F": [
+   [
+    "B-20",
+    8,
+    "Alimenta MX-15"
+   ],
+   [
+    "Q-19",
+    10
+   ],
+   [
+    "MX-15",
+    9
+   ],
+   [
+    "Z-22",
+    13
+   ]
+  ],
+  "1": [
+   [
+    "B-14",
+    9
+   ],
+   [
+    "B-19",
+    10
+   ],
+   [
+    "S-1",
+    9
+   ],
+   [
+    "RX-8",
+    10,
+    "RIT"
+   ],
+   [
+    "K-3",
+    11
+   ],
+   [
+    "H-17",
+    12
+   ],
+   [
+    "BT-18",
+    8,
+    "PAS"
+   ]
+  ],
+  "2": [
+   [
+    "B-13",
+    12
+   ],
+   [
+    "B-5",
+    13
+   ],
+   [
+    "Q-8",
+    13
+   ],
+   [
+    "BX-22",
+    13
+   ],
+   [
+    "Z-2",
+    15
+   ]
+  ]
+ },
+ "externos": {
+  "1-2": [
+   6,
+   9
+  ]
+ },
+ "eventos": [
+  {
+   "t": 0,
+   "id": "e0",
+   "de": "Central",
+   "msg": "10-0-1 en Las Ñipas 4041, Vitacura: tienda de decoración en una casa de dos pisos, sale humo por una ventana. Despacho: B-18, B-15, Q-15.",
+   "paso": {
+    "n": 1,
+    "de": 13,
+    "tit": "Espera y ubica el primer carro",
+    "txt": "La Central despachó **B-18, B-15 y Q-15**. Abajo, en *En camino*, ves cuántos minutos le faltan a cada uno. El reloj corre solo: con los botones **⏸ y ⏩** de arriba, junto al tiempo, lo pausas o lo aceleras. Si esta barra te tapa el mapa, achícala con **▴**.\nCuando llegue el **B-18** aparece en la lista *Por ubicar*: **arrástralo al mapa** y déjalo en Las Ñipas, frente a la casa marcada con el círculo morado. Al soltarlo queda registrada su hora de llegada."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s1",
+   "despues": "e0",
+   "espera": {
+    "enEscena": 1
+   },
+   "de": "B-18",
+   "msg": "B-18 al lugar. Casa de dos pisos convertida en tienda, sola en su terreno, con antejardín. Humo gris por una ventana del 2° piso, lado A. Hay espacio de sobra en la calle.",
+   "paso": {
+    "n": 2,
+    "de": 13,
+    "tit": "Evaluación inicial: marca el foco",
+    "txt": "Lo primero es contar lo que ves. Elige **Foco** (tecla **1**) y haz clic en la casa, en la ventana que humea.\nMarcar el foco equivale a informar **fuego confirmado**: la Central completa el despacho según la pauta (3 bombas, 2 escalas, 1 mecánica y 1 cisterna). También podías hacerlo con el botón 🔥 de esta barra."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s2",
+   "despues": "s1",
+   "dmin": 0.1,
+   "espera": {
+    "hay": {
+     "fuego": 1
+    }
+   },
+   "paso": {
+    "n": 3,
+    "de": 13,
+    "tit": "Dibuja la estructura",
+    "txt": "Ahora el edificio: **Zonas → Estructura** (tecla **E**) y haz **clic en cada esquina** de la casa, sobre el techo que ves en el satélite (incluye el cuerpo de atrás). Ciérrala con **doble clic** o con un clic en el primer punto.\nLos lados **A, B, C y D** se ponen solos: A es el frente, hacia Las Ñipas. Si quieres el lado A abajo, como en la pizarra, usa el botón **A abajo**."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s3",
+   "despues": "s2",
+   "espera": {
+    "hay": {
+     "estructura": 1
+    }
+   },
+   "paso": {
+    "n": 4,
+    "de": 13,
+    "tit": "Pisos: dónde está el fuego",
+    "txt": "El mapa solo muestra el techo, así que los pisos se indican aparte. Con la estructura elegida, en su panel sube **Pisos a 2**. Aparece la **columna de pisos** junto a la casa.\nLuego elige el **foco** que marcaste y en su panel ponlo en **P2**: el fuego está en el segundo piso. La columna mostrará la llama en P2."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s4",
+   "despues": "s3",
+   "espera": {
+    "pisos": 2,
+    "enPiso": {
+     "kind": "fuego",
+     "piso": "2"
+    }
+   },
+   "paso": {
+    "n": 5,
+    "de": 13,
+    "tit": "Arma tu Puesto de Comando",
+    "txt": "Eres el oficial a cargo del primer carro: el mando es tuyo hasta que llegue alguien de mayor rango. **Instalaciones → PC** (tecla **2**) y ponlo en la vereda de enfrente, desde donde veas el lado A, sin estorbar a los carros.\nEn el detalle del PC puedes escribir quién está a cargo (por ejemplo *Teniente B-18*)."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s5",
+   "despues": "s4",
+   "espera": {
+    "equipo": "pm"
+   },
+   "paso": {
+    "n": 6,
+    "de": 13,
+    "tit": "Primera línea de ataque",
+    "txt": "Elige **Pitones** (tecla **L**). Haz clic **sobre el B-18** y luego en la puerta de la casa; termina con doble clic. La manguera queda conectada al carro y **la punta es el pitón**. En su panel elige **52 mm**.\nUna línea solo cuenta si tiene agua: sale del estanque del B-18."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s6",
+   "despues": "s5",
+   "espera": {
+    "lineas": 1
+   },
+   "de": "B-18",
+   "msg": "Línea de 52 mm armada desde el B-18. El equipo de pitón está listo para entrar.",
+   "paso": {
+    "n": 7,
+    "de": 13,
+    "tit": "Entrada con ERA",
+    "txt": "Selecciona la línea y en su panel pulsa **🫁 Ingresa con ERA**. Empieza a correr el aire de ese equipo: **23 min** en total, con la primera alarma (**Vibralert**) a los **13**. Cada equipo que entra lleva su propio tiempo.\nEn el mismo panel está **Bomberos en el equipo** (2 por defecto): se descuentan del carro, y en esta barra ves cuántos quedan **libres** (👥)."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s7",
+   "despues": "s6",
+   "espera": {
+    "eraDentro": true
+   },
+   "de": "Maquinista B-18",
+   "msg": "Ojo: con una línea abierta el estanque dura unos 6 minutos. Necesito agua del grifo.",
+   "paso": {
+    "n": 8,
+    "de": 13,
+    "tit": "Abastecimiento desde el grifo",
+    "txt": "El agua del carro se acaba. Elige **Abastec.** (tecla **B**): clic en el **grifo** amarillo de Las Ñipas (unos 20 m al poniente) y luego clic **sobre el B-18**; doble clic para terminar. En su panel elige **75 o 110 mm**.\nEn el panel del B-18 verás cuánta agua entra y cuánta sale. Si sale más de la que entra, el estanque baja (la barrita bajo la pieza)."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s8",
+   "despues": "s7",
+   "espera": {
+    "hay": {
+     "abast": 1
+    }
+   },
+   "de": "Dueña de la tienda",
+   "msg": "¡Mi vendedora no ha salido! Subió a la bodega del segundo piso a buscar unas cajas justo antes del humo.",
+   "add": {
+    "marks": [
+     {
+      "id": "v1",
+      "kind": "victima",
+      "pos": "estructura",
+      "piso": "2",
+      "n": 1,
+      "text": "Vendedora · reportada en la bodega del 2° piso",
+      "rescate": {
+       "busca": 2,
+       "vivo": 90,
+       "de": "ByR",
+       "txt": {
+        "consciente": "Vendedora rescatada · consciente, inhalación de humo",
+        "inconsciente": "Vendedora rescatada · inconsciente"
+       },
+       "msg": {
+        "consciente": "Encontramos a la vendedora en la bodega del 2° piso: consciente, tosiendo, la bajamos por la escala interior.",
+        "inconsciente": "Encontramos a la vendedora en la bodega: inconsciente. La sacamos."
+       }
+      }
+     }
+    ]
+   },
+   "paso": {
+    "n": 9,
+    "de": 13,
+    "tit": "Búsqueda y rescate en el piso correcto",
+    "txt": "Hay una persona reportada en el **2° piso**. Cambia a la vista **Estructura** con el selector de abajo a la derecha (o **Tab**): ahí están los equipos de adentro.\n**Equipos → ByR** y ponlo dentro de la casa. En su panel elige **P2** (o, con la herramienta elegida, haz clic en **P2** de la columna de pisos). El equipo tarda unos **2 minutos** en encontrarla; si lo dejas en P1, te avisará que ahí no hay nadie.\nNo olvides **🫁 Ingresa con ERA** también para el ByR."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s9",
+   "despues": "s8",
+   "espera": {
+    "campo": {
+     "id": "v1",
+     "k": "vstate",
+     "v": "rescatada"
+    }
+   },
+   "paso": {
+    "n": 10,
+    "de": 13,
+    "tit": "Atención de la víctima",
+    "txt": "La vendedora está afuera, con inhalación de humo. En la vista **Territorio**, **Instalaciones → ACV** (tecla **8**): un lugar seguro para dejarla, lejos del humo.\nPide la ambulancia por clave: abre la **bitácora** y anota **1-2** (SAMU). La Central lo confirma por radio y avisa cuando llega."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s10",
+   "despues": "s9",
+   "espera": {
+    "equipo": "acv",
+    "nota": "\\b1-2\\b"
+   },
+   "paso": {
+    "n": 11,
+    "de": 13,
+    "tit": "Ventilación",
+    "txt": "El 2° piso sigue lleno de humo. Con la línea ya adentro, en la vista **Estructura**: **Equipos → Ventiladores** (tecla **W**) y ponlo en la puerta del lado A, **inyectando aire** (presión positiva). El humo sale por la ventana del 2° piso."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s11",
+   "despues": "s10",
+   "espera": {
+    "hay": {
+     "vent": 1
+    }
+   },
+   "de": "Interior",
+   "msg": "Con la presión positiva el humo sale por la ventana del lado A. Vemos el foco: estantería de cojines y cortinas en el 2° piso. Lo estamos apagando.",
+   "paso": {
+    "n": 12,
+    "de": 13,
+    "tit": "Personal: relevo",
+    "txt": "Los bomberos con ERA se cansan y su aire se acaba. Selecciona la **línea de ataque** y junto a su contador de aire pulsa **🔄 Relevo**: entran bomberos libres con aire nuevo y los que salen van a **descanso** 15 min. La línea sigue igual en el mapa, cambia solo la cuenta de personal (👥 en esta barra).\nSi no hay suficientes bomberos libres, espera a que llegue otro carro (o anota **6-6** en la bitácora para pedir más voluntarios)."
+   }
+  },
+  {
+   "t": 0,
+   "id": "s12",
+   "despues": "s11",
+   "espera": {
+    "relevo": true
+   },
+   "de": "Interior",
+   "msg": "Fuego extinto en el 2° piso. Hacemos remoción de los cojines y revisamos el entretecho con la cámara térmica: sin fuego.",
+   "paso": {
+    "n": 13,
+    "de": 13,
+    "tit": "Cierre",
+    "txt": "Elige el **foco** y en su panel márcalo **extinto**: queda como una mecha apagada. Con eso termina el tutorial y verás la evaluación.\nEn un incendio real, aquí siguen la remoción, la revisión, el retiro de carros (◯ retirándose) y la entrega del lugar."
+   }
+  },
+  {
+   "t": 0,
+   "id": "fin",
+   "despues": "s12",
+   "espera": {
+    "extinto": true
+   },
+   "de": "Oficiales",
+   "msg": "Incendio extinguido. Buen trabajo: tienes los conceptos básicos del Croquis PM.",
+   "fin": true,
+   "paso": null
+  }
+ ],
+ "evaluacion": [
+  {
+   "txt": "Ubicaste el primer carro en el mapa",
+   "si": {
+    "enEscena": 1
+   },
+   "por": "Cada carro se arrastra al mapa al llegar: queda su hora de llegada."
+  },
+  {
+   "txt": "Informaste fuego confirmado (foco o botón 🔥)",
+   "si": {
+    "hay": {
+     "fuego": 1
+    }
+   },
+   "por": "Así la Central completa el despacho según la pauta."
+  },
+  {
+   "txt": "Dibujaste la estructura con sus pisos",
+   "si": {
+    "pisos": 2
+   },
+   "por": "Los lados A–D y la columna de pisos ordenan todo lo que pasa adentro."
+  },
+  {
+   "txt": "Armaste el Puesto de Comando",
+   "si": {
+    "equipo": "pm"
+   },
+   "por": "El PC es el lugar desde donde mandas y al que llegan todos."
+  },
+  {
+   "txt": "Primera línea de ataque antes del minuto 10",
+   "si": {
+    "antes": {
+     "lineas1": 10
+    }
+   },
+   "por": "Mientras más rápido llega el agua al fuego, menos crece."
+  },
+  {
+   "txt": "El equipo de ataque entró con ERA",
+   "si": {
+    "rama": {
+     "s7": "si"
+    }
+   },
+   "por": "Cada equipo que entra lleva su propio tiempo de aire."
+  },
+  {
+   "txt": "Abasteciste el B-18 desde el grifo",
+   "si": {
+    "hay": {
+     "abast": 1
+    }
+   },
+   "por": "Con una línea, el estanque de 3.000 L dura unos 6 minutos."
+  },
+  {
+   "txt": "Rescataste a la vendedora consciente",
+   "si": {
+    "rama": {
+     "v1": "consciente"
+    }
+   },
+   "por": "El ByR tiene que estar en el piso de la víctima."
+  },
+  {
+   "txt": "ACV y SAMU (1-2) para la víctima",
+   "si": {
+    "equipo": "acv",
+    "nota": "\\b1-2\\b"
+   },
+   "por": "La víctima necesita un lugar seguro y atención médica."
+  },
+  {
+   "txt": "Ventilaste con presión positiva",
+   "si": {
+    "hay": {
+     "vent": 1
+    }
+   },
+   "por": "Ventilar después de tener la línea adentro saca el humo sin avivar el fuego."
+  },
+  {
+   "txt": "Hiciste un relevo",
+   "si": {
+    "relevo": true
+   },
+   "por": "El relevo mantiene la línea trabajando y lleva a descanso a los que salen."
+  }
+ ]
+}
