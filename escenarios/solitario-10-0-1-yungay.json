@@ -820,10 +820,10 @@
    }
   },
   {
-   "txt": "Ningún equipo superó el tiempo de ERA",
+   "txt": "Ningún equipo se quedó sin aire (23 min de ERA)",
    "si": {
     "no": {
-     "bitacora": "debe salir"
+     "bitacora": "sin aire|debe salir"
     }
    }
   },
