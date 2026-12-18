@@ -2185,9 +2185,12 @@ let TR=null;            // trenes calculados en el último render
 let trenFocus=null;     // tren resaltado en la leyenda
 const isHoseMode=()=>mode==='line:abast'||mode==='line:ataque'||mode==='line:acceso';
 function refObj(r){if(!r)return null;return r.t==='u'?getUnit(r.id):r.t==='m'?getMark(r.id):null;}
-function refPos(r){const o=refObj(r);return o&&o.pos?o.pos:null;}
+function refPos(r){const o=refObj(r);if(o&&r.tip){const t=tipPos(r.tip);if(t)return t;}return o&&o.pos?o.pos:null;}
+/* punta de la escala (flecha de acceso) de un carro de altura: un pitón conectado ahí sale del carro */
+const ESC_PFX=new Set(['Q','QR','BM','M','MX']);
+function tipPos(id,st){const a=(st||state).shapes.find(x=>x.id===id&&x.kind==='acceso');return a&&a.coords&&a.coords.length>=2?a.coords[a.coords.length-1]:null;}
 function refKey(r){return refObj(r)?r.t+':'+r.id:null;}
-function refName(r){const o=refObj(r);if(!o)return '';if(r.t==='u')return o.code;
+function refName(r){const o=refObj(r);if(!o)return '';if(r.t==='u')return r.tip?'escala '+o.code:o.code;
   if(o.kind==='div')return divLabel(o);return o.kind==='grifo'?'Grifo':o.kind==='piscina'?'Piscina':o.kind.toUpperCase();}
 const mmOf=s=>{const m=((s&&s.label)||'').match(/\b(\d{2,3})\s?mm\b/);return m?+m[1]:0;};
 function hosesAt(markId){const inn=[],out=[];for(const s of state.shapes){if(!isHose(s)||!s.att)continue;const n=s.coords.length;
@@ -2201,7 +2204,7 @@ function divLabel(m){return DIV_T[divT(m)||divAuto(m)]||'Conexión';}
 function syncAtt(st){st=st||state;const U=new Map(st.units.map(u=>[u.id,u])),M=new Map(st.marks.map(m=>[m.id,m]));const used=new Set();
   for(const s of st.shapes){if(!(isHose(s)||s.kind==='acceso')||!s.att)continue;
     for(const k of Object.keys(s.att)){const r=s.att[k],o=r.t==='u'?U.get(r.id):M.get(r.id),i=+k;
-      if(!o||i>=s.coords.length){delete s.att[k];continue;}if(r.t==='m')used.add(r.id);if(o.pos)s.coords[i]=o.pos.slice();}
+      if(!o||i>=s.coords.length){delete s.att[k];continue;}if(r.t==='m')used.add(r.id);const tp=r.tip&&s.kind!=='acceso'?tipPos(r.tip,st):null;if(r.tip&&!tp){delete r.tip;}if(tp)s.coords[i]=tp.slice();else if(o.pos)s.coords[i]=o.pos.slice();}
     if(!Object.keys(s.att).length)delete s.att;}
   // conexiones automáticas que quedaron solas, y grifos que ya no tienen manguera (vuelven a "sin uso", salvo que estén sin agua)
   st.marks=st.marks.filter(m=>!(m.kind==='div'&&m.auto&&!used.has(m.id))&&!(m.kind==='grifo'&&(m.gi!=null||m.auto)&&!m.seco&&!used.has(m.id)));}
@@ -2210,6 +2213,7 @@ function hasAttTo(t,id){return state.shapes.some(s=>s.att&&Object.values(s.att).
 function snapAt(pt,exclude){if(!map)return null;let best=null,bd=17;const P=c=>map.project(c);
   const tryC=(pos,ref,pri)=>{if(!pos)return;const q=P(pos),d=Math.hypot(q.x-pt.x,q.y-pt.y)-pri;if(d<bd){bd=d;best={pos:pos.slice(),ref};}};
   for(const u of state.units)if(u.pos&&u.status!=='retirado')tryC(u.pos,{t:'u',id:u.id},4);
+  for(const x of state.shapes){if(x.kind!=='acceso'||x.id===exclude||!x.att||!x.att[0]||x.att[0].t!=='u')continue;const u=getUnit(x.att[0].id);if(u&&u.pos&&ESC_PFX.has(unitPrefix(u)))tryC(x.coords[x.coords.length-1],{t:'u',id:u.id,tip:x.id},6);}
   for(const m of state.marks)if(CONN_MARKS.has(m.kind))tryC(m.pos,{t:'m',id:m.id},5);
   for(const x of state.shapes){if(!isHose(x)||x.id===exclude||!x.coords||x.coords.length<2)continue;
     tryC(x.coords[x.coords.length-1],{t:'h',id:x.id,end:'b'},2);tryC(x.coords[0],{t:'h',id:x.id,end:'a'},1);}
@@ -2218,11 +2222,11 @@ function snapAt(pt,exclude){if(!map)return null;let best=null,bd=17;const P=c=>m
   return best;}
 /* convierte lo que se tocó en una conexión real: un grifo de Aguas Andinas pasa a "en uso"; la punta de otra manguera pasa a ser un divisor */
 function resolveRef(r){if(!r)return null;
-  if(r.t==='u'||r.t==='m')return refObj(r)?{t:r.t,id:r.id}:null;
+  if(r.t==='u'||r.t==='m')return refObj(r)?(r.tip?{t:r.t,id:r.id,tip:r.tip}:{t:r.t,id:r.id}):null;
   if(r.t==='g'){const g=state.marks.find(m=>m.kind==='grifo'&&distM(m.pos,r.p)<2.5);if(g)return {t:'m',id:g.id};
     const m={id:uid(),kind:'grifo',pos:r.p.slice(),text:'',auto:true};if(r.gi!=null){m.o=r.p.slice();m.gi=r.gi;}state.marks.push(m);return {t:'m',id:m.id};}
   if(r.t==='h'){const H=getShape(r.id);if(!H)return null;const k=r.end==='a'?0:H.coords.length-1;const ex=H.att&&H.att[k];
-    if(ex&&refObj(ex))return {t:ex.t,id:ex.id};
+    if(ex&&refObj(ex))return ex.tip?{t:ex.t,id:ex.id,tip:ex.tip}:{t:ex.t,id:ex.id};
     const d={id:uid(),kind:'div',pos:H.coords[k].slice(),text:'',auto:true};state.marks.push(d);H.att=H.att||{};H.att[k]={t:'m',id:d.id};return {t:'m',id:d.id};}
   return null;}
 /* trenes = grupos unidos por mangueras */
