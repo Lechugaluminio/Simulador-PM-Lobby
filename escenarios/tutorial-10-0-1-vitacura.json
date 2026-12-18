@@ -62,7 +62,7 @@
     3
    ],
    [
-    "B-15",
+    "B-20",
     6
    ],
    [
@@ -72,7 +72,7 @@
   ],
   "F": [
    [
-    "B-20",
+    "B-14",
     8,
     "Alimenta MX-15"
    ],
@@ -91,7 +91,7 @@
   ],
   "1": [
    [
-    "B-14",
+    "B-13",
     9
    ],
    [
@@ -103,7 +103,7 @@
     9
    ],
    [
-    "RX-8",
+    "RX-15",
     10,
     "RIT"
    ],
@@ -123,7 +123,7 @@
   ],
   "2": [
    [
-    "B-13",
+    "B-3",
     12
    ],
    [
@@ -155,12 +155,12 @@
    "t": 0,
    "id": "e0",
    "de": "Central",
-   "msg": "10-0-1 en Las Ñipas 4041, Vitacura: tienda de decoración en una casa de dos pisos, sale humo por una ventana. Despacho: B-18, B-15, Q-15.",
+   "msg": "10-0-1 en Las Ñipas 4041, Vitacura: tienda de decoración en una casa de dos pisos, sale humo por una ventana. Despacho: B-18, B-20, Q-15.",
    "paso": {
     "n": 1,
     "de": 13,
     "tit": "Espera y ubica el primer carro",
-    "txt": "La Central despachó **B-18, B-15 y Q-15**. Abajo, en *En camino*, ves cuántos minutos le faltan a cada uno. El reloj corre solo: con los botones **⏸ y ⏩** de arriba, junto al tiempo, lo pausas o lo aceleras. Si esta barra te tapa el mapa, achícala con **▴**.\nCuando llegue el **B-18** aparece en la lista *Por ubicar*: **arrástralo al mapa** y déjalo en Las Ñipas, frente a la casa marcada con el círculo morado. Al soltarlo queda registrada su hora de llegada."
+    "txt": "La Central despachó **B-18, B-20 y Q-15**. Abajo, en *En camino*, ves cuántos minutos le faltan a cada uno. El reloj corre solo: con los botones **⏸ y ⏩** de arriba, junto al tiempo, lo pausas o lo aceleras. Si esta barra te tapa el mapa, achícala con **▴**.\nCuando llegue el **B-18** aparece en la lista *Por ubicar*: **arrástralo al mapa** y déjalo en Las Ñipas, frente a la casa marcada con el círculo morado. Al soltarlo queda registrada su hora de llegada."
    }
   },
   {
