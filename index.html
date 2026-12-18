@@ -238,6 +238,15 @@ body.present #viewbar{display:flex!important}
 
 /* ---------- piezas sobre el mapa ---------- */
 .tw{cursor:grab}
+.tw .fpb{display:none;position:absolute;left:50%;top:50%;width:calc(var(--L) * var(--ppm,4) * 1px);height:calc(var(--W) * var(--ppm,4) * 1px);transform:translate(-50%,-50%) rotate(var(--a,0deg));background:var(--c);border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.85),0 2px 6px rgba(0,0,0,.4);border-radius:2px;align-items:center;justify-content:center;overflow:visible;box-sizing:border-box}
+.tw .fpb .cab{position:absolute;right:0;top:0;bottom:0;width:20%;background:rgba(0,0,0,.3);border-left:1px solid rgba(255,255,255,.6)}
+.tw .fpb .fcd{position:relative;font-family:var(--fc);font-weight:800;color:var(--fg);font-size:clamp(8px,calc(var(--W) * var(--ppm,4) * .78px),calc(19px * var(--tok)));line-height:1;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.35)}
+.tw .fpb.flip .fcd{transform:rotate(180deg)}
+.tw.fp .fpb{display:flex}.tw.fp .tok{background:transparent;border-color:transparent;box-shadow:none}.tw.fp .tok .cd{visibility:hidden}
+.tw.fp.sel .fpb{box-shadow:0 0 0 1.5px #000,0 0 0 4px var(--sel)}.tw.fp.sel .tok{box-shadow:none}
+.tw.fp .tok .xx{display:none}.tw .fpb .xx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tw .fpb.st-retirandose{border-style:dashed;border-color:#000;border-width:2px;outline:2px solid #fff}.tw .fpb.st-retirado{background:#a3a7ad;opacity:.75}.tw .fpb.st-retirado .fcd{color:#2b2b2b;text-decoration:line-through}
+.tw .fpb.st-lugar .fcd,.tw .fpb.st-nocumple .fcd{text-shadow:0 0 2px var(--c),0 0 3px var(--c),0 0 5px var(--c)}
 .tw.dragging{cursor:grabbing}
 @keyframes blink{50%{opacity:.35}}
 .tok{position:relative;display:inline-block;font-family:var(--fc);font-weight:800;font-size:calc(19px * var(--tok));line-height:1;padding:.2em .42em .16em;background:var(--c);color:var(--fg);border:.16em solid #fff;border-radius:.3em;box-shadow:0 0 0 1.5px rgba(0,0,0,.85),0 3px 10px rgba(0,0,0,.45);white-space:nowrap;letter-spacing:.01em}
@@ -917,7 +926,7 @@ const INCH_RE=/(^|[^\d])(1\s?½|1\s1\/2|1\s?¾|1\s3\/4|2\s?½|2\s1\/2|1|2|3|4)\s
 const INCH_MM={'1':'25','1½':'38','11/2':'38','1¾':'45','13/4':'45','2':'52','2½':'70','21/2':'70','3':'75','4':'110'};
 function toMM(t){if(typeof t!=='string')return t;return t.replace(INCH_RE,(all,p1,a,p2,b)=>{const k=(a||b).replace(/\s/g,'');const mm=INCH_MM[k];return mm?(p1!=null?p1:p2||'')+mm+' mm':all;});}
 function normState(st){if(!st)return st;
-  for(const u of st.units||[])if(u.fn){u.fn=u.fn.replace(/Búsqueda y rescate/g,'ByR').replace(/\biRIT\b/g,'RIT');u.fn=[...new Set(u.fn.split(' · '))].join(' · ');}
+  for(const u of st.units||[])if(u.fn){u.fn=u.fn.replace(/Búsqueda y rescate/g,'ByR').replace(/\biRIT\b/g,'RIT').replace(/Rescate exterior/g,'Rescate').split(' · ').map(f=>f==='Acceso'?'Acceso / escape':f).join(' · ');u.fn=[...new Set(u.fn.split(' · '))].join(' · ');}
   // 1) pulgadas → mm
   for(const m of st.marks||[]){if(m.ptype)m.ptype=toMM(m.ptype);if(m.kind==='piton'&&m.text)m.text=toMM(m.text);}
   for(const x of st.shapes||[])if(x.label&&['ataque','abast','trazo'].includes(x.kind))x.label=toMM(x.label);
@@ -1056,7 +1065,7 @@ const DEFAULT_SETTINGS={
     {prefix:'X',name:'Telecomunicaciones, logística e investigación de incendios',color:'#64748b'},
     {prefix:'S',name:'Ambulancia',color:'#f8fafc'}
   ],
-  eraV:2,fnV:8,functions:['Ataque','Respaldo','Corte de propagación','Red seca','Abastecimiento','PAP','PAS','ByR','Rescate exterior','Evacuación','Ventilación','Control de lobby','Acceso','Escalas / altura','Iluminación','Puesto de aire','RIT','Hazmat','Puesto médico','Atendiendo','Comunicaciones','Transporte','Logística']
+  eraV:2,fnV:9,functions:['Ataque','Respaldo','Corte de propagación','Red seca','Abastecimiento','PAP','PAS','ByR','Rescate','Acceso / escape','Ventilación','Extinción','Stand by','Evacuación','Control de lobby','Escalas / altura','Iluminación','Puesto de aire','RIT','Hazmat','Puesto médico','Atendiendo','Comunicaciones','Transporte','Logística']
 };
 const FLAME_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.7 5.8 5.9 5.8 11.4A5.8 5.8 0 0 1 12 19a5.8 5.8 0 0 1-5.8-5.8c0-2.7 1.7-4 2-6.1 1.3 1 2 2.5 2 4 1.5-1.7 2.4-5.1 1.8-9.3z" fill="#ff3b1f" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 19c-1.9 0-3.1-1.3-3.1-3.1 0-2 1.7-2.7 2.2-4.4 1.5 1.1 4 2.4 4 4.6 0 1.7-1.3 2.9-3.1 2.9z" fill="#ffd166"/></svg>';
 
@@ -1124,12 +1133,13 @@ function shapeLog(x){const l=x.label?' · '+x.label:'';
     case 'zesp':return [zespName(x)+(x.desc?' · '+x.desc:''),'esc'];
     case 'zhumo':return ['Zona de humo'+l+' · hacia el '+dirName(zhDir(x)),'esc'];case 'corte':return ['Calle cortada'+l,'esc'];case 'matriz':return ['Matriz de agua '+matrizTxt(x)+l,'esc'];case 'humo':return ['Humo'+fT(x)+l,'esc'];default:return null;}}
 /* funciones que solo se ofrecen a ciertos tipos de carro (las demás, a todos) */
-const FN_ONLY={'Respaldo':['B','BX','BM'],'Rescate exterior':['M','MX','BM','Q'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH','Q','B','BX','BM'],'Corte de propagación':['B','BX','Q','BM','M'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M'],'Acceso':['Q','M','BM'],'Atendiendo':['S'],'Comunicaciones':['K','J','X'],'Transporte':['K','J'],'Logística':['K','J','X']};
+const RAVES=['Rescate','Acceso / escape','Ventilación','Extinción','Stand by'];   // POE PMMA: funciones del material mayor de altura en orden de prioridad
+const FN_ONLY={'Respaldo':['B','BX','BM'],'Rescate':['M','MX','BM','Q'],'Acceso / escape':['Q','M','MX','BM'],'Extinción':['Q','M','MX','BM'],'Stand by':['Q','M','MX','BM'],'Control de lobby':['B','BX','BM','Q'],'Puesto médico':['Q','S'],'Ataque':['B','BX','BM','M','Q'],'Iluminación':['Q','M','BM'],'Puesto de aire':['H','RH'],'RIT':['R','RH','Q','B','BX','BM'],'Corte de propagación':['B','BX','Q','BM','M','MX'],'Hazmat':['H'],'Red seca':['B'],'Abastecimiento':['Z','B','BX','BT'],'PAP':['BT','Z'],'PAS':['BT','Z'],'ByR':['Q','B','BM','BX','R','RH','M'],'Evacuación':['M'],'Escalas / altura':['Q','BM','M','MX'],'Atendiendo':['S'],'Comunicaciones':['K','J','X'],'Transporte':['K','J'],'Logística':['K','J','X']};
 const FN_EXCL=new Set(['S','K','J','X']);          // estos carros solo tienen sus funciones propias (no las generales como Ventilación)
 const FN_ALIAS={UD:'H'};                        // la UD (descontaminación masiva) se trata como H
-const FN_MULTI={QR:['Q','R'],RX:['RX','R']};                  // la QR reúne las funciones de la Q y de la R
+const FN_MULTI={QR:['Q','R'],RX:['RX','R'],MX:['MX','M']};                  // la QR reúne las funciones de la Q y de la R
 const unitPrefix=u=>{const p=(String(u&&u.code||'').toUpperCase().match(/^[A-Z]+/)||[''])[0];return FN_ALIAS[p]||p;};
-const FN_SUG={R:['RIT','ByR'],RX:['RIT','ByR'],QR:['RIT','ByR'],X:['Comunicaciones','Logística']};   // funciones propuestas primero según el tipo de carro
+const FN_SUG={R:['RIT','ByR'],RX:['RIT','ByR'],QR:[...RAVES,'Corte de propagación','RIT','ByR'],Q:[...RAVES,'Corte de propagación'],BM:[...RAVES,'Corte de propagación'],M:[...RAVES,'Corte de propagación'],MX:[...RAVES,'Corte de propagación'],X:['Comunicaciones','Logística']};   // funciones propuestas primero según el tipo de carro
 const fnFor=u=>{const p=unitPrefix(u),ps=FN_MULTI[p]||[p],sg=FN_SUG[p]||[];const L=settings.functions.filter(f=>FN_ONLY[f]?ps.some(x=>FN_ONLY[f].includes(x)):!ps.every(x=>FN_EXCL.has(x)));return [...sg.filter(f=>L.includes(f)),...L.filter(f=>!sg.includes(f))];};
 /* función PAP / PAS: pone la pastilla junto al carro si no hay una cerca; si se quita la función, se va la que se puso sola */
 const FN_MARK={'PAP':'pap','PAS':'pas'};
@@ -1223,7 +1233,7 @@ function loadState(){
 function loadSettings(){
   try{const o=JSON.parse(LS.get(KEY_SET)||'null');if(o&&(o.eraV||0)<2){o.eraV=2;o.eraMin=23;o.eraAviso=13;LS.set(KEY_SET,JSON.stringify(o));}}catch(e){}   // ERA: 23 min de aire con Vibralert a los 13 (SCBA Scott)
   const d=JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-  try{const s=JSON.parse(LS.get(KEY_SET)||'null');if(s){if((s.typesV||1)<d.typesV){if((s.typesV||1)<4||!Array.isArray(s.types))delete s.types;else for(const t of d.types)if(!s.types.some(x=>x.prefix===t.prefix))s.types.push(t);s.typesV=d.typesV;}if((s.fnV||1)<d.fnV){if((s.fnV||1)<4||!Array.isArray(s.functions))delete s.functions;else{s.functions=s.functions.filter(f=>f!=='Apoyo'&&f!=='iRIT');d.functions.forEach((f,i)=>{if(!s.functions.includes(f)){const a=d.functions.slice(0,i).reverse().find(x=>s.functions.includes(x));s.functions.splice(a?s.functions.indexOf(a)+1:s.functions.length,0,f);}});}s.fnV=d.fnV;}return Object.assign(d,s);}}catch(e){}
+  try{const s=JSON.parse(LS.get(KEY_SET)||'null');if(s){if((s.typesV||1)<d.typesV){if((s.typesV||1)<4||!Array.isArray(s.types))delete s.types;else for(const t of d.types)if(!s.types.some(x=>x.prefix===t.prefix))s.types.push(t);s.typesV=d.typesV;}if((s.fnV||1)<d.fnV){if((s.fnV||1)<4||!Array.isArray(s.functions))delete s.functions;else{s.functions=s.functions.filter(f=>f!=='Apoyo'&&f!=='iRIT').map(f=>f==='Rescate exterior'?'Rescate':f==='Acceso'?'Acceso / escape':f);for(const f of ['Extinción','Stand by'])if(!s.functions.includes(f)){const i=s.functions.indexOf('Ventilación');s.functions.splice(i<0?s.functions.length:i+1+(f==='Stand by'?1:0),0,f);}d.functions.forEach((f,i)=>{if(!s.functions.includes(f)){const a=d.functions.slice(0,i).reverse().find(x=>s.functions.includes(x));s.functions.splice(a?s.functions.indexOf(a)+1:s.functions.length,0,f);}});}s.fnV=d.fnV;}return Object.assign(d,s);}}catch(e){}
   return d;
 }
 let settings=loadSettings();
@@ -1278,7 +1288,7 @@ const EFEA_G={B:'B',BX:'B',Q:'Q',QR:'Q',M:'M',MX:'M',R:'R',RX:'R',Z:'Z',BT:'Z'};
 const EFEA_N={B:'Bomba',Q:'Carro porta escalas',M:'Mecánica',R:'Carro de rescate',Z:'Carro cisterna'};
 const EFEA_FN={   // [funciones, a quién alimenta]
   B1:[['Red seca','Ataque']],B2:[['Respaldo'],'B1'],B3:[['Control de lobby','Ventilación'],'M1'],B4:[['Corte de propagación']],B5:[['Respaldo'],'B4'],
-  Q1:[['ByR','RIT']],Q2:[['Iluminación','Puesto médico']],M1:[['Rescate exterior']],M2:[['Rescate exterior']],R1:[['RIT']],Z1:[['Abastecimiento']]};
+  Q1:[['ByR','RIT']],Q2:[['Iluminación','Puesto médico']],M1:[['Rescate']],M2:[['Rescate']],R1:[['RIT']],Z1:[['Abastecimiento']]};
 const EFEA_TXT={B1:'alimenta la red seca y sube al ataque desde el piso de espera (F−2)',B2:'se arma a grifo, alimenta a la 1ª bomba y lleva la línea de respaldo al F−2',
   B3:'se arma a grifo, alimenta a la mecánica y toma el control del lobby y la ventilación',B4:'alimenta una armada alternativa y trabaja en el control de la propagación',
   B5:'se arma a grifo, alimenta a la 4ª bomba y lleva su línea de respaldo',Q1:'búsqueda, rescate y evacuación inicial; conforma la RIT hasta que llegue el carro de rescate',
@@ -1474,11 +1484,37 @@ function openDispatch(d,raw){
       if(addr&&$('#dspGo').checked){$('#addr').value=addr;doSearch();}}}]);
   $('#dspWave').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#dspWave').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
 }
+/* Medidas generalizadas de los carros (m). B como el B-13; BM y Q como el BM-13; M y MX como la MX-13; R, RX, H, RH y Z como un B; el resto como una camioneta.
+   Material mayor de altura (MMA): espacio de trabajo = patas extendidas (doble de ancho) + 10 m de radio de trabajo detrás (POE PMMA). */
+const VDIM_B={L:9.5,W:2.5},VDIM=u=>{const p=unitPrefix(u);if(p==='M'||p==='MX')return {L:14,W:2.5,mma:1};if(p==='BM'||p==='Q'||p==='QR')return {L:12,W:2.5,mma:1};
+  if(['B','BX','BT','BF','BR','BH','R','RX','H','RH','Z','UD'].includes(p))return VDIM_B;return {L:6,W:2};};
+const MMA_REAR=10;
+const ll2m=(p,o)=>{const k=Math.cos(o[1]*Math.PI/180)*111320;return [(p[0]-o[0])*k,(p[1]-o[1])*110540];};
+const m2ll=(xy,o)=>{const k=Math.cos(o[1]*Math.PI/180)*111320;return [o[0]+xy[0]/k,o[1]+xy[1]/110540];};
+/* rectángulo de un carro en metros (relativo a o): x hacia adelante (rumbo u.rot), y hacia la derecha */
+function vRect(u,o,x0,x1,y0,y1){const r=(+u.rot||0)*Math.PI/180,f=[Math.sin(r),Math.cos(r)],g=[Math.cos(r),-Math.sin(r)],c=ll2m(u.pos,o);
+  return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>[c[0]+x*f[0]+y*g[0],c[1]+x*f[1]+y*g[1]]);}
+const vBody=(u,o)=>{const d=VDIM(u);return vRect(u,o,-d.L/2,d.L/2,-d.W/2,d.W/2);};
+const vZone=(u,o)=>{const d=VDIM(u);return vRect(u,o,-d.L/2-MMA_REAR,d.L/2,-d.W,d.W);};
+function polyHit(A,B){for(const P of [A,B])for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],n=[b[1]-a[1],a[0]-b[0]];
+  const pa=A.map(q=>q[0]*n[0]+q[1]*n[1]),pb=B.map(q=>q[0]*n[0]+q[1]*n[1]);if(Math.max(...pa)<Math.min(...pb)-0.05||Math.max(...pb)<Math.min(...pa)-0.05)return false;}return true;}
+/* carros que quedan dentro del espacio de trabajo de un MMA: [[mma,carro],...] */
+function mmaConflicts(only){const U=state.units.filter(u=>u.pos&&u.status!=='retirado');const out=[];
+  for(const m of U){if(!VDIM(m).mma)continue;const o=m.pos,Z=vZone(m,o);
+    for(const v of U){if(v===m||(only&&only!==m.id&&only!==v.id))continue;if(Math.hypot(...ll2m(v.pos,o))>40)continue;if(polyHit(Z,vBody(v,o)))out.push([m,v]);}}
+  return out;}
+function mmaCheck(id){const C=mmaConflicts(id);for(const [m,v] of C)toast(`⚠ ${v.code} quedó dentro del espacio de trabajo de ${m.code}: patas extendidas y 10 m libres detrás (POE PMMA)`,null,9000);
+  pushVZones();}
+/* rumbo por defecto: paralelo al borde más cercano de una estructura (a menos de 30 m) */
+function autoRot(pos){let best=null,bd=30;for(const sh of state.shapes){if(sh.kind!=='estructura'||!sh.coords||sh.coords.length<3)continue;const C=sh.coords;
+    for(let i=0;i<C.length;i++){const a=C[i],b=C[(i+1)%C.length],d=segDistM(pos,a,b);if(d<bd){bd=d;best=[a,b];}}}
+  if(!best)return null;const v=ll2m(best[1],best[0]);let r=Math.atan2(v[0],v[1])*180/Math.PI;r=((r%360)+360)%360;return Math.round(r);}
+let lastRot=90;
 function placeUnit(id,pos){
   const u=getUnit(id);if(!u)return;
-  const had=!!u.pos,old=u.pos;u.pos=pos;if(had&&old)for(const m of state.marks)if(m.fnU===u.id&&m.pos)m.pos=[m.pos[0]+pos[0]-old[0],m.pos[1]+pos[1]-old[1]];if(!u.arrivedAt)u.arrivedAt=NOW();if(u.status==='retirado'){u.status='lugar';u.fn='';}
+  const had=!!u.pos,old=u.pos;u.pos=pos;if(!had&&u.rot==null){const r=autoRot(pos);u.rot=r!=null?r:lastRot;}if(had&&old)for(const m of state.marks)if(m.fnU===u.id&&m.pos)m.pos=[m.pos[0]+pos[0]-old[0],m.pos[1]+pos[1]-old[1]];if(!u.arrivedAt)u.arrivedAt=NOW();if(u.status==='retirado'){u.status='lugar';u.fn='';}
   if(!had&&u.fn){if(u.status==='lugar')u.status='trabajando';try{syncFnMarks(u,[]);}catch(e){}}
-  selected={type:'unit',id};commit();
+  selected={type:'unit',id};commit();mmaCheck(id);
 }
 
 /* =========================================================
@@ -1851,6 +1887,7 @@ function initMap(){
   map.on('mousemove',e=>{try{capaTip(e);}catch(_){}});map.getCanvas().addEventListener('mouseleave',()=>{const t=$('#capaTip');if(t)t.style.display='none';});
   let _rotQ=0;const onRot=()=>{updatePitonRot();if(_rotQ)return;_rotQ=requestAnimationFrame(()=>{_rotQ=0;syncLabels();syncSummaries();syncCols();renderWind();});};
   map.on('rotate',onRot);map.on('pitch',onRot);
+  let _zq=0;map.on('zoom',()=>{if(_zq)return;_zq=requestAnimationFrame(()=>{_zq=0;unitGeom();});});map.on('rotate',()=>unitGeom());
   map.on('mousemove',onMapMove);
   map.on('mousemove',e=>{let id=null;try{if(map.getLayer('estructura-fill')){const f=map.queryRenderedFeatures(e.point,{layers:['estructura-fill']});if(f.length)id=f[0].properties.id;}}catch(_){}if(id!==estHov){estHov=id;for(const [sid,r] of mkLabels)r.el.classList.toggle('hov',sid===id);for(const [sid,r] of mkCols)r.el.classList.toggle('hl',sid===id);}});
   map.getCanvas().addEventListener('mouseleave',()=>{if(estHov){estHov=null;for(const [,r] of mkLabels)r.el.classList.remove('hov');for(const [,r] of mkCols)r.el.classList.remove('hl');}});
@@ -1910,6 +1947,9 @@ function addShapeLayers(){
   L({id:'fuego-line',type:'line',source:'shapes',filter:K('fuego'),paint:{'line-color':'#ff2020','line-width':3.5,'line-opacity':D(1)},layout:{'line-join':'round'}});
   L({id:'fpv-casing',type:'line',source:'fpv',paint:{'line-color':'#5c0000','line-width':['interpolate',['linear'],['zoom'],15,7,19,16],'line-opacity':D(0.95)},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'fpv-line',type:'line',source:'fpv',paint:{'line-color':'#ffb000','line-width':['interpolate',['linear'],['zoom'],15,3.5,19,9],'line-opacity':D(1)},layout:{'line-cap':'round','line-join':'round'}});
+  if(!map.getSource('vzones'))map.addSource('vzones',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  L({id:'vzones-fill',type:'fill',source:'vzones',paint:{'fill-color':['case',['==',['get','bad'],1],'#d00000','#7b2cbf'],'fill-opacity':['case',['==',['get','bad'],1],.14,.06]}});
+  L({id:'vzones-line',type:'line',source:'vzones',paint:{'line-color':['case',['==',['get','bad'],1],'#d00000','#7b2cbf'],'line-width':2,'line-dasharray':[2,1.5]}});
   L({id:'matriz-casing',type:'line',source:'shapes',filter:K('matriz'),paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],15,4,19,9],'line-opacity':.85},layout:{'line-cap':'round','line-join':'round'}});
   L({id:'matriz-line',type:'line',source:'shapes',filter:K('matriz'),paint:{'line-color':['case',['==',['get','mzOver'],1],'#d00000','#1565c0'],'line-width':['interpolate',['linear'],['zoom'],15,2,19,5],'line-dasharray':[3,1.5]},layout:{'line-join':'round'}});
   L({id:'trazo-casing',type:'line',source:'shapes',filter:K('trazo'),paint:{'line-color':'#000','line-width':6,'line-opacity':D(0.5)},layout:{'line-cap':'round','line-join':'round'}});
@@ -2587,11 +2627,11 @@ const MARK_Z={poi:30,div:12,lado:3,texto:2,grifo:2,piscina:2,humo:4,fuego:5,vent
 function draftFromMarker(pos,ref){if(isDrawing()){draft.push(pos);draftAtt[draft.length-1]=isHoseMode()?ref||null:null;updateDraft();return true;}return false;}
 function makeDraggable(kind,id,el,m){
   RO_MK.add(m);if(RO&&m.setDraggable)m.setDraggable(false);
-  m.on('dragstart',()=>{if(kind==='unit'){const u0=getUnit(id);el._p0=u0&&u0.pos?u0.pos.slice():null;}if(gMenu&&gMenu.markId===id)closeGrifoMenu();el.classList.add('dragging');el._drag=true;document.body.classList.add('dragging-mark');$('#flyInst').classList.remove('open');});
+  m.on('dragstart',()=>{if(kind==='unit'){const u0=getUnit(id);el._p0=u0&&u0.pos?u0.pos.slice():null;}if(gMenu&&gMenu.markId===id)closeGrifoMenu();el.classList.add('dragging');el._drag=true;if(kind==='unit'){vzAll=true;pushVZones();}document.body.classList.add('dragging-mark');$('#flyInst').classList.remove('open');});
   m.on('drag',()=>{const t=kind==='unit'?'u':'m';if(!hasAttTo(t,id))return;const o=kind==='unit'?getUnit(id):getMark(id);if(!o)return;const ll=m.getLngLat();o.pos=[ll.lng,ll.lat];syncAtt();
     if(!el._raf)el._raf=requestAnimationFrame(()=>{el._raf=0;pushShapes();syncLabels();});});
-  m.on('dragend',()=>{el.classList.remove('dragging');el._drag=false;document.body.classList.remove('dragging-mark');el._dragEnd=Date.now();const ll=m.getLngLat();
-    const o=kind==='unit'?getUnit(id):getMark(id);if(o){o.pos=[ll.lng,ll.lat];if(kind==='unit'&&el._p0){const d=[o.pos[0]-el._p0[0],o.pos[1]-el._p0[1]];for(const q of state.marks)if(q.fnU===id&&q.pos)q.pos=[q.pos[0]+d[0],q.pos[1]+d[1]];}commit();}});   // la pastilla PAP/PAS que puso el carro lo acompaña
+  m.on('dragend',()=>{el.classList.remove('dragging');el._drag=false;vzAll=false;document.body.classList.remove('dragging-mark');el._dragEnd=Date.now();const ll=m.getLngLat();
+    const o=kind==='unit'?getUnit(id):getMark(id);if(o){o.pos=[ll.lng,ll.lat];if(kind==='unit'&&el._p0){const d=[o.pos[0]-el._p0[0],o.pos[1]-el._p0[1]];for(const q of state.marks)if(q.fnU===id&&q.pos)q.pos=[q.pos[0]+d[0],q.pos[1]+d[1]];}commit();if(kind==='unit')mmaCheck(id);}pushVZones();});   // la pastilla PAP/PAS que puso el carro lo acompaña
   el.addEventListener('click',ev=>{
     ev.stopPropagation();
     if(Date.now()-(el._dragEnd||0)<300)return;
@@ -2608,14 +2648,27 @@ function syncUnits(){
     seen.add(u.id);let r=mkUnits.get(u.id);
     if(!r){const el=document.createElement('div');el.className='tw';
       const m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(u.pos).addTo(map);
-      r={m,el};mkUnits.set(u.id,r);makeDraggable('unit',u.id,el,m);}
+      r={m,el};mkUnits.set(u.id,r);makeDraggable('unit',u.id,el,m);const uid=u.id;el.addEventListener('mouseenter',()=>{vzHov=uid;pushVZones();});el.addEventListener('mouseleave',()=>{if(vzHov===uid){vzHov=null;pushVZones();}});}
     else if(!r.el._drag)r.m.setLngLat(u.pos);
-    const h=tokenHTML(u);if(r.el._h!==h){r.el.innerHTML=h;r.el._h=h;}
+    const d=VDIM(u),h=`<div class="fpb st-${u.status}" style="--L:${d.L};--W:${d.W}"><i class="cab"></i>${XSTAT.includes(u.status)?XSVG:''}<span class="fcd">${esc(u.code)}</span></div>`+tokenHTML(u);if(r.el._h!==h){r.el.innerHTML=h;r.el._h=h;}
+    r.el.style.setProperty('--c',typeOf(u.code).color);r.el.style.setProperty('--fg',fg(typeOf(u.code).color));r.el._u=u;
     const s=isSel('unit',u.id);r.el.classList.toggle('sel',s);r.el.style.zIndex=s?20:(u.status==='retirado'?8:10);
     {const c=trenOn()&&TR&&TR.byUnit.get(u.id);r.el.classList.toggle('tren',!!c);r.el.classList.toggle('notren',trenOn()&&!c);if(c)r.el.style.setProperty('--tc',trenColor(c));}   // carros siempre bajo instalaciones y MAYDAY
   }
   for(const [id,r] of mkUnits)if(!seen.has(id)){r.m.remove();mkUnits.delete(id);}
+  unitGeom();pushVZones();
 }
+/* a zoom suficiente el carro se dibuja a su tamaño real (largo × ancho), girado según su rumbo */
+let vzHov=null,vzAll=false;
+function unitGeom(){if(!map)return;const c=map.getCenter(),ppm=512*Math.pow(2,map.getZoom())/(40075016.686*Math.cos(c.lat*Math.PI/180)),br=map.getBearing();
+  map.getContainer().style.setProperty('--ppm',ppm.toFixed(3));
+  for(const [,r] of mkUnits){const u=r.el._u;if(!u)continue;const d=VDIM(u),fp=d.L*ppm>=30&&!settings.noFp;r.el.classList.toggle('fp',fp);if(!fp)continue;
+    let a=(+u.rot||0)-90-br;a=((a%360)+360)%360;const b=r.el.querySelector('.fpb');if(b){b.style.setProperty('--a',a+'deg');b.classList.toggle('flip',a>90&&a<270);}}}
+function pushVZones(){if(!map||!mapReady||!map.getSource('vzones'))return;const bad=new Set(mmaConflicts().map(([m])=>m.id)),F=[];
+  const sel=selected&&selected.type==='unit'?selected.id:null;
+  for(const u of state.units){if(!u.pos||u.status==='retirado'||!VDIM(u).mma)continue;const show=vzAll||bad.has(u.id)||u.id===vzHov||u.id===sel;if(!show)continue;
+    const Z=vZone(u,u.pos).map(p=>m2ll(p,u.pos));F.push({type:'Feature',properties:{bad:bad.has(u.id)?1:0},geometry:{type:'Polygon',coordinates:[[...Z,Z[0]]]}});}
+  map.getSource('vzones').setData({type:'FeatureCollection',features:F});}
 function syncMarks(){
   const seen=new Set();
   for(const k of state.marks){
@@ -3514,6 +3567,7 @@ function renderPanel(){
       <label class="l">Estado</label>${segBtns('status',[['lugar','✕ Sin función'],['trabajando','Trabajando'],['nocumple','✕ No puede cumplir'],['retirandose','◯ Retirándose'],['retirado','Retirado']],u.status)}
       <label class="l">Función <span style="text-transform:none;letter-spacing:0;font-weight:500">(puede tener varias)</span></label><div class="seg">${[['','Sin función'],...[...fnFor(u),...fnList(u).filter(f=>!fnFor(u).includes(f))].map(f=>[f,f])].map(([v,l])=>`<button data-act="fn" data-v="${esc(v)}" class="${v?(hasFn(u,v)?'on':''):(fnList(u).length?'':'on')}">${esc(l)}</button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:6px"><input id="pnFnOther" type="text" placeholder="Otra función (escribe y Enter)" style="flex:1"><button data-act="fnother">Agregar</button></div>
+      ${u.pos?`<label class="l">Orientación <span style="text-transform:none;letter-spacing:0;font-weight:500">(${VDIM(u).L} × ${VDIM(u).W} m${VDIM(u).mma?' · material mayor de altura: espacio de trabajo con patas extendidas y 10 m detrás':''})</span></label><div class="seg"><button data-act="urot" data-v="-15" title="Girar 15° a la izquierda (tecla ,)">⟲ 15°</button><button data-act="urot" data-v="15" title="Girar 15° a la derecha (tecla .)">⟳ 15°</button><button data-act="urot" data-v="90">⟳ 90°</button><button data-act="urot" data-v="180" title="Dar vuelta (la cabina queda al otro lado)">⇄ Dar vuelta</button><button data-act="ualign" title="Paralelo al borde más cercano de la estructura">Alinear con la estructura</button></div>`:''}
       <label class="l">A cargo</label><input id="pnCargo" type="text" value="${esc(u.cargo||'')}" placeholder="ej: Teniente 1° · 7ª Cía.">
       <label class="l">Dotación (bomberos en el carro)</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <label style="display:flex;gap:6px;align-items:center;font-weight:600">Inicio <input id="pnDot0" type="number" min="0" max="30" step="1" inputmode="numeric" value="${u.dot0??''}" class="dotn"></label>
@@ -3676,6 +3730,8 @@ function onPanelClick(ev){
     case 'color':o.color=v;lastLineColor=v;commit();break;
     case 'zespn':{o.ename=v;const d=ZESP_NAMES.find(x=>x[0]===v);if(d)o.ecolor=d[1];commit();break;}
     case 'zespc':o.ecolor=v;commit();break;
+    case 'urot':{o.rot=((((+o.rot||0)+(+v))%360)+360)%360;lastRot=o.rot;commit();mmaCheck(o.id);break;}
+    case 'ualign':{const r=autoRot(o.pos);if(r==null){toast('No hay una estructura dibujada a menos de 30 m');break;}o.rot=(Math.abs((((r-(+o.rot||0))%360)+540)%360-180)>90)?(r+180)%360:r;lastRot=o.rot;commit();mmaCheck(o.id);break;}
     case 'mzmm':o.mm=v==='?'?'?':+v;lastMatriz=o.mm;if(aguaOn())AG=aguaCalc(0);commit();break;
     case 'zrmh':zrmFix(o);o.h=Math.max(2,Math.min(80,o.h+(+v)));zrmApply(o);commit();break;
     case 'zrmside':zrmFix(o);o.side=-o.side;zrmApply(o);commit();break;
@@ -5313,6 +5369,7 @@ function onKey(e){
   if(e.key==='Tab'&&!isDrawing()){e.preventDefault();setView(settings.view==='estr'?'terr':'estr',true);return;}
   const modes={v:'select',i:'mk:poi',r:'zrm',e:'poly:estructura',f:'poly:fuego',c:'poly:colapso',l:'line:ataque',k:'line:trazo',u:'mk:humo',w:'mk:vent',m:'line:muro',x:'mk:victima',b:'line:abast',q:'line:corte','1':'mk:fuego','2':'mk:pm','5':'mk:mayday','6':'mk:rit','7':'mk:espera','8':'mk:acv','9':'mk:pap','0':'mk:pas',t:'mk:texto'};
   if(modes[k]){if(k==='v')select(null);setMode(modes[k]);return;}
+  if((e.key===','||e.key==='.')&&selected&&selected.type==='unit'){const u=getUnit(selected.id);if(u&&u.pos){u.rot=((((+u.rot||0)+(e.key===','?-15:15))%360)+360)%360;lastRot=u.rot;commit();mmaCheck(u.id);}return;}
   if(k==='a')orientA();
   if(k==='s')toggleSun();
   if(k==='n'&&map)map.easeTo({bearing:0});
