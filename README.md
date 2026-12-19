@@ -499,6 +499,7 @@ Varios aparatos pueden trabajar **sobre el mismo croquis en vivo**: el computado
 | Qué trae | Detalle |
 |---|---|
 | Estado en la barra | Píldora *Práctica* (gris), *En vivo* (verde), *Reconectando* (naranjo) o *Sin señal del host* (rojo) |
+| Aparato del host | Cualquiera con navegador. Mientras es host, la app pide que la pantalla no se apague; en tablet o celular avisa una vez que no se bloquee la pantalla ni se cambie de app (si la página queda en segundo plano, los demás ven *Sin señal del host*). |
 | Niveles (sistema de honor) | Cada uno declara el suyo al entrar: **1 · Voluntario** (solo el mapa territorial), **2 · Capitán u oficial a cargo** (mapa territorial y estructural, bitácora y chat), **3 · Puesto de mando** (todo). Quien crea el lobby es nivel 3 y el host no aplica cambios de los niveles 1 y 2 |
 | Chat | Con el nombre y cargo con que cada uno entró; 📍 marca un punto tocando el mapa y *→ Bitácora* copia el mensaje a la bitácora |
 | Rastro de 30 s | Lo que mueve o borra otra persona deja su lugar anterior transparente con línea punteada, para devolverlo a mano si no tiene sentido |

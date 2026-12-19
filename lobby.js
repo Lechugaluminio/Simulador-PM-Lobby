@@ -379,6 +379,13 @@ body.lc-picking .maplibregl-canvas-container canvas{cursor:crosshair!important}
 `;document.head.appendChild(s);}
 function pill(){let p=$('#lobbyPill');if(!p){const ref=document.querySelector('#top .clock');if(!ref)return null;p=document.createElement('button');p.id='lobbyPill';p.title='Lobby en vivo';p.onclick=()=>openPanel();ref.parentNode.insertBefore(p,ref);}return p;}
 function nOnline(){if(!S)return 0;if(S.role==='host')return S.roster.size+S.viewers.size;const c=S.counts;return c?c[0]+c[1]+c[2]:(S.hostN||(S.rosterList?S.rosterList.length:1));}
+/* host: mantener la pantalla encendida; en tablet o celular, un aviso corto una sola vez */
+let wl=null,wlOn=false,wlTold=false;
+function hostAwake(on){if(on===wlOn)return;wlOn=on;
+  if(on){const get=()=>{if(!wlOn||wl||document.visibilityState!=='visible'||!navigator.wakeLock)return;navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null;});}).catch(()=>{});};
+    get();if(!hostAwake._v){hostAwake._v=1;document.addEventListener('visibilitychange',()=>{if(wlOn)setTimeout(()=>{if(!wl&&wlOn&&document.visibilityState==='visible'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null;});}).catch(()=>{});},300);});}
+    if(!wlTold&&matchMedia('(pointer:coarse)').matches){wlTold=true;C().toast('Eres host: no bloquees la pantalla ni cambies de app',null,7000);}}
+  else if(wl){wl.release().catch(()=>{});wl=null;}}
 function ui(){css();const p=pill();if(!p)return;
   let cls='',txt;
   if(!S)txt='<span class="dot"></span>Práctica <small>· sin conexión</small>';
@@ -391,6 +398,7 @@ function ui(){css();const p=pill();if(!p)return;
   {const nn=$('#lcN');if(nn&&S){const k=nOnline();nn.textContent=` · ${k} conectado${k===1?'':'s'}`;}}
   const cb=chatBtn();if(cb){cb.style.display=S&&(S.role==='host'||S.joined)?'':'none';cb.innerHTML='Chat'+(unread?`<b>${unread}</b>`:'');}
   document.body.classList.toggle('lobby-live',!!S&&cls==='live');
+  hostAwake(!!S&&S.role==='host');
   if(panelOpen&&$('#lbPanel'))renderPanel();}
 
 /* ---------- chat del lobby (cifrado igual que el croquis; nombre = el que cada uno usó al entrar) ---------- */
