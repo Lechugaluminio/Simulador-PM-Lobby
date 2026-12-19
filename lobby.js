@@ -350,7 +350,8 @@ body.lobby-on #shareMenu [data-share=phone],body.lobby-on #shareMenu [data-share
 .lb-lv{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.lb-lv label{display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:7px 9px;cursor:pointer}
 .lb-lv label:has(input:checked){border-color:#1d6fe8;background:rgba(29,111,232,.08)}.lb-lv input{margin-top:3px}.lb-lv b{display:block;font-size:13px}.lb-lv small{display:block;font-size:12px;opacity:.8}
 .lb-lvc{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:3px;background:rgba(128,128,128,.15)}
-.lb-ho{font-size:11px;padding:2px 7px;margin-left:6px;border-radius:6px;cursor:pointer}
+.lb-ho{font-size:13px;font-weight:800;padding:5px 11px;margin-left:8px;border-radius:7px;cursor:pointer;background:#1d6fe8;color:#fff;border:0;box-shadow:0 1px 3px rgba(0,0,0,.3)}.lb-ho:hover{background:#1558c0}
+.lb-hoh{margin-top:10px;padding:8px 10px;border:2px solid #1d6fe8;border-radius:8px;background:rgba(29,111,232,.08);font-size:13px;line-height:1.35}.lb-hoh b{display:block;color:#1d6fe8;margin-bottom:2px}
 .lb-lvd summary{cursor:pointer;font-size:13px;font-weight:700;margin:4px 0}
 .lb-ok{color:#15803d;font-weight:800}.lb-bad{color:#b91c1c;font-weight:800}
 #lobbyChat{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line,#ccc);border-radius:8px;padding:4px 10px;font:800 12px/1.1 var(--fb,system-ui);cursor:pointer;background:var(--panel,#fff);color:var(--ink,#111);margin-left:6px}
@@ -489,7 +490,7 @@ function renderPanel(force){
       <div class="lb-grid" id="lbStat"></div>
       ${S.role==='host'?`<p class="lb-note" style="margin:10px 0 2px">Link para unirse (quien lo tenga puede entrar: compártelo solo con tu equipo)</p>
       <div class="lb-link"><input id="lbLink" readonly value="${esc(link)}"><button id="lbCopy">Copiar</button></div>`:''}
-      <div style="font-weight:800;margin-top:10px">Niveles 2 y 3</div><ul class="lb-roster" id="lbRoster"></ul>
+      <div class="lb-hoh" id="lbHoHint" style="display:none"></div><div style="font-weight:800;margin-top:10px">Niveles 2 y 3</div><ul class="lb-roster" id="lbRoster"></ul>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">Diagnóstico</summary><div class="lb-grid" id="lbDiag" style="margin-top:6px"></div></details>
       </div>${S.role==='host'?'<div id="lbQR" style="width:200px"></div>':''}</div>
       <div class="lb-row" style="margin-top:12px">${S.role==='host'?'<button class="danger" id="lbEnd">Cerrar lobby para todos</button>':'<button id="lbLeave">Salir del lobby</button>'}${S.role!=='host'&&LSget(K_BACKUP)?'<button id="lbRestore" title="Vuelve al croquis que tenías antes de unirte">Recuperar mi croquis anterior</button>':''}</div>`;
@@ -506,7 +507,9 @@ function renderPanel(force){
   const nl=lvCounts();
   $('#lbStat').innerHTML+=nl?`<span>Conectados</span><b>${nl[0]+nl[1]+nl[2]} · <span class="lb-lvc">nivel 1: ${nl[0]}</span> <span class="lb-lvc">nivel 2: ${nl[1]}</span> <span class="lb-lvc">nivel 3: ${nl[2]}</span></b>`:'';
   const list=S.role==='host'?[...S.roster].map(([cid,r])=>({cid,name:r.name,cargo:r.cargo,role:r.role,lv:lvOf(r),last:r.last})):(S.rosterList||[]);
-  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${studyOn()?(r.role==='host'?'instructor':'jugador'):(r.role==='host'?'host · ':'')+'nivel '+lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing&&!studyOn()?` <button class="lb-ho" data-ho="${esc(r.cid)}">Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')+(S.role!=='host'&&nl&&nl[1]?`<li class="lb-note">${nl[1]} de nivel 2${S.lv===2?' (contándote a ti)':''} · la lista con nombres la ve el host</li>`:'')||'<li class="lb-note">Nadie más aún</li>';
+  $('#lbRoster').innerHTML=list.map(r=>`<li>${esc(r.name)}${r.cargo?' · '+esc(r.cargo):''}<span class="r">${studyOn()?(r.role==='host'?'instructor':'jugador'):(r.role==='host'?'host · ':'')+'nivel '+lvOf(r)}</span>${r.cid===S.cid?' <span class="lb-note">(tú)</span>':''}${S.role==='host'&&r.cid!==S.cid&&lvOf(r)>=3&&!S.handing&&!studyOn()?` <button class="lb-ho" data-ho="${esc(r.cid)}">⇄ Pasar host</button>`:''}${S.role==='host'&&r.cid!==S.cid?` <span class="lb-note">· ${ago(r.last)}</span>`:''}</li>`).join('')+(S.role!=='host'&&nl&&nl[1]?`<li class="lb-note">${nl[1]} de nivel 2${S.lv===2?' (contándote a ti)':''} · la lista con nombres la ve el host</li>`:'')||'<li class="lb-note">Nadie más aún</li>';
+  {const hh=$('#lbHoHint');if(hh){const canHo=S.role==='host'&&!S.handing&&!studyOn();hh.style.display=canHo?'':'none';
+    if(canHo){const el=list.filter(r=>r.cid!==S.cid&&lvOf(r)>=3).length;hh.innerHTML=el?`<b>⇄ Pasar el host</b> Entrega el control del lobby a otro puesto de mando sin cortar la conexión: usa el botón azul junto a su nombre.`:`<b>⇄ Pasar el host</b> Para entregarle el control del lobby a otro aparato, esa persona tiene que unirse como <i>Puesto de mando (DPOCI / Telecom)</i>; entonces aparece el botón junto a su nombre.`;}}}
   $('#lbRoster').onclick=e=>{const b=e.target.closest('[data-ho]');if(!b||!S)return;const r=S.roster.get(b.dataset.ho);if(!r)return;
     C().openModal('Pasar el host',`<p style="margin-top:0">El croquis verdadero pasará al aparato de <b>${esc(r.name)}</b>${r.cargo?' · '+esc(r.cargo):''}. Nadie se desconecta: este aparato sigue en el lobby como nivel 3.</p><p class="lb-note">Úsalo, por ejemplo, para pasar el lobby de un computador personal al del puesto de mando.</p>`,
       [{label:'Cancelar'},{label:'Pasar host',cls:'pri',fn:()=>{transferHost(b.dataset.ho);}}]);};

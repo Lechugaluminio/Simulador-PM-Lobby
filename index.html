@@ -53,7 +53,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 body.simclk #clockBox b,body.simclk #elapsed{color:#f59e0b}.simtag{display:none}body.simclk .simtag{display:inline;color:#f59e0b}body.simpause #clockBox b,body.simpause #elapsed{opacity:.55}body.realclk #clockBox b,body.realclk #elapsed{color:#dc2626;opacity:1}body.realclk .simtag{display:none}body.realclk #clockBox small::after{content:' real';color:#dc2626}
 #simCtl{display:flex;gap:3px;align-items:center;margin-left:2px}#simCtl button{border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 15px/1 var(--fb,Arial);width:34px;height:34px;border-radius:8px;cursor:pointer;padding:0}#simCtl button svg{width:18px;height:18px;display:block;margin:auto}#simCtl button.pp{background:#f59e0b;color:#111;border-color:#f59e0b;width:40px}#simCtl button.spd{font-size:13px;width:38px}body.realclk #simCtl{opacity:.45}body.ended #elapsed{color:#16a34a}body.ended #elapsedBox small::after{content:' · finalizado';color:#16a34a}
 #elapsedBox:hover{background:var(--hover)}
-#summary{font-family:var(--fc);font-size:18px;font-weight:600;white-space:nowrap;padding:0 10px;border-left:2px solid var(--line);border-right:2px solid var(--line);line-height:1.15}
+#summary{font-family:var(--fc);font-size:18px;font-weight:600;white-space:nowrap;padding:0 10px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--line);border-right:2px solid var(--line);line-height:1.15}
 #summary b{font-weight:800;font-size:22px}
 .tbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .ddmenu{position:absolute;top:calc(100% + 6px);left:0;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;box-shadow:var(--shadow);min-width:290px;padding:6px;display:none;z-index:60}
@@ -602,6 +602,21 @@ body.fork #forkInfo,body.fork #btnChanges,body.fork #btnShareView,body.fork .for
 .menu-compact{display:none!important}
 
 /* ---------- pantallas chicas: celular y tablet vertical ---------- */
+/* tablets en horizontal (iPad: 1024–1180 px): la barra se compacta para que nada quede fuera de la pantalla */
+@media (min-width:901px) and (max-width:1279px){
+  #btnShare .lb,#btnShare .chev{display:none}
+  #title{min-width:96px;font-size:21px}
+  #search{flex:0 3 190px}
+  #summary{font-size:12.5px;padding:0 5px}#summary b{font-size:15px}
+  .clock b{font-size:18px}.clock small{font-size:9.5px}
+  #lobbyPill small{display:none}
+  body.simclk #simCtl button{width:27px;height:28px;font-size:12px}
+  body.sun #title{font-size:21px;min-width:110px}body.sun .clock b{font-size:19px}body.sun #summary{font-size:13px}body.sun #summary b{font-size:16px}
+}
+@media (min-width:901px) and (max-width:1200px){
+  #summary{display:none}
+  #search{flex:0 3 150px}
+}
 @media (max-width:900px){
   #top{flex-wrap:wrap;gap:6px;padding:6px 8px;min-height:0}
   #btnSide{order:0}
