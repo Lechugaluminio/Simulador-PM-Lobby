@@ -81,7 +81,7 @@ function saveMe(name,cargo,lv){const m=me();m.name=name;m.cargo=cargo;if(lv)m.le
 /* niveles (sistema de honor: cada uno declara el suyo al entrar) */
 const LV_TXT={1:'Voluntario',2:'Capitán u oficial a cargo',3:'Puesto de mando (DPOCI / Telecom)'};
 const LV_DESC={1:'Ve el mapa en escala territorial.',2:'Mapa territorial y estructural, bitácora y chat.',3:'Todas las funciones: edita el croquis, formularios.'};
-function lvHTML(cur){cur=+cur||1;return `<div class="lb-lv">${[1,2,3].map(l=>`<label><input type="radio" name="lbLv" value="${l}" ${l===cur?'checked':''}><span><b>Nivel ${l} · ${LV_TXT[l]}</b><small>${LV_DESC[l]}</small></span></label>`).join('')}</div><p class="lb-note">Elige según tu función en este llamado; cada uno responde por lo que declara.</p>`;}
+function lvHTML(cur){cur=+cur||1;return `<div class="lb-lv">${[1,2,3].map(l=>`<label><input type="radio" name="lbLv" value="${l}" ${l===cur?'checked':''}><span><b>${LV_TXT[l]}</b></span></label>`).join('')}</div><p class="lb-note">Elige según tu función en este llamado; cada uno responde por lo que declara.</p>`;}
 const lvPick=()=>+((document.querySelector('input[name=lbLv]:checked')||{}).value||1);
 const lvOf=r=>+(r&&r.lv)||3;
 function saveSess(){if(!S)return;LSset(K_SESS,JSON.stringify({role:S.role,key:S.keyStr,seq:S.seq,created:S.created,title:S.title||''}));}
