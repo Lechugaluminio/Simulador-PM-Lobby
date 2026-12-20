@@ -3458,8 +3458,8 @@ function soloStart(P){
   addLog({c:'esc',x:`Central: ${P.clave||''} ${P.direccion||state.address||''} · despacho ${(P.despacho.D||[]).map(x=>x[0]).join(', ')}`.replace(/\s+/g,' ')});
   if(state.wind)state.wind.t=t0;skipLog=true;commit();renderWind();setView(P.modo||'terr',false);if(map&&P.vista)map.jumpTo(P.vista);
   openModal('🎯 '+esc(P.titulo||'Solitario'),`${P.intro?`<p style="margin-top:0">${P.intro}</p>`:''}${P.rol?`<p><b>Tu rol:</b> ${P.rol}</p>`:''}
-    <p class="help">El reloj corre solo (arriba puedes pausar o acelerar). Los carros aparecen en <b>Por ubicar</b> cuando llegan; arrástralos al mapa. Despliega equipos, líneas y zonas como en un incidente real. Para pedir más carros usa <b>Pedir alarma</b> en la barra naranja. Lo que informa la Central o los oficiales llega como aviso 📻 y queda en la bitácora.</p>`,
-    [{label:'Empezar',cls:'pri',fn:()=>{setSim(state.startedAt,false,1);skipLog=true;commit();renderSimCtl();}}]);
+    <p class="help">El reloj corre solo (arriba puedes pausar o acelerar). El ejercicio parte cuando llega el primer carro. Los demás aparecen en <b>Por ubicar</b> a medida que llegan; arrástralos al mapa. Despliega equipos, líneas y zonas como en un incidente real. Para pedir más carros usa <b>Pedir alarma</b> en la barra naranja. Lo que informa la Central o los oficiales llega como aviso 📻 y queda en la bitácora.</p>`,
+    [{label:'Empezar',cls:'pri',fn:()=>{const arr=P.desdeLlegada===false?0:Math.min(...(P.despacho.D||[[0,0]]).map(x=>+x[1]||0));setSim(state.startedAt+arr*60000,false,1);skipLog=true;commit();renderSimCtl();}}]);   // el ejercicio parte cuando llega el primer carro
   setSim(t0,true,1);skipLog=true;commit();renderSimCtl();}
 function soloEnd(auto){const S=state.solo;if(!S)return;if(!S.ended){S.ended=NOW();if(state.sim&&state.sim.p==null)state.sim.p=NOW();addLog({c:'esc',x:'Fin del ejercicio en solitario'+(auto?' (tiempo cumplido)':'')});skipLog=true;commit();}soloReport();}
 function soloEval(){const S=state.solo;S.seen=S.seen||{};return (S.tpl.evaluacion||[]).map(q=>{const ap=q.aplica?soloCond(q.aplica):true;return {txt:q.txt,ap,ok:ap&&soloCond(q.si),por:q.por||''};});}

@@ -159,8 +159,8 @@
    "paso": {
     "n": 1,
     "de": 13,
-    "tit": "Espera y ubica el primer carro",
-    "txt": "La Central despachó **B-18, B-20 y Q-15**. Abajo, en *En camino*, ves cuántos minutos le faltan a cada uno. El reloj corre solo: con los botones **⏸ y ⏩** de arriba, junto al tiempo, lo pausas o lo aceleras. Si esta barra te tapa el mapa, achícala con **▴**.\nCuando llegue el **B-18** aparece en la lista *Por ubicar*: **arrástralo al mapa** y déjalo en Las Ñipas, frente a la casa marcada con el círculo morado. Al soltarlo queda registrada su hora de llegada."
+    "tit": "Ubica el primer carro",
+    "txt": "Acaba de llegar el **B-18**; el B-20 y el Q-15 vienen en camino (abajo, en *En camino*, ves cuántos minutos les faltan). El reloj corre solo: con los botones **⏸ y ⏩** de arriba, junto al tiempo, lo pausas o lo aceleras. Si esta barra te tapa el mapa, achícala con **▴**.\nEl B-18 está en la lista *Por ubicar*: **arrástralo al mapa** y déjalo en Las Ñipas, frente a la casa marcada con el círculo morado. Al soltarlo queda registrada su hora de llegada."
    }
   },
   {
